@@ -124,7 +124,10 @@ html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#f
 const KEY='powerba-dashboards-v1';
 const seed=[
  {id:'fmcg-export',name:'FMCG Export',source:'FMCG_Export_2.pbix',pages:1,visuals:9,url:'fmcg.html',updated:'2026-12-20',lastSync:'-'},
- {id:'sales-returns',name:'Sales & Returns',source:'Sales & Returns Sample v201912.pbix',pages:18,visuals:166,url:'sales-returns.html',updated:'2026-12-20',lastSync:'-'}
+ {id:'sales-returns',name:'Sales & Returns',source:'Sales & Returns Sample v201912.pbix',pages:18,visuals:166,url:'sales-returns.html',updated:'2026-12-20',lastSync:'-'},
+ {id:'human-resources',name:'Human Resources',source:'Human Resources Sample PBIX.pbix',pages:5,visuals:36,url:'human-resources.html',updated:'2026-12-20',lastSync:'-'},
+ {id:'life-expectancy',name:'Life Expectancy',source:'Life expectancy v202009.pbix',pages:8,visuals:128,url:'life-expectancy.html',updated:'2026-12-20',lastSync:'-'},
+ {id:'supply-chain',name:'Supply Chain',source:'Supply Chain Sample.pbix',pages:4,visuals:23,url:'supply-chain.html',updated:'2026-12-20',lastSync:'-'}
 ];
 let rows;
 try{rows=JSON.parse(localStorage.getItem(KEY))||seed}catch{rows=seed}
@@ -134,7 +137,7 @@ try{const del=JSON.parse(localStorage.getItem('powerba-deleted-builtins')||'[]')
  seed.forEach(sd=>{if(!del.includes(sd.id)&&!rows.some(r=>r.id===sd.id||r.url===sd.url))rows.push(sd)})}catch(e){}
 rows.forEach(r=>{if(!r.file)r.file=r.url});
 try{const t=localStorage.getItem('powerba-report-title-fmcg-export');const fr=rows.find(r=>r.file==='fmcg.html');if(t&&fr)fr.name=t}catch(e){}
-try{const t=localStorage.getItem('powerba-report-title-sales-returns');const fr=rows.find(r=>r.file==='sales-returns.html');if(t&&fr)fr.name=t}catch(e){}
+seed.forEach(sd=>{try{const t=localStorage.getItem('powerba-report-title-'+sd.id);const fr=rows.find(r=>r.file===sd.url);if(t&&fr)fr.name=t}catch(e){}});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slugify=s=>s.toLowerCase().replace(/\.pbix$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'dashboard';
@@ -186,8 +189,7 @@ function render(){
     return{name,slug}}});
   if(res.isConfirmed){r.name=res.value.name;r.id=res.value.slug;r.url=res.value.slug+'.html';
    r.updated=new Date().toISOString().slice(0,10);
-   if(r.file==='fmcg.html')try{localStorage.setItem('powerba-report-title-fmcg-export',r.name)}catch(e){}
-   if(r.file==='sales-returns.html')try{localStorage.setItem('powerba-report-title-sales-returns',r.name)}catch(e){}
+   const sd=seed.find(x=>x.url===r.file);if(sd)try{localStorage.setItem('powerba-report-title-'+sd.id,r.name)}catch(e){}
    save();render();Swal.fire({toast:true,position:'bottom-end',icon:'success',title:'Report renamed',showConfirmButton:false,timer:2200,timerProgressBar:true})}});
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const r=rows.find(x=>x.id===b.dataset.del);const res=await Swal.fire({title:'Delete dashboard?',text:r.name,icon:'warning',showCancelButton:true,confirmButtonText:'Delete',confirmButtonColor:'#dc2626'});if(res.isConfirmed){if(seed.some(sd=>sd.id===r.id)){try{const del=JSON.parse(localStorage.getItem('powerba-deleted-builtins')||'[]');del.push(r.id);localStorage.setItem('powerba-deleted-builtins',JSON.stringify(del))}catch(e){}}rows=rows.filter(x=>x.id!==r.id);function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'success',title:m,showConfirmButton:false,timer:2200,timerProgressBar:true})}
 $('openUpload').onclick=()=>$('uploadDialog').showModal();

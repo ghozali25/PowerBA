@@ -1,0 +1,98 @@
+/* Editable example dashboards: drag, resize, title, format, undo, export. */
+(function(){
+'use strict';
+const slug=document.body.dataset.slug, KEY='powerba-example-'+slug;
+const q=new URLSearchParams(location.search);
+if(q.get('public')==='1')document.body.classList.add('pba-public');
+const title=document.getElementById('titleText');
+const savedTitle=localStorage.getItem('powerba-report-title-'+slug);
+if(savedTitle&&title)title.textContent=savedTitle;
+let state={};try{state=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const undoStack=[];
+const cards=[...document.querySelectorAll('.editable')];
+cards.forEach((c,i)=>{c.dataset.eid=c.dataset.eid||('card'+i);
+ const s=state[c.dataset.eid];if(!s)return;
+ if(s.transform)c.style.transform=s.transform;
+ if(s.width)c.style.width=s.width;if(s.minHeight)c.style.minHeight=s.minHeight;
+ if(s.title){const h=c.querySelector('h3');if(h)h.textContent=s.title}
+ if(s.fontSize){const h=c.querySelector('h3');if(h)h.style.fontSize=s.fontSize+'px'}
+ if(s.hidden)c.style.display='none';
+});
+function snapshot(){undoStack.push(JSON.stringify(state));if(undoStack.length>40)undoStack.shift()}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));
+ window.dispatchEvent(new Event('resize'))}
+function applyState(){cards.forEach(c=>{const s=state[c.dataset.eid]||{};
+ c.style.transform=s.transform||'';c.style.width=s.width||'';c.style.minHeight=s.minHeight||'';
+ c.style.display=s.hidden?'none':'';
+ const h=c.querySelector('h3');if(h){if(s.title)h.textContent=s.title;h.style.fontSize=s.fontSize?s.fontSize+'px':''}});save()}
+const bar=document.createElement('div');bar.id='editBar';
+bar.innerHTML='<button type="button" id="editToggle" title="Edit">&#9998;</button>'
+ +'<button type="button" class="only-edit" id="fmtBtn">Format</button>'
+ +'<button type="button" class="only-edit" id="undoBtn">Undo</button>'
+ +'<button type="button" class="only-edit" id="exportBtn">Export</button>'
+ +'<button type="button" class="only-edit" id="resetBtn">Reset</button>';
+document.body.appendChild(bar);
+const panel=document.createElement('aside');panel.id='fmtPanel';
+panel.innerHTML='<h4>Format</h4><div id="fmtEmpty">Select a card.</div><div id="fmtFields" hidden>'
+ +'<label>Title</label><input type="text" id="fmtTitle">'
+ +'<label>Title size</label><input type="number" id="fmtSize" min="11" max="32">'
+ +'<label>Width px</label><input type="number" id="fmtWidth" min="220">'
+ +'<label><input type="checkbox" id="fmtHide"> Hide visual</label></div>';
+document.body.appendChild(panel);
+let sel=null;
+function select(c){cards.forEach(x=>x.classList.toggle('sel',x===c));sel=c;
+ document.getElementById('fmtEmpty').hidden=!!c;document.getElementById('fmtFields').hidden=!c;
+ if(!c)return;const h=c.querySelector('h3');
+ document.getElementById('fmtTitle').value=h?h.textContent:'';
+ document.getElementById('fmtSize').value=h?parseInt(getComputedStyle(h).fontSize):15;
+ document.getElementById('fmtWidth').value=Math.round(c.getBoundingClientRect().width);
+ document.getElementById('fmtHide').checked=c.style.display==='none'}
+document.getElementById('editToggle').onclick=()=>{
+ const on=document.body.classList.toggle('editing');
+ document.getElementById('editToggle').classList.toggle('on',on);
+ if(title)title.contentEditable=on?'true':'false';
+ if(!on){panel.classList.remove('open');select(null)}};
+document.getElementById('fmtBtn').onclick=()=>panel.classList.toggle('open');
+document.getElementById('undoBtn').onclick=()=>{const s=undoStack.pop();if(s){state=JSON.parse(s);applyState()}};
+document.getElementById('resetBtn').onclick=()=>{snapshot();state={};localStorage.removeItem(KEY);applyState()};
+document.getElementById('exportBtn').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+ a.download=slug+'-layout.json';a.click();URL.revokeObjectURL(a.href)};
+if(title){title.addEventListener('dblclick',()=>{if(!document.body.classList.contains('editing'))document.getElementById('editToggle').click();title.focus()});
+ title.addEventListener('blur',()=>{const t=title.textContent.trim();if(t)localStorage.setItem('powerba-report-title-'+slug,t)});
+ title.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();title.blur()}})}
+['fmtTitle','fmtSize','fmtWidth','fmtHide'].forEach(id=>{
+ document.getElementById(id).addEventListener('change',e=>{if(!sel)return;snapshot();
+  const s=state[sel.dataset.eid]=state[sel.dataset.eid]||{};
+  if(id==='fmtTitle')s.title=e.target.value;
+  if(id==='fmtSize')s.fontSize=+e.target.value;
+  if(id==='fmtWidth')s.width=e.target.value+'px';
+  if(id==='fmtHide')s.hidden=e.target.checked;
+  applyState()})});
+cards.forEach(c=>{
+ ['nw','n','ne','e','se','s','sw','w'].forEach(pos=>{
+  const h=document.createElement('span');h.className='rh';h.dataset.pos=pos;
+  const y=pos.includes('n')?'-6px':pos.includes('s')?'calc(100% - 6px)':'calc(50% - 6px)';
+  const x=pos.includes('w')?'-6px':pos.includes('e')?'calc(100% - 6px)':'calc(50% - 6px)';
+  h.style.top=y;h.style.left=x;h.style.cursor=pos+'-resize';c.appendChild(h)});
+ c.addEventListener('pointerdown',e=>{
+  if(!document.body.classList.contains('editing'))return;
+  if(e.target.closest('select,input,button,a'))return;
+  select(c);snapshot();
+  const handle=e.target.closest('.rh'),sx=e.clientX,sy=e.clientY;
+  const r=c.getBoundingClientRect(),s=state[c.dataset.eid]=state[c.dataset.eid]||{};
+  const m=/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(c.style.transform||'');
+  const ox=m?+m[1]:0,oy=m?+m[2]:0,ow=r.width,oh=r.height;
+  function move(ev){const dx=ev.clientX-sx,dy=ev.clientY-sy;
+   if(handle){const p=handle.dataset.pos;
+    if(p.includes('e'))s.width=Math.max(220,ow+dx)+'px';
+    if(p.includes('w')){s.width=Math.max(220,ow-dx)+'px';s.transform='translate('+(ox+dx)+'px,'+oy+'px)'}
+    if(p.includes('s'))s.minHeight=Math.max(120,oh+dy)+'px';
+    if(p.includes('n')){s.minHeight=Math.max(120,oh-dy)+'px';s.transform='translate('+(s.transform?(/translate\((-?[\d.]+)px/.exec(s.transform)||[])[1]||ox:ox)+'px,'+(oy+dy)+'px)'}
+   }else{s.transform='translate('+(Math.round((ox+dx)/8)*8)+'px,'+(Math.round((oy+dy)/8)*8)+'px)'}
+   applyState()}
+  function up(){removeEventListener('pointermove',move);removeEventListener('pointerup',up)}
+  addEventListener('pointermove',move);addEventListener('pointerup',up);
+  e.preventDefault()})});
+if(q.get('edit')==='1')document.getElementById('editToggle').click();
+})();

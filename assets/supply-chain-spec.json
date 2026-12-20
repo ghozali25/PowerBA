@@ -1,0 +1,555 @@
+{
+ "source": "Supply Chain Sample.pbix",
+ "license": "MIT",
+ "copyright": "Microsoft Corporation",
+ "repo": "https://github.com/microsoft/powerbi-desktop-samples",
+ "pages": [
+  {
+   "name": "Risk Analytics",
+   "width": 1280,
+   "height": 720,
+   "visuals": [
+    {
+     "type": "actionButton",
+     "pbixType": "actionButton",
+     "title": "Q ON",
+     "x": 18.436213991769545,
+     "y": 661.0699588477366,
+     "width": 125.1028806584362,
+     "height": 40.82304526748971,
+     "fields": []
+    },
+    {
+     "type": "actionButton",
+     "pbixType": "actionButton",
+     "title": "Q ON",
+     "x": 175.1440329218107,
+     "y": 661.0699588477366,
+     "width": 125.1028806584362,
+     "height": 40.82304526748971,
+     "fields": []
+    },
+    {
+     "type": "PowerApps_PBI_CV_C29F1DCC_81F5_4973_94AD_0517D44CC06A",
+     "pbixType": "PowerApps_PBI_CV_C29F1DCC_81F5_4973_94AD_0517D44CC06A",
+     "title": "",
+     "x": 25.36936936936937,
+     "y": 103.78378378378379,
+     "width": 274.45045045045043,
+     "height": 530.4504504504505,
+     "fields": [
+      {
+       "name": "Backorder Percentage.Plant",
+       "property": "Plant",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Product Type",
+       "property": "Product Type",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "Risk Analytics",
+     "x": 23.144654088050313,
+     "y": 26.163522012578614,
+     "width": 330.062893081761,
+     "height": 62.38993710691824,
+     "fields": []
+    },
+    {
+     "type": "waterfallChart",
+     "pbixType": "waterfallChart",
+     "title": "",
+     "x": 620.8805031446541,
+     "y": 105.66037735849056,
+     "width": 636.9811320754717,
+     "height": 297.8616352201258,
+     "fields": [
+      {
+       "name": "Explanations.Factor",
+       "property": "Factor",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Sum(Explanations.Risk)",
+       "property": null,
+       "aggregation": 1,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "pbixType": "tableEx",
+     "title": "",
+     "x": 620.8805031446541,
+     "y": 427.67295597484275,
+     "width": 644.0251572327044,
+     "height": 269.68553459119494,
+     "fields": [
+      {
+       "name": "Risk.Location",
+       "property": "Location",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Risk.Product ID",
+       "property": "Product ID",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Risk.Risk Score",
+       "property": "Risk Score",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Risk.Backorder Risk",
+       "property": "Backorder Risk",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Risk.Distribution Center",
+       "property": "Distribution Center",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "esriVisual",
+     "pbixType": "esriVisual",
+     "title": "Products by Country",
+     "x": 15.401069518716577,
+     "y": 105.49732620320856,
+     "width": 592.9411764705882,
+     "height": 592.1711229946524,
+     "fields": [
+      {
+       "name": "Risk.Location",
+       "property": "Location",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "CountNonNull(Risk.Product ID)",
+       "property": null,
+       "aggregation": 5,
+       "isMeasure": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Exploratory Analysis",
+   "width": 1280,
+   "height": 720,
+   "visuals": [
+    {
+     "type": "bar",
+     "pbixType": "barChart",
+     "title": "",
+     "x": 23.144654088050313,
+     "y": 96.60377358490565,
+     "width": 306.9182389937107,
+     "height": 521.2578616352201,
+     "fields": [
+      {
+       "name": "Avg(Backorder Percentage.Backorder %)",
+       "property": null,
+       "aggregation": 1,
+       "isMeasure": false
+      },
+      {
+       "name": "Month.Month",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "actionButton",
+     "pbixType": "actionButton",
+     "title": "Q ON",
+     "x": 18.436213991769545,
+     "y": 661.0699588477366,
+     "width": 125.1028806584362,
+     "height": 40.82304526748971,
+     "fields": []
+    },
+    {
+     "type": "actionButton",
+     "pbixType": "actionButton",
+     "title": "Q ON",
+     "x": 175.1440329218107,
+     "y": 661.0699588477366,
+     "width": 125.1028806584362,
+     "height": 40.82304526748971,
+     "fields": []
+    },
+    {
+     "type": "PowerApps_PBI_CV_C29F1DCC_81F5_4973_94AD_0517D44CC06A",
+     "pbixType": "PowerApps_PBI_CV_C29F1DCC_81F5_4973_94AD_0517D44CC06A",
+     "title": "",
+     "x": 25.36936936936937,
+     "y": 103.78378378378379,
+     "width": 274.45045045045043,
+     "height": 530.4504504504505,
+     "fields": [
+      {
+       "name": "Backorder Percentage.Plant",
+       "property": "Plant",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Product Type",
+       "property": "Product Type",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "decompositionTreeVisual",
+     "pbixType": "decompositionTreeVisual",
+     "title": "",
+     "x": 379.66955153422504,
+     "y": 87.61605035405194,
+     "width": 880.1888276947286,
+     "height": 610.2911093627066,
+     "fields": [
+      {
+       "name": "Backorder Percentage.% on backorder",
+       "property": "% on backorder",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Backorder Percentage.Forecast Bias",
+       "property": "Forecast Bias",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Plant",
+       "property": "Plant",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Product Type",
+       "property": "Product Type",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Shipment Destination",
+       "property": "Shipment Destination",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Shipment Type",
+       "property": "Shipment Type",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Region",
+       "property": "Region",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Distribution Center",
+       "property": "Distribution Center",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Demand Type",
+       "property": "Demand Type",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Forecast Accuracy",
+       "property": "Forecast Accuracy",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Brand",
+       "property": "Brand",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Buyer Type",
+       "property": "Buyer Type",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Backorder $",
+       "property": "Backorder $",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "Root Cause Analysis",
+     "x": 22.835680751173708,
+     "y": 25.239436619718308,
+     "width": 330.5164319248826,
+     "height": 62.497652582159624,
+     "fields": []
+    },
+    {
+     "type": "actionButton",
+     "pbixType": "actionButton",
+     "title": "",
+     "x": 33.20754716981132,
+     "y": 645.0314465408804,
+     "width": 118.74213836477988,
+     "height": 40.25157232704402,
+     "fields": []
+    },
+    {
+     "type": "actionButton",
+     "pbixType": "actionButton",
+     "title": "",
+     "x": 198.23899371069183,
+     "y": 645.0314465408804,
+     "width": 118.74213836477988,
+     "height": 40.25157232704402,
+     "fields": []
+    }
+   ]
+  },
+  {
+   "name": "Ask Questions",
+   "width": 1280,
+   "height": 720,
+   "visuals": [
+    {
+     "type": "treemap",
+     "pbixType": "treemap",
+     "title": "",
+     "x": 677.9514824797843,
+     "y": 87.11590296495956,
+     "width": 550.2964959568733,
+     "height": 289.811320754717,
+     "fields": [
+      {
+       "name": "Backorder Percentage.% on backorder",
+       "property": "% on backorder",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Backorder Percentage.Demand Type",
+       "property": "Demand Type",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "Backorder Analysis",
+     "x": 22.835680751173708,
+     "y": 25.239436619718308,
+     "width": 330.5164319248826,
+     "height": 62.497652582159624,
+     "fields": []
+    },
+    {
+     "type": "line",
+     "pbixType": "areaChart",
+     "title": "",
+     "x": 680.8510638297872,
+     "y": 384.19452887537994,
+     "width": 543.7082066869301,
+     "height": 326.8085106382979,
+     "fields": [
+      {
+       "name": "Month.Month",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Backorder Percentage.Backorder $",
+       "property": "Backorder $",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "qnaVisual",
+     "pbixType": "qnaVisual",
+     "title": "",
+     "x": 23.162863886703384,
+     "y": 87.61605035405194,
+     "width": 642.5177025963808,
+     "height": 623.3831628638867,
+     "fields": []
+    }
+   ]
+  },
+  {
+   "name": "Supply Chain Analytics",
+   "width": 1280,
+   "height": 720,
+   "visuals": [
+    {
+     "type": "bar",
+     "pbixType": "columnChart",
+     "title": "",
+     "x": 10.110821856749777,
+     "y": 425.8646616541353,
+     "width": 465.56390977443607,
+     "height": 269.4736842105263,
+     "fields": [
+      {
+       "name": "Backorder Percentage.Backorder $",
+       "property": "Backorder $",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Backorder Percentage.Region",
+       "property": "Region",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "treemap",
+     "pbixType": "treemap",
+     "title": "Number of Products by Demand Type",
+     "x": 10.110821856749777,
+     "y": 104.66165413533834,
+     "width": 465.56390977443607,
+     "height": 297.1428571428571,
+     "fields": [
+      {
+       "name": "CountNonNull(bank-full2.Product )",
+       "property": null,
+       "aggregation": 5,
+       "isMeasure": false
+      },
+      {
+       "name": "Supply Analytics.Demand Type",
+       "property": "Demand Type",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "Supply Chain Analytics",
+     "x": 22.857142857142858,
+     "y": 25.263157894736842,
+     "width": 413.8345864661654,
+     "height": 62.556390977443606,
+     "fields": []
+    },
+    {
+     "type": "keyDriversVisual",
+     "pbixType": "keyDriversVisual",
+     "title": "",
+     "x": 499.51219512195127,
+     "y": 31.219512195121954,
+     "width": 770.4169944925256,
+     "height": 664.6734854445319,
+     "fields": [
+      {
+       "name": "Supply Analytics.Product ",
+       "property": "Product ",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Supply Analytics.Demand Type",
+       "property": "Demand Type",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Supply Analytics.Forecast Accuracy",
+       "property": "Forecast Accuracy",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Supply Analytics.Forecast Bias",
+       "property": "Forecast Bias",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Supply Analytics.Manufactured Goods",
+       "property": "Manufactured Goods",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "measures": [
+  {
+   "name": "% on backorder",
+   "table": "Backorder Percentage",
+   "expression": "AVERAGE('Backorder Percentage'[Backorder %])"
+  },
+  {
+   "name": "Backorder $",
+   "table": "Backorder Percentage",
+   "expression": "sum('Backorder Percentage'[Backorder %]) * 10000"
+  },
+  {
+   "name": "Product Availability",
+   "table": "Backorder Percentage",
+   "expression": "AVERAGE('Backorder Percentage'[Backorder %]) * 15"
+  },
+  {
+   "name": "% on time orders",
+   "table": "Backorder Percentage",
+   "expression": "AVERAGE('Backorder Percentage'[Backorder %])"
+  }
+ ],
+ "tables": [
+  "Backorder Percentage",
+  "DateTableTemplate_6de7953b-39de-41ab-b96b-cebbc3f3ccc1",
+  "Explanations",
+  "Logo",
+  "Month",
+  "Risk",
+  "Supply Analytics"
+ ]
+}

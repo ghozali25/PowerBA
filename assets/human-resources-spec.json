@@ -1,0 +1,985 @@
+{
+ "source": "Human Resources Sample PBIX.pbix",
+ "license": "MIT",
+ "copyright": "Microsoft Corporation",
+ "repo": "https://github.com/microsoft/powerbi-desktop-samples",
+ "pages": [
+  {
+   "name": "Info",
+   "width": 1280,
+   "height": 720,
+   "visuals": [
+    {
+     "type": "image",
+     "pbixType": "image",
+     "title": "",
+     "x": 1.391304347826087,
+     "y": 19.47826086956522,
+     "width": 1277.2173913043478,
+     "height": 699.1304347826087,
+     "fields": []
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 64,
+     "y": 249.04347826086956,
+     "width": 300.5217391304348,
+     "height": 45.91304347826087,
+     "fields": []
+    }
+   ]
+  },
+  {
+   "name": "New Hires",
+   "width": 960,
+   "height": 720,
+   "visuals": [
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 28,
+     "y": 0,
+     "width": 417,
+     "height": 62,
+     "fields": []
+    },
+    {
+     "type": "line",
+     "pbixType": "lineChart",
+     "title": "",
+     "x": 19.764705882352942,
+     "y": 368.1818181818182,
+     "width": 460.2352941176471,
+     "height": 318.0681818181818,
+     "fields": [
+      {
+       "name": "Date.Month",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "FP.FPDesc",
+       "property": "FPDesc",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Employee.New Hires",
+       "property": "New Hires",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "lineClusteredColumnComboChart",
+     "pbixType": "lineClusteredColumnComboChart",
+     "title": "",
+     "x": 20.705882352941178,
+     "y": 71.5909090909091,
+     "width": 460.2352941176471,
+     "height": 267.95454545454544,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Employee.New Hires",
+       "property": "New Hires",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Employee.New Hires SPLY",
+       "property": "New Hires SPLY",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Employee.Actives YoY % Change",
+       "property": "Actives YoY % Change",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "pie",
+     "pbixType": "pieChart",
+     "title": "",
+     "x": 489.4117647058824,
+     "y": 457.15909090909093,
+     "width": 207.05882352941177,
+     "height": 212.72727272727275,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Gender",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "New Hires",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "waterfallChart",
+     "pbixType": "waterfallChart",
+     "title": "",
+     "x": 707.7647058823529,
+     "y": 402.9545454545455,
+     "width": 262.5882352941176,
+     "height": 283.29545454545456,
+     "fields": [
+      {
+       "name": "AgeGroup.AgeGroup",
+       "property": "AgeGroup",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Employee.New Hires",
+       "property": "New Hires",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 834,
+     "y": 687,
+     "width": 125,
+     "height": 32,
+     "fields": []
+    },
+    {
+     "type": "lineStackedColumnComboChart",
+     "pbixType": "lineStackedColumnComboChart",
+     "title": "",
+     "x": 483.7647058823529,
+     "y": 73.63636363636364,
+     "width": 480.94117647058823,
+     "height": 261.8181818181818,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Region",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "VP",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Ethnicity.Ethnicity",
+       "property": "Ethnicity",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Employee.New Hires",
+       "property": "New Hires",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Employee.Actives",
+       "property": "Actives",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 478.11764705882354,
+     "y": 336.47727272727275,
+     "width": 476.2352941176471,
+     "height": 36.81818181818182,
+     "fields": []
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 5.647058823529412,
+     "y": 683.1818181818182,
+     "width": 476.2352941176471,
+     "height": 36.81818181818182,
+     "fields": []
+    }
+   ]
+  },
+  {
+   "name": "Actives and Separations",
+   "width": 1280,
+   "height": 720,
+   "visuals": [
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 26,
+     "y": 2,
+     "width": 586,
+     "height": 64,
+     "fields": []
+    },
+    {
+     "type": "lineClusteredColumnComboChart",
+     "pbixType": "lineClusteredColumnComboChart",
+     "title": "",
+     "x": 12.631578947368421,
+     "y": 98.52631578947368,
+     "width": 568.421052631579,
+     "height": 274.10526315789474,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "Region",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select2",
+       "property": "VP",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Employee.Actives",
+       "property": "Actives",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Employee.Actives SPLY",
+       "property": "Actives SPLY",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Employee.Seps YoY % Change",
+       "property": "Seps YoY % Change",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "pie",
+     "pbixType": "pieChart",
+     "title": "",
+     "x": 607.578947368421,
+     "y": 11.368421052631579,
+     "width": 199.57894736842107,
+     "height": 157.89473684210526,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Gender",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "Actives",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "pie",
+     "pbixType": "pieChart",
+     "title": "",
+     "x": 597.4736842105264,
+     "y": 219.78947368421055,
+     "width": 205.89473684210526,
+     "height": 156.63157894736844,
+     "fields": [
+      {
+       "name": "select",
+       "property": "AgeGroup",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "Actives",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "waterfallChart",
+     "pbixType": "waterfallChart",
+     "title": "",
+     "x": 879.1578947368422,
+     "y": 51.78947368421053,
+     "width": 389.0526315789474,
+     "height": 192,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Region",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "VP",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Employee.Actives YoY Var",
+       "property": "Actives YoY Var",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 1130.5263157894738,
+     "y": 683.3684210526316,
+     "width": 144,
+     "height": 34.10526315789474,
+     "fields": []
+    },
+    {
+     "type": "lineClusteredColumnComboChart",
+     "pbixType": "lineClusteredColumnComboChart",
+     "title": "",
+     "x": 13.894736842105264,
+     "y": 413.0526315789474,
+     "width": 496.42105263157896,
+     "height": 280.42105263157896,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "Region",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select2",
+       "property": "VP",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Employee.Seps",
+       "property": "Seps",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Employee.Seps SPLY",
+       "property": "Seps SPLY",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Employee.Actives YoY % Change",
+       "property": "Actives YoY % Change",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "bar",
+     "pbixType": "barChart",
+     "title": "",
+     "x": 852.6315789473684,
+     "y": 266.5263157894737,
+     "width": 425.68421052631584,
+     "height": 154.10526315789474,
+     "fields": [
+      {
+       "name": "select",
+       "property": "SeparationReason",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "Seps",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 877.8947368421053,
+     "y": 0,
+     "width": 401.6842105263158,
+     "height": 36.631578947368425,
+     "fields": []
+    },
+    {
+     "type": "line",
+     "pbixType": "lineChart",
+     "title": "",
+     "x": 536.8421052631579,
+     "y": 447.15789473684214,
+     "width": 336,
+     "height": 237.47368421052633,
+     "fields": [
+      {
+       "name": "Employee.Seps",
+       "property": "Seps",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Employee.Seps SPLY",
+       "property": "Seps SPLY",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Date.Month",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "line",
+     "pbixType": "lineChart",
+     "title": "",
+     "x": 875.3684210526317,
+     "y": 445.89473684210526,
+     "width": 402.94736842105266,
+     "height": 237.47368421052633,
+     "fields": [
+      {
+       "name": "Employee.Seps",
+       "property": "Seps",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Employee.Seps SPLY",
+       "property": "Seps SPLY",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "Date.Month",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Bad Hires",
+   "width": 960,
+   "height": 720,
+   "visuals": [
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 24.641711229946523,
+     "y": 6.206896551724138,
+     "width": 240.2566844919786,
+     "height": 90,
+     "fields": []
+    },
+    {
+     "type": "pie",
+     "pbixType": "donutChart",
+     "title": "",
+     "x": 17.454545454545453,
+     "y": 228.6206896551724,
+     "width": 278.24598930481284,
+     "height": 216.20689655172413,
+     "fields": [
+      {
+       "name": "Gender.Gender",
+       "property": "Gender",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Sum(Employee.BadHires)",
+       "property": null,
+       "aggregation": 0,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "line",
+     "pbixType": "lineChart",
+     "title": "",
+     "x": 310.0748663101604,
+     "y": 225.51724137931035,
+     "width": 658.1390374331551,
+     "height": 247.24137931034483,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "AgeGroup.AgeGroup",
+       "property": "AgeGroup",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Employee.Bad Hires YoY % Change",
+       "property": "Bad Hires YoY % Change",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "bar",
+     "pbixType": "columnChart",
+     "title": "",
+     "x": 20.53475935828877,
+     "y": 451.0344827586207,
+     "width": 950.75935828877,
+     "height": 236.89655172413794,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Region",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "VP",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select2",
+       "property": "Ethnicity",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select3",
+       "property": null,
+       "aggregation": 0,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 815.2299465240642,
+     "y": 682.7586206896551,
+     "width": 143.7433155080214,
+     "height": 37.241379310344826,
+     "fields": []
+    },
+    {
+     "type": "waterfallChart",
+     "pbixType": "waterfallChart",
+     "title": "",
+     "x": 309.048128342246,
+     "y": 0,
+     "width": 631.4438502673796,
+     "height": 219.3103448275862,
+     "fields": [
+      {
+       "name": "Employee.BadHire%ofActives",
+       "property": "BadHire%ofActives",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "AgeGroup.AgeGroup",
+       "property": "AgeGroup",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "slicer",
+     "pbixType": "slicer",
+     "title": "",
+     "x": 19.50802139037433,
+     "y": 117.93103448275862,
+     "width": 263.8716577540107,
+     "height": 88.96551724137932,
+     "fields": [
+      {
+       "name": "BU.Region",
+       "property": "Region",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 0,
+     "y": 682.7586206896551,
+     "width": 476.40641711229944,
+     "height": 37.241379310344826,
+     "fields": []
+    }
+   ]
+  },
+  {
+   "name": "New Hires Scorecard",
+   "width": 296,
+   "height": 592,
+   "visuals": [
+    {
+     "type": "textbox",
+     "pbixType": "textbox",
+     "title": "",
+     "x": 23,
+     "y": 0,
+     "width": 247,
+     "height": 80,
+     "fields": []
+    },
+    {
+     "type": "slicer",
+     "pbixType": "slicer",
+     "title": "",
+     "x": 10,
+     "y": 78,
+     "width": 276,
+     "height": 77,
+     "fields": [
+      {
+       "name": "BU.VP",
+       "property": "VP",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "line",
+     "pbixType": "lineChart",
+     "title": "",
+     "x": 4,
+     "y": 166,
+     "width": 286,
+     "height": 112,
+     "fields": [
+      {
+       "name": "Date.Month",
+       "property": "Month",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "Employee.New Hires",
+       "property": "New Hires",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "pie",
+     "pbixType": "pieChart",
+     "title": "",
+     "x": 3,
+     "y": 467,
+     "width": 146,
+     "height": 125,
+     "fields": [
+      {
+       "name": "select",
+       "property": "Gender",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "select1",
+       "property": "New Hires",
+       "aggregation": null,
+       "isMeasure": true
+      }
+     ]
+    },
+    {
+     "type": "pie",
+     "pbixType": "pieChart",
+     "title": "",
+     "x": 150,
+     "y": 467,
+     "width": 144,
+     "height": 125,
+     "fields": [
+      {
+       "name": "select1",
+       "property": "New Hires",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "PayType.PayType",
+       "property": "PayType",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    },
+    {
+     "type": "bar",
+     "pbixType": "clusteredColumnChart",
+     "title": "",
+     "x": 6,
+     "y": 290,
+     "width": 279,
+     "height": 160,
+     "fields": [
+      {
+       "name": "Employee.New Hires",
+       "property": "New Hires",
+       "aggregation": null,
+       "isMeasure": true
+      },
+      {
+       "name": "FP.FPDesc",
+       "property": "FPDesc",
+       "aggregation": null,
+       "isMeasure": false
+      },
+      {
+       "name": "AgeGroup.AgeGroup",
+       "property": "AgeGroup",
+       "aggregation": null,
+       "isMeasure": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "measures": [
+  {
+   "name": "EmpCount",
+   "table": "Employee",
+   "expression": "CALCULATE(COUNT([EmplID]), FILTER(ALL('Date'[PeriodNumber]), 'Date'[PeriodNumber] = MAX('Date'[PeriodNumber])))"
+  },
+  {
+   "name": "Seps",
+   "table": "Employee",
+   "expression": "CALCULATE(COUNT([EmplID]), FILTER(Employee, NOT(ISBLANK(Employee[TermDate]))))"
+  },
+  {
+   "name": "Actives",
+   "table": "Employee",
+   "expression": "CALCULATE([EmpCount], FILTER(Employee, ISBLANK(Employee[TermDate])))"
+  },
+  {
+   "name": "New Hires",
+   "table": "Employee",
+   "expression": "SUM([isNewHire])"
+  },
+  {
+   "name": "AVG Tenure Days",
+   "table": "Employee",
+   "expression": "AVERAGE([TenureDays])"
+  },
+  {
+   "name": "AVG Tenure Months",
+   "table": "Employee",
+   "expression": "ROUND([AVG Tenure Days]/30, 1)-1"
+  },
+  {
+   "name": "AVG Age",
+   "table": "Employee",
+   "expression": "ROUND(AVERAGE([Age]), 0)"
+  },
+  {
+   "name": "Sum of BadHires",
+   "table": "Employee",
+   "expression": "SUM([BadHires])"
+  },
+  {
+   "name": "New Hires SPLY",
+   "table": "Employee",
+   "expression": "CALCULATE([New Hires],SAMEPERIODLASTYEAR('Date'[Date]))"
+  },
+  {
+   "name": "Actives SPLY",
+   "table": "Employee",
+   "expression": "CALCULATE([Actives],SAMEPERIODLASTYEAR('Date'[Date]))"
+  },
+  {
+   "name": "Seps SPLY",
+   "table": "Employee",
+   "expression": "CALCULATE([Seps],SAMEPERIODLASTYEAR('Date'[Date]))"
+  },
+  {
+   "name": "EmpCount SPLY",
+   "table": "Employee",
+   "expression": "CALCULATE(COUNT([EmplID]), FILTER(ALL('Date'[PeriodNumber]), 'Date'[PeriodNumber] = MAX('Date'[PeriodNumber])),SAMEPERIODLASTYEAR('Date'[Date]))"
+  },
+  {
+   "name": "Seps YoY Var",
+   "table": "Employee",
+   "expression": "[Seps]-[Seps SPLY]"
+  },
+  {
+   "name": "Actives YoY Var",
+   "table": "Employee",
+   "expression": "[Actives]-[Actives SPLY]"
+  },
+  {
+   "name": "New Hires YoY Var",
+   "table": "Employee",
+   "expression": "[New Hires]-[New Hires SPLY]"
+  },
+  {
+   "name": "Seps YoY % Change",
+   "table": "Employee",
+   "expression": "DIVIDE([Seps YoY Var], [Seps SPLY])"
+  },
+  {
+   "name": "Actives YoY % Change",
+   "table": "Employee",
+   "expression": "DIVIDE([Actives YoY Var], [Actives SPLY])"
+  },
+  {
+   "name": "New Hires YoY % Change",
+   "table": "Employee",
+   "expression": "DIVIDE([New Hires YoY Var], [New Hires SPLY])"
+  },
+  {
+   "name": "Bad Hires SPLY",
+   "table": "Employee",
+   "expression": "CALCULATE([Sum of BadHires],SAMEPERIODLASTYEAR('Date'[Date]))"
+  },
+  {
+   "name": "Bad Hires YoY Var",
+   "table": "Employee",
+   "expression": "[Sum of BadHires]-[Bad Hires SPLY]"
+  },
+  {
+   "name": "Bad Hires YoY % Change",
+   "table": "Employee",
+   "expression": "DIVIDE([Bad Hires YoY Var], [Bad Hires SPLY])"
+  },
+  {
+   "name": "TO %",
+   "table": "Employee",
+   "expression": "DIVIDE([Seps], [Actives])"
+  },
+  {
+   "name": "TO % Norm",
+   "table": "Employee",
+   "expression": "CALCULATE([TO %], all(Gender[Gender]), ALL(Ethnicity[Ethnicity]))"
+  },
+  {
+   "name": "TO % Var",
+   "table": "Employee",
+   "expression": "[TO %]-[TO % Norm]"
+  },
+  {
+   "name": "Sep%ofActive",
+   "table": "Employee",
+   "expression": "DIVIDE([Seps],[Actives])"
+  },
+  {
+   "name": "Sep%ofSMLYActives",
+   "table": "Employee",
+   "expression": "DIVIDE([Seps SPLY],[Actives SPLY])"
+  },
+  {
+   "name": "BadHire%ofActives",
+   "table": "Employee",
+   "expression": "DIVIDE([Sum of BadHires],[Actives])"
+  },
+  {
+   "name": "BadHire%ofActiveSPLY",
+   "table": "Employee",
+   "expression": "DIVIDE([Bad Hires SPLY],[Actives SPLY])"
+  },
+  {
+   "name": "Count of BU",
+   "table": "BU",
+   "expression": "COUNTA('BU'[BU])"
+  },
+  {
+   "name": "Count of Date",
+   "table": "Date",
+   "expression": "COUNTA('Date'[Date])"
+  }
+ ],
+ "tables": [
+  "AgeGroup",
+  "BU",
+  "Date",
+  "DateTableTemplate_92fd358c-bb4c-4d52-9f5b-e9a59dc2315d",
+  "Employee",
+  "Ethnicity",
+  "FP",
+  "Gender",
+  "LocalDateTable_6f19fed3-1fc0-4f7a-878d-34aca93d6782",
+  "LocalDateTable_c04ce649-6e25-466f-9bbc-faabfec0fe29",
+  "LocalDateTable_c9dde99e-7ac1-4e8e-a5f2-c5ffc41d9cac",
+  "LocalDateTable_cc28ef26-f63a-4bc3-b357-93ab34cd6d9b",
+  "LocalDateTable_d2ea5b26-668d-4c17-b228-695669b066a6",
+  "PayType",
+  "SeparationReason"
+ ]
+}
