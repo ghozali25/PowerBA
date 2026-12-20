@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>PowerBA</title>
-<script src="js/sweetalert2.min.js?v=20261220-1712"></script>
-<script src="js/jszip.min.js?v=20261220-1712"></script>
-<script src="js/dax.js?v=20261220-1712"></script>
-<script src="js/pbix-data.js?v=20261220-1712"></script>
-<script src="js/pbix-model.js?v=20261220-1712"></script>
+<script src="js/sweetalert2.min.js?v=20261220-1745"></script>
+<script src="js/jszip.min.js?v=20261220-1745"></script>
+<script src="js/dax.js?v=20261220-1745"></script>
+<script src="js/pbix-data.js?v=20261220-1745"></script>
+<script src="js/pbix-model.js?v=20261220-1745"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff;color:#09090b;font-size:14px}
@@ -58,7 +58,7 @@ dialog::backdrop{background:#0006}
 .src-item{display:block;width:100%;text-align:left;border:1px solid #e4e4e7;background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
 html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#fafafa}
 @media(max-width:900px){#sourceDialog .dlg{grid-template-columns:1fr}#srcLeft,#srcRight{border:0;padding:0}}
-</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1712"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
+</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1745"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <div class="layout">
 <aside>
   <div class="brand">PowerBA</div>
@@ -76,9 +76,9 @@ html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#f
       <input class="search" id="search" type="search" placeholder="Search">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="iconbtn" id="resetBtn" type="button" title="Reset list" aria-label="Reset list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <button class="iconbtn" id="newDashboard" type="button" title="New dashboard" aria-label="New dashboard" style="width:auto;padding:0 12px;gap:6px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New dashboard</button>
         <button class="iconbtn" id="openUpload" type="button" title="Upload .pbix" aria-label="Upload .pbix" style="background:#18181b;color:#fafafa;border-color:#18181b"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></button>
-        <input id="uploadPbix" type="file" accept=".pbix" hidden>
-      </div>
+        </div>
     </div>
     <div class="tablewrap"><table>
       <thead><tr><th>Name</th><th>Source .pbix</th><th>URL</th><th>Updated</th><th>Last Sync</th><th>Actions</th></tr></thead>
@@ -147,6 +147,22 @@ const slugify=s=>s.toLowerCase().replace(/\.pbix$/,'').replace(/[^a-z0-9]+/g,'-'
 const absUrl=u=>new URL(u,location.href).href;
 const editUrl=u=>u+(u.includes('?')?'&':'?')+'edit=1';
 function save(){localStorage.setItem(KEY,JSON.stringify(rows))}
+document.getElementById('newDashboard').onclick=async()=>{
+ const res=await Swal.fire({title:'New dashboard',input:'text',inputLabel:'Dashboard name',
+  inputValue:'Untitled dashboard',showCancelButton:true,confirmButtonText:'Create',
+  inputValidator:v=>!v.trim()&&'Name is required'});
+ if(!res.isConfirmed)return;
+ const name=res.value.trim();let slug=slugify(name)||'dashboard';
+ if(rows.some(r=>r.id===slug))slug=slug+'-'+Date.now().toString(36);
+ const spec={name,source:'Scratch',scratch:true,
+  pages:[{name:'Page 1',width:1280,height:720,visuals:[]}]};
+ try{localStorage.setItem('powerba-upload-'+slug,JSON.stringify(spec))}catch(e){}
+ rows=[{id:slug,name,source:'Scratch',pages:1,visuals:0,url:slug+'.html',
+  file:'viewer.html?d='+slug,updated:new Date().toISOString().slice(0,10),lastSync:'-'},...rows];
+ save();render();
+ window.open('viewer.html?d='+slug+'&edit=1','_blank');
+};
+
 let page=1;const PER_PAGE=10;
 function render(){
  const q=$('search').value.toLowerCase();
@@ -522,7 +538,7 @@ save();render();if(location.hash==='#source')openSource(rows[0]);
  const foot=dlg.querySelector('.dlgfoot');
  dlg.insertBefore(left,foot);dlg.insertBefore(center,foot);dlg.insertBefore(right,foot);
 })();
-</script><script src="js/powerba-ui.js?v=20261220-1712"></script>
+</script><script src="js/powerba-ui.js?v=20261220-1745"></script>
 <script>
 (function(){
  const dlg=document.getElementById('paletteDialog'),input=document.getElementById('paletteInput'),list=document.getElementById('paletteList');
@@ -531,6 +547,7 @@ save();render();if(location.hash==='#source')openSource(rows[0]);
   const cmds=[];
   rows.forEach(r=>cmds.push({label:'Open '+r.name,hint:r.url,run:()=>window.open(r.url,'_blank')}));
   rows.forEach(r=>cmds.push({label:'Source '+r.name,hint:'source',run:()=>openSource(r)}));
+  cmds.push({label:'New dashboard',hint:'scratch',run:()=>document.getElementById('newDashboard').click()});
   cmds.push({label:'Upload .pbix',hint:'upload',run:()=>document.getElementById('uploadDialog').showModal()});
   cmds.push({label:'Sync now',hint:'sync',run:()=>{const now=new Date().toLocaleString('sv-SE').slice(0,16);rows.forEach(r=>r.lastSync=now);save();render();toast('Synced '+now)}});
   cmds.push({label:'Toggle theme',hint:'theme',run:()=>window.powerbaToggleTheme&&window.powerbaToggleTheme()});

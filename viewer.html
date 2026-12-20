@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230e7490'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
 <title>PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1712"></script>
-<script src="js/dax.js?v=20261220-1712"></script>
-<script src="js/pbix-data.js?v=20261220-1712"></script>
-<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1712"><link rel="stylesheet" href="css/example.css?v=20261220-1712">
+<script src="js/echarts.min.js?v=20261220-1745"></script><link rel="stylesheet" href="css/bklit.css?v=20261220-1745"><script src="js/bklit-charts.js?v=20261220-1745"></script>
+<script src="js/dax.js?v=20261220-1745"></script>
+<script src="js/pbix-data.js?v=20261220-1745"></script>
+<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1745"><link rel="stylesheet" href="css/example.css?v=20261220-1745">
 <style>
 #pageTabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 28px 0}
 #pageTabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:600 12px "Segoe UI",system-ui,sans-serif;color:#173f5f}
@@ -42,6 +42,21 @@ body.editing #titleText{display:inline-block}
 html[data-theme=dark] .visual .navchips span{background:#18181b;color:#fafafa;border-color:#3f3f46}
 .visual .navchips span{border:1px solid #cbd5e1;border-radius:999px;padding:4px 12px;font-size:11px;white-space:nowrap;background:#fff}
 .empty{padding:40px 28px;color:#4a6b7c}
+
+#addPanel{margin:12px 28px 0;background:#fff;border:1px solid #dbe4ec;border-radius:12px;padding:10px 12px;display:none;flex-wrap:wrap;gap:6px;align-items:center}
+html[data-theme=dark] #addPanel{background:#18181b;border-color:#27272a;color:#fafafa}
+body.editing #addPanel.open{display:flex}
+#addPanel h4{margin:0 6px 0 0;font-size:13px}
+#addPanel button{padding:7px 10px;border:1px solid #dbe4ec;border-radius:8px;background:transparent;color:inherit;cursor:pointer;font:600 12px "Segoe UI",system-ui}
+#addPanel button:hover{border-color:#0e7490}
+#dataPanel{position:fixed;right:14px;top:120px;z-index:91;background:#fff;border:1px solid #dbe4ec;border-radius:12px;box-shadow:0 10px 30px rgba(15,76,92,.14);padding:12px;width:240px;display:none}
+html[data-theme=dark] #dataPanel{background:#18181b;border-color:#27272a;color:#fafafa}
+body.editing #dataPanel.open{display:block}
+#dataPanel h4{margin:0 0 8px;font-size:13px}
+#dataPanel textarea{width:100%;height:110px;box-sizing:border-box;border:1px solid #dbe4ec;border-radius:8px;padding:8px;font:12px ui-monospace,monospace;background:transparent;color:inherit}
+#dataPanel button{margin-top:8px;padding:7px 12px;border:0;border-radius:8px;background:#0e7490;color:#fff;cursor:pointer;font-weight:600}
+.emptyCanvas{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#64748b;font:600 14px "Segoe UI",system-ui}
+@media(max-width:900px){#addPanel{margin:12px 14px 0}#dataPanel{top:110px}}
 @media(max-width:640px){#canvasWrap,#pageTabs{padding-left:14px;padding-right:14px}}
 </style></head>
 <body data-slug="">
@@ -121,8 +136,8 @@ async function boot(){
   const wrap=$('canvasWrap'),avail=Math.min(wrap.clientWidth-56,W),scale=Math.min(1,avail/W);
   const cv=$('canvas');cv.style.width=W+'px';cv.style.height=H+'px';
   cv.style.transform='scale('+scale+')';wrap.style.height=(H*scale+44)+'px';
-  const datas=page.visuals.map(v=>{try{return eng?eng.visualData(v):null}catch(e){return null}});
-  cv.innerHTML=page.visuals.map((v,i)=>{
+  const datas=page.visuals.map(v=>{try{return v.data||(eng?eng.visualData(v):null)}catch(e){return null}});
+  cv.innerHTML=(page.visuals.length?'':'<div class="emptyCanvas">Empty dashboard. Edit, then Add visual.</div>')+page.visuals.map((v,i)=>{
    const plain=/^(textbox|shape|image|actionButton|pageNavigator|bookmarkNavigator)$/i.test(v.type)||(v.type==='cardVisual'&&page.visuals.some(o=>o!==v&&/donut|pie/i.test(o.type)&&v.x>o.x&&v.y>o.y&&v.x+v.width<o.x+o.width&&v.y+v.height<o.y+o.height));
    const st=v.textStyle||{};
    let inner='';
@@ -139,9 +154,14 @@ async function boot(){
    return '<section class="visual editable'+(plain?' plain':'')+'" data-eid="p'+cur+'v'+i+'" style="left:'+v.x+'px;top:'+v.y+'px;width:'+v.width+'px;height:'+v.height+'px;z-index:'+i+';'+bg+'">'+inner+'</section>'}).join('');
   // charts
   window.__pbaCharts=[];
-  if(window.echarts)page.visuals.forEach((v,i)=>{
+  page.visuals.forEach((v,i)=>{
    const d=datas[i];if(!d||!['chart','gauge','map'].includes(d.kind))return;
    const el=cv.querySelector('[data-eid="p'+cur+'v'+i+'"] .vchart');if(!el)return;
+   /* Autoconvert every .pbix visual to PowerBA/bklit design charts.
+      Maps keep the PowerBA choropleth below (bklit has no USA shape map). */
+   if(d.kind!=='map'&&window.PowerBABklit&&PowerBABklit.renderVisual&&
+      PowerBABklit.renderVisual(el,{type:v.type,labels:d.labels,series:d.series,value:d.value,label:d.label,percent:d.percent}))return;
+   if(!window.echarts)return;
    const chart=echarts.init(el,null,{renderer:'canvas'});window.__pbaCharts.push(chart);
    if(d.kind==='gauge'){
      const pct=d.percent?d.value*100:d.value;
@@ -196,11 +216,64 @@ async function boot(){
    if(s.minHeight)c.style.height=s.minHeight;if(s.hidden)c.style.display='none';
    if(s.title)c.querySelector('h3').textContent=s.title});
  }
+
+ /* Scratch dashboard: add chart, edit its data, persist spec in browser. */
+ if(spec.scratch){
+  const TYPES=[['clusteredColumnChart','Column chart'],['clusteredBarChart','Bar chart'],
+   ['lineChart','Line chart'],['areaChart','Area chart'],['lineClusteredColumnComboChart','Combo chart'],
+   ['donutChart','Donut chart'],['pieChart','Pie chart'],['gauge','Gauge'],['funnelChart','Funnel'],
+   ['cardVisual','KPI card'],['tableEx','Table'],['textbox','Text box']];
+  const sample=t=>t==='gauge'?{kind:'gauge',label:'Completion',value:0.72,percent:true}
+   :t==='cardVisual'?{kind:'card',cards:[{label:'Revenue',value:1248000},{label:'Orders',value:342}]}
+   :t==='tableEx'?{kind:'table',columns:['Category','Value'],rows:[['A',120],['B',90],['C',60]]}
+   :{kind:'chart',labels:['Jan','Feb','Mar','Apr','May','Jun'],
+     series:[{name:'Revenue',data:[120,180,150,220,260,310]}]
+       .concat(/combo/i.test(t)?[{name:'Orders',data:[40,55,48,70,82,96]}]:[])};
+  const saveSpec=()=>{try{localStorage.setItem('powerba-upload-'+slug,JSON.stringify(spec))}catch(e){}};
+  const panel=document.createElement('div');panel.id='addPanel';
+  panel.innerHTML='<h4>Add visual</h4>'+TYPES.map(t=>'<button type="button" data-add="'+t[0]+'">'+t[1]+'</button>').join('');
+  document.getElementById('canvasWrap').before(panel);
+  const dp=document.createElement('div');dp.id='dataPanel';
+  dp.innerHTML='<h4>Visual data</h4><div style="font-size:11px;opacity:.75;margin-bottom:6px">One row per line: Label, Value</div><textarea id="dataText"></textarea><button type="button" id="dataApply">Apply</button>';
+  document.body.appendChild(dp);
+  let selIdx=-1;
+  const syncPanels=()=>{const on=document.body.classList.contains('editing');
+   panel.classList.toggle('open',on);dp.classList.toggle('open',on&&selIdx>=0)};
+  new MutationObserver(syncPanels).observe(document.body,{attributes:true,attributeFilter:['class']});
+  panel.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
+   const t=b.dataset.add,n=spec.pages[cur].visuals.length;
+   spec.pages[cur].visuals.push({type:t,title:b.textContent,text:t==='textbox'?'Text':'',
+    x:40+(n%2)*560,y:40+Math.floor(n/2)*350,width:t==='cardVisual'?300:520,height:t==='cardVisual'?160:320,
+    fields:[],data:t==='textbox'?null:sample(t)});
+   saveSpec();const u=new URL(location.href);u.searchParams.set('edit','1');location.href=u.href;
+  });
+  document.addEventListener('click',e=>{
+   if(!document.body.classList.contains('editing'))return;
+   const card=e.target.closest('.editable');if(!card)return;
+   const m=/v(\d+)$/.exec(card.dataset.eid||'');if(!m)return;selIdx=+m[1];
+   const v=spec.pages[cur].visuals[selIdx],d=v&&v.data;
+   document.getElementById('dataText').value=d&&d.labels?d.labels.map((l,i)=>l+', '+(d.series[0].data[i]??'')).join('\n')
+    :d&&d.kind==='gauge'?String(d.value):'';
+   syncPanels();
+  },true);
+  document.getElementById('dataApply').onclick=()=>{
+   const v=spec.pages[cur].visuals[selIdx];if(!v)return;
+   const txt=document.getElementById('dataText').value.trim();
+   if(v.type==='gauge'){v.data={kind:'gauge',label:(v.data&&v.data.label)||'Value',value:parseFloat(txt)||0,percent:(parseFloat(txt)||0)<=1}}
+   else{
+    const rows=txt.split(/\n+/).map(l=>l.split(',')).filter(r=>r.length>=2);
+    if(rows.length)v.data={kind:'chart',labels:rows.map(r=>r[0].trim()),
+     series:[{name:(v.data&&v.data.series&&v.data.series[0].name)||'Value',data:rows.map(r=>parseFloat(r[1])||0)}]
+       .concat(v.data&&v.data.series&&v.data.series[1]?[v.data.series[1]]:[])};
+   }
+   saveSpec();const u=new URL(location.href);u.searchParams.set('edit','1');location.href=u.href;
+  };
+ }
  render();let lastW=innerWidth;addEventListener('resize',()=>{if(document.body.classList.contains('editing'))return;if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;render()}});
  document.addEventListener('powerba-visual-resize',()=>{(window.__pbaCharts||[]).forEach(c=>{try{c.resize()}catch(e){}})});
- const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1712';document.body.appendChild(s);
+ const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1745';document.body.appendChild(s);
 }
 boot();
 </script>
-<script src="js/powerba-ui.js?v=20261220-1712"></script>
+<script src="js/powerba-ui.js?v=20261220-1745"></script>
 </body></html>

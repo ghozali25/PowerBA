@@ -21,13 +21,15 @@ Local CSS/JS links carry a cache-bust `?v=YYYYMMDD-HHMM`. Bump it on every relea
 
 ### Pages
 
-- `index.html` — dashboard list, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
+- `index.html` — dashboard list, New dashboard from scratch, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
 - `fmcg.html` — FMCG Export report, `?edit=1` for the editor, `?public=1` for clean embed
 - `visuals.html` — visual gallery
 - `designs.html` — design variants per chart
 
 ### Features
 
+- New dashboard: blank canvas from scratch, Add visual (column/bar/line/area/combo/donut/pie/gauge/funnel/KPI/table/text), edit visual data, drag/resize
+- Uploaded .pbix visuals autoconvert to PowerBA/bklit charts (bar, line, area, combo, donut, pie, gauge, funnel); maps keep the PowerBA choropleth
 - Report editor: drag/resize, ribbon, field wells, Build/Format/Filters panes, page tabs, Show Me, Marks card, arrange, undo/redo, zoom
 - Page setup: 16:9, 4:3, A4, Letter, Mobile, custom size
 - Data/Model/DAX views: Power Query steps, relationship manager, DAX measure editor with autocomplete and test
@@ -99,13 +101,15 @@ Link CSS/JS lokal memakai cache-bust `?v=YYYYMMDD-HHMM`. Naikkan tiap rilis supa
 
 ### Halaman
 
-- `index.html` — daftar dashboard, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
+- `index.html` — daftar dashboard, New dashboard dari scratch, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
 - `fmcg.html` — report FMCG Export, `?edit=1` untuk editor, `?public=1` untuk embed bersih
 - `visuals.html` — galeri visual
 - `designs.html` — varian design tiap chart
 
 ### Fitur
 
+- New dashboard: canvas kosong dari scratch, Add visual (column/bar/line/area/combo/donut/pie/gauge/funnel/KPI/table/text), edit data visual, drag/resize
+- Visual .pbix hasil upload autoconvert ke chart PowerBA/bklit (bar, line, area, combo, donut, pie, gauge, funnel); map tetap choropleth PowerBA
 - Editor report: drag/resize, ribbon, field wells, panel Build/Format/Filters, page tabs, Show Me, Marks card, arrange, undo/redo, zoom
 - Page setup: 16:9, 4:3, A4, Letter, Mobile, ukuran custom
 - View Data/Model/DAX: steps Power Query, relationship manager, editor measure DAX dengan autocomplete dan test
