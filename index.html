@@ -1,128 +1,121 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PowerBA</title>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<title>PowerBA — Dashboards</title>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="dax.js"></script>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#f3f4f6;color:#111827}
-header{background:#0f766e;color:#fff;padding:14px 20px}h1{margin:0;font-size:20px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;background:#fff;border-bottom:1px solid #e5e7eb}
-input[type=url]{flex:1;min-width:260px;padding:9px;border:1px solid #d1d5db;border-radius:8px}
-button,select{padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer}
-button.primary{background:#0f766e;color:#fff;border-color:#0f766e}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;padding:16px 20px}
-.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px #0001}
-.kpi{font-size:32px;font-weight:700}.lbl{color:#6b7280;font-size:12px;text-transform:uppercase}
-.chart{height:300px}table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
-#status{padding:8px 20px;color:#374151;font-size:13px}.wide{grid-column:1/-1}
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:20px}
-.dcard{background:linear-gradient(145deg,#fff,#f0fdfa);border-radius:16px;padding:20px;box-shadow:0 8px 24px #0001;border:1px solid #ccfbf1;text-decoration:none;color:#111827;transition:.2s}
-.dcard:hover{transform:translateY(-3px);box-shadow:0 14px 32px #0002}
-.dcard h3{margin:8px 0 4px;font-size:20px}.dcard p{color:#6b7280;font-size:13px;margin:4px 0}
-.badge{display:inline-block;background:#0f766e;color:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700}
-.meta{font-size:12px;color:#0f766e;font-weight:600}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#f1f5f9;color:#0f172a}
+a{color:#0f766e;text-decoration:none}a:hover{text-decoration:underline}
+.layout{display:flex;min-height:100vh}
+aside{width:240px;flex:0 0 240px;background:#0b1220;color:#cbd5e1;padding:20px 14px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:20px;padding:4px 8px 18px}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#14b8a6,#2563eb);display:grid;place-items:center;font-size:18px}
+.nav a{display:flex;gap:10px;align-items:center;color:#cbd5e1;padding:10px 12px;border-radius:9px;font-size:14px;margin:2px 0}
+.nav a:hover{background:#1e293b;text-decoration:none}.nav a.active{background:#0f766e;color:#fff}
+.sidefoot{margin-top:28px;padding:12px;border:1px solid #1e293b;border-radius:12px;font-size:12px;line-height:1.5;color:#94a3b8}
+main{flex:1;min-width:0;padding:24px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+h1{margin:0;font-size:24px}.sub{color:#64748b;font-size:13px;margin-top:4px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 1px 3px #0f172a0d;overflow:hidden}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #e2e8f0}
+.search{flex:1;min-width:220px;max-width:380px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer}
+.btn:hover{background:#f8fafc}.btn.primary{background:#0f766e;border-color:#0f766e;color:#fff}.btn.primary:hover{background:#115e59}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:980px;font-size:14px}
+th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;padding:12px 16px;border-bottom:1px solid #e2e8f0}
+td{padding:14px 16px;border-bottom:1px solid #eef2f7;vertical-align:middle}tr:hover td{background:#f8fafc}
+.name{font-weight:700}.muted{color:#64748b;font-size:12px;margin-top:2px}
+.badge{display:inline-block;background:#ccfbf1;color:#115e59;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700}
+.urlcell{display:flex;align-items:center;gap:8px;max-width:340px}.urlcell a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace;font-size:12px}
+.iconbtn{border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:6px 9px;cursor:pointer;font-size:12px;font-weight:600;color:#334155}
+.iconbtn:hover{background:#f1f5f9}.actions{display:flex;gap:6px;white-space:nowrap}.danger{color:#b91c1c}
+.empty{padding:36px;text-align:center;color:#64748b}.status{padding:12px 16px;font-size:13px;color:#475569;border-top:1px solid #e2e8f0;background:#f8fafc}
+@media(max-width:820px){aside{display:none}main{padding:14px}}
 </style></head><body>
-<header><h1>PowerBA</h1><div>Sample dashboard · live data · slicer recalculates in browser</div></header>
-<section><h2 style="padding:20px 20px 0;margin:0">Uploaded Dashboards</h2>
-<div class="gallery" id="gallery"></div>
-<div style="padding:0 20px 8px"><label class="badge" style="cursor:pointer;padding:10px 16px;font-size:13px">⬆ Upload .pbix<input id="uploadPbix" type="file" accept=".pbix" hidden></label></div></section>
-<div class="bar">
-  <input id="url" type="url" placeholder="Google Sheets link / CSV URL / Excel-SharePoint download link (.xlsx)">
-  <button class="primary" onclick="loadUrl()">Load live data</button>
-  <button onclick="loadSample()">Sample data</button>
-  <label>Open .pbix <input id="pbix" type="file" accept=".pbix"></label>
-</div>
-<div class="bar" id="slicers"></div>
-<div id="status"></div>
-<main class="grid" id="grid"></main>
+<div class="layout">
+<aside>
+  <div class="brand"><span class="logo">▦</span> PowerBA</div>
+  <nav class="nav">
+    <a class="active" href="index.html">▦ Dashboards</a>
+    <a href="visuals.html">◧ Visuals Gallery</a>
+    <a href="designs.html">✦ Designs Gallery</a>
+    <a href="fmcg.html">▤ FMCG Export</a>
+  </nav>
+  <div class="sidefoot">Power BI duplicate buatan sendiri.<br>Upload .pbix, dashboard tampil sebagai baris tabel dengan URL dan action edit.</div>
+</aside>
+<main>
+  <div class="topbar"><div><h1>Dashboards</h1><div class="sub">Uploaded .pbix dashboards, URLs and actions</div></div>
+  <span class="badge" id="count"></span></div>
+  <section class="card">
+    <div class="toolbar">
+      <input class="search" id="search" type="search" placeholder="Search dashboards...">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="resetBtn" type="button">Reset list</button>
+        <label class="btn primary" for="uploadPbix">⬆ Upload .pbix</label>
+        <input id="uploadPbix" type="file" accept=".pbix" hidden>
+      </div>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Name</th><th>Source .pbix</th><th>Pages / Visuals</th><th>URL</th><th>Updated</th><th>Actions</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table><div class="empty" id="empty" hidden>No dashboards found.</div></div>
+    <div class="status" id="status">Ready.</div>
+  </section>
+</main></div>
 <script>
-let rows=[], filters={}, spec=null, measures=[];
+const KEY='powerba-dashboards-v1';
+const seed=[
+ {id:'fmcg-export',name:'FMCG Export',source:'FMCG_Export_2.pbix',pages:1,visuals:9,url:'fmcg.html',updated:'2026-12-20'},
+ {id:'visuals',name:'Visuals Gallery',source:'—',pages:1,visuals:28,url:'visuals.html',updated:'2026-12-20'},
+ {id:'designs',name:'Designs Gallery',source:'—',pages:1,visuals:5,url:'designs.html',updated:'2026-12-20'}
+];
+let rows;
+try{rows=JSON.parse(localStorage.getItem(KEY))||seed}catch{rows=seed}
 const $=id=>document.getElementById(id);
-const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isNaN(n)?0:n};
-const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:0});
-function parseCSV(t){const L=t.trim().split(/\r?\n/),split=l=>l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(s=>s.replace(/^"|"$/g,''));
- const h=split(L[0]);return L.slice(1).filter(Boolean).map(l=>Object.fromEntries(split(l).map((v,i)=>[h[i],v])))}
-function sheetsCsv(u){const m=u.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/);
- return m?`https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv`:u}
-async function loadUrl(){const u=$('url').value.trim();if(!u)return;
- try{$('status').textContent='Loading…';
-  if(/\.xlsx?(\?|$)/i.test(u)){ // Excel / SharePoint direct-download link
-    const buf=await(await fetch(u)).arrayBuffer();
-    const wb=XLSX.read(buf);rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);}
-  else rows=parseCSV(await(await fetch(sheetsCsv(u))).text());
-  afterLoad('Live data: '+rows.length+' rows');
- }catch(e){$('status').textContent='Load failed (CORS/private file?): '+e.message}}
-async function loadMeasures(){try{const sp=await(await fetch('samples/dashboard-spec.json')).json();
- measures=sp.measures||sp.model?.measures||[]}catch(e){measures=[]}}
-async function loadSample(){rows=parseCSV(await(await fetch('samples/sales.csv')).text());
- if(!measures.length)await loadMeasures();
- afterLoad('Sample data: '+rows.length+' rows')}
-function cols(){return rows.length?Object.keys(rows[0]):[]}
-function pick(names,fallback){return cols().find(c=>names.some(n=>c.toLowerCase().includes(n)))||fallback}
-function afterLoad(msg){$('status').textContent=msg+' · '+new Date().toLocaleTimeString();buildSlicers();render()}
-function buildSlicers(){const dims=cols().filter(c=>rows.some(r=>isNaN(parseFloat(r[c]))&&r[c])&&new Set(rows.map(r=>r[c])).size<=30);
- $('slicers').innerHTML=dims.map(d=>`<label>${d} <select data-dim="${d}"><option value="">All</option>${
-  [...new Set(rows.map(r=>r[d]))].sort().map(v=>`<option>${v}</option>`).join('')}</select></label>`).join('');
- document.querySelectorAll('#slicers select').forEach(s=>s.onchange=()=>{filters[s.dataset.dim]=s.value;render()})}
-function filtered(){return rows.filter(r=>Object.entries(filters).every(([k,v])=>!v||String(r[k])===v))}
-function group(rs,dim,meas){const m={};rs.forEach(r=>m[r[dim]]=(m[r[dim]]||0)+num(r[meas]));return m}
-function measureCards(){if(!measures.length||!window.DAX)return'';
- let vals;try{vals=DAX.createEngine(rows,measures,filters).evaluateAll()}
- catch(e){return `<div class="card wide"><div class="lbl">DAX measures</div>Error: ${e.message}</div>`}
- return measures.map(m=>{const v=vals[m.name],err=vals[m.name+' (error)'];
-  const disp=err?'⚠ '+err:(v===null||v===undefined?'—':
-   typeof v==='number'?(/%|margin|share|pct/i.test(m.name)&&Math.abs(v)<=1?(v*100).toFixed(1)+'%':fmt(v)):v);
-  return `<div class="card"><div class="lbl">${m.name}</div><div class="kpi">${disp}</div>
-   <div style="color:#6b7280;font-size:11px">${m.expression}</div></div>`}).join('')}
-function render(){const rs=filtered(),sales=pick(['sales','revenue'],'Sales'),profit=pick(['profit'],'Profit'),
- cat=pick(['category','segment'],'Category'),date=pick(['date','month'],'Date');
- const tot=k=>rs.reduce((a,r)=>a+num(r[k]),0);
- $('grid').innerHTML=measureCards()+`
-  <div class="card"><div class="lbl">Total ${sales}</div><div class="kpi">${fmt(tot(sales))}</div></div>
-  <div class="card"><div class="lbl">Total ${profit}</div><div class="kpi">${fmt(tot(profit))}</div></div>
-  <div class="card"><div class="lbl">Rows</div><div class="kpi">${rs.length}</div></div>
-  <div class="card"><div class="lbl">${sales} by ${cat}</div><div id="bar" class="chart"></div></div>
-  <div class="card"><div class="lbl">${sales} trend</div><div id="line" class="chart"></div></div>
-  <div class="card wide"><div class="lbl">Detail (first 50)</div><table><tr>${cols().map(c=>`<th>${c}</th>`).join('')}</tr>
-  ${rs.slice(0,50).map(r=>`<tr>${cols().map(c=>`<td>${r[c]??''}</td>`).join('')}</tr>`).join('')}</table></div>`;
- const b=group(rs,cat,sales),l=group(rs,date,sales);
- echarts.init($('bar')).setOption({xAxis:{type:'category',data:Object.keys(b)},yAxis:{},
-  series:[{type:'bar',data:Object.values(b),itemStyle:{color:'#0f766e'}}],tooltip:{}});
- echarts.init($('line')).setOption({xAxis:{type:'category',data:Object.keys(l).sort()},yAxis:{},
-  series:[{type:'line',smooth:true,data:Object.keys(l).sort().map(k=>l[k]),itemStyle:{color:'#2563eb'}}],tooltip:{}})}
-// Open a real .pbix in-browser: ZIP -> Report/Layout (UTF-16LE JSON) -> visual list
-$('pbix').onchange=async e=>{const f=e.target.files[0];if(!f)return;
- const zip=await JSZip.loadAsync(f),entry=Object.keys(zip.files).find(n=>/Report\/Layout$/i.test(n));
- if(!entry){$('status').textContent='Report/Layout not found in this .pbix';return}
- const buf=await zip.file(entry).async('arraybuffer');
- const layout=JSON.parse(new TextDecoder('utf-16le').decode(buf));
- spec=layout.sections.map(s=>({page:s.displayName,visuals:s.visualContainers.map(v=>{
-   const c=JSON.parse(v.config||'{}');return{type:c.singleVisual?.visualType,x:v.x,y:v.y,w:v.width,h:v.height}})}));
- $('status').textContent='PBIX layout: '+spec.map(p=>p.page+' ('+p.visuals.length+' visuals: '+
-   p.visuals.map(v=>v.type).join(', ')+')').join(' · ');
- if(!rows.length)loadSample()};
-
-const DEFAULT_DASH=[{title:'FMCG Export',file:'FMCG_Export_2.pbix',desc:'Export sales dashboard — revenue, category, destination map',meta:'1 page · 9 visuals · slicer Year/Country',href:'fmcg.html',badge:'PBIX'},
-{title:'Visuals Gallery',file:'visuals.html',desc:'19+ chart types incl. sankey, sunburst, gauge, heatmap',meta:'ECharts · modern styling',href:'visuals.html',badge:'Gallery'},
-{title:'Designs Gallery',file:'designs.html',desc:'KPI templates, date picker themes, slicer panel, gauges',meta:'Design variants live',href:'designs.html',badge:'Designs'}];
-function renderGallery(){let extra=[];try{extra=JSON.parse(localStorage.getItem('powerba-dashboards')||'[]')}catch(e){}
- $('gallery').innerHTML=[...DEFAULT_DASH,...extra].map(d=>`<a class="dcard" href="${d.href||'#'}"><span class="badge">${d.badge||'PBIX'}</span><h3>${d.title}</h3><p>${d.desc||''}</p><div class="meta">${d.meta||''}</div><p>${d.file||''}</p></a>`).join('')}
-renderGallery();
-$('uploadPbix').onchange=async e=>{const f=e.target.files[0];if(!f)return;
- try{const zip=await JSZip.loadAsync(f),entry=Object.keys(zip.files).find(n=>/Report\/Layout$/i.test(n));
-  let pages=0,visuals=0,names='';
-  if(entry){const buf=await zip.file(entry).async('arraybuffer');
-   const layout=JSON.parse(new TextDecoder('utf-16le').decode(buf));
-   pages=layout.sections.length;visuals=layout.sections.reduce((a,s)=>a+s.visualContainers.length,0);
-   names=layout.sections.map(s=>s.displayName).join(', ')}
-  const extra=JSON.parse(localStorage.getItem('powerba-dashboards')||'[]');
-  extra.push({title:f.name.replace(/\.pbix$/i,''),file:f.name,desc:'Uploaded dashboard'+(names?': '+names:''),meta:pages+' page(s) · '+visuals+' visuals',href:'#',badge:'PBIX'});
-  localStorage.setItem('powerba-dashboards',JSON.stringify(extra));renderGallery();
-  $('status').textContent='Uploaded '+f.name+': '+pages+' page(s), '+visuals+' visuals — added to gallery.';
- }catch(err){$('status').textContent='Upload parse failed: '+err.message}};
-loadSample().catch(()=>{$('status').textContent='Serve over http (python3 -m http.server) to load sample CSV.'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slugify=s=>s.toLowerCase().replace(/\.pbix$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'dashboard';
+const absUrl=u=>new URL(u,location.href).href;
+const editUrl=u=>u+(u.includes('?')?'&':'?')+'edit=1';
+function save(){localStorage.setItem(KEY,JSON.stringify(rows))}
+function render(){
+ const q=$('search').value.toLowerCase();
+ const list=rows.filter(r=>(r.name+' '+r.source+' '+r.url).toLowerCase().includes(q));
+ $('count').textContent=rows.length+' dashboards';
+ $('empty').hidden=list.length>0;
+ $('rows').innerHTML=list.map(r=>`<tr>
+  <td><div class="name">${esc(r.name)}</div><div class="muted">/${esc(r.id)}/</div></td>
+  <td>${esc(r.source)}</td>
+  <td><span class="badge">${r.pages} page${r.pages==1?'':'s'} · ${r.visuals} visuals</span></td>
+  <td><div class="urlcell"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(absUrl(r.url))}</a><button class="iconbtn" data-copy="${esc(absUrl(r.url))}" title="Copy URL">Copy</button></div></td>
+  <td>${esc(r.updated)}</td>
+  <td><div class="actions">
+    <a class="iconbtn" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a>
+    <a class="iconbtn" href="${esc(editUrl(r.url))}" target="_blank" rel="noopener">Edit</a>
+    <button class="iconbtn danger" data-del="${esc(r.id)}">Delete</button>
+  </div></td></tr>`).join('');
+ document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch{b.textContent='Copy failed'}setTimeout(()=>b.textContent='Copy',1400)});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.id===b.dataset.del);if(confirm('Delete "'+r.name+'" from list?')){rows=rows.filter(x=>x.id!==r.id);save();render();$('status').textContent='Deleted '+r.name+'.'}});
+}
+$('search').addEventListener('input',render);
+$('resetBtn').onclick=()=>{rows=seed;save();render();$('status').textContent='List reset.'};
+$('uploadPbix').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ $('status').textContent='Parsing '+file.name+' ...';
+ try{
+  const zip=await JSZip.loadAsync(file);
+  const layoutFile=zip.file('Report/Layout');
+  if(!layoutFile)throw new Error('Report/Layout tidak ditemukan');
+  const buf=await layoutFile.async('arraybuffer');
+  const text=new TextDecoder('utf-16le').decode(buf);
+  const layout=JSON.parse(text);
+  const pages=layout.sections||[];
+  const visuals=pages.reduce((n,p)=>n+((p.visualContainers||[]).length),0);
+  const slug=slugify(file.name);
+  const row={id:slug,name:file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' '),source:file.name,pages:pages.length||1,visuals,url:slug+'.html',updated:new Date().toISOString().slice(0,10)};
+  rows=[row,...rows.filter(r=>r.id!==slug)];save();render();
+  $('status').textContent='Uploaded '+file.name+': '+row.pages+' page(s), '+visuals+' visual(s). URL: '+absUrl(row.url);
+ }catch(err){$('status').textContent='Upload gagal: '+err.message}
+ e.target.value='';
+});
+save();render();
 </script></body></html>
