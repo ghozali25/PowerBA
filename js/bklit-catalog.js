@@ -15,6 +15,31 @@ const VARIANTS=[
  ['Pastel',['#93c5fd','#6ee7b7','#fcd34d','#c4b5fd','#f9a8d4','#fca5a5','#a5b4fc','#5eead4','#fde68a','#d8b4fe'],'#fdf4ff'],
  ['Mono',['#18181b','#3f3f46','#52525b','#71717a','#a1a1aa','#27272a','#404040','#737373','#d4d4d8','#171717'],'#fafafa'],
  ['IBCS',['#404040','#808080','#b0b0b0','#d0d0d0','#e5484d','#16a34a','#606060','#989898','#c8c8c8','#282828'],'#ffffff']];
+const DESIGNS={
+ area:['Gradient','Solid','Step','Dots','Glow','Minimal'],
+ bar:['Rounded','Sharp','Lollipop','Pattern','Horizontal','Glow'],
+ line:['Smooth','Step','Dots','Dashed','Glow','Minimal'],
+ composed:['Bar + Line','Area + Line','Stacked','Dual Axis','Glow'],
+ sparkline:['Area','Line','Bars','Dots','Glow'],
+ gauge:['Notches','Needle','Triangle','Solid Arc','Dots','Gradient','Pattern','Semicircle'],
+ pie:['Donut','Pie','Exploded','Pattern','Glow','Labels'],
+ ring:['Round','Square','Thin','Thick','Glow'],
+ radial:['Bars','Dots','Lines','Glow'],
+ radar:['Filled','Outline','Dots','Glow'],
+ funnel:['Rounded','Sharp','Trapezoid','Outline'],
+ waterfall:['Rounded','Sharp','Outline','Glow'],
+ boxplot:['Filled','Outline','Dots','Horizontal'],
+ candlestick:['Solid','Hollow','Glow','Minimal'],
+ scatter:['Bubble','Dots','Ring','Glow'],
+ heatmap:['Rounded','Sharp','Dots','Mono'],
+ gantt:['Rounded','Sharp','Progress','Milestone'],
+ sankey:['Curved','Straight','Glow','Mono'],
+ sunburst:['Two Ring','One Ring','Exploded','Glow'],
+ choropleth:['Blue','Teal','Mono','Hatch'],
+ globe:['PowerBA','Mono','Glow'],globebklit:['Bklit','Mono','Glow'],
+ live:['Area','Line','Glow'],particle:['Particles','Trail','Glow'],
+ profitloss:['Line','Bars','Glow']};
+const designsFor=t=>DESIGNS[t]||['Default','Glow','Mono'];
 const TYPES=[
  ['area','Area Chart'],['bar','Bar Chart'],['boxplot','Box Plot Chart'],
  ['candlestick','Candlestick Chart'],['choropleth','Choropleth Chart'],
@@ -102,19 +127,45 @@ function tsChart(el,d,mode){
  const rev=ms.map(m=>m[1]),inv=ms.map(m=>m[2]||0);
  const max=Math.max(...rev,1),maxI=Math.max(...inv,1);
  animate(el,p=>{const[w,h]=size();ctx.clearRect(0,0,w,h);
-  const a=axes(ctx,w,h,max,ms.map(m=>String(m[0]).slice(2)));
+  const des=d.design||'';
+  const a=des==='Minimal'?{L:14,R:14,T:14,B:14,pw:w-28,ph:h-28}:axes(ctx,w,h,max,ms.map(m=>String(m[0]).slice(2)));
   const X=i=>a.L+a.pw*(ms.length===1?.5:i/(ms.length-1));
   const Y=v=>a.T+a.ph-a.ph*(v/max)*p, YI=v=>a.T+a.ph-a.ph*(v/maxI)*p;
   const pts=rev.map((v,i)=>[X(i),Y(v)]);
-  if(mode==='bar'||mode==='composed'){
+  if(mode==='bar'||mode==='composed'||des==='Bars'){
    const bw=Math.max(3,a.pw/ms.length*.55);
-   rev.forEach((v,i)=>{ctx.fillStyle=grad(ctx,Y(v),a.T+a.ph,(d.pal||PAL)[0],.85);
-    ctx.beginPath();ctx.roundRect(X(i)-bw/2,Y(v),bw,a.T+a.ph-Y(v),[4,4,0,0]);ctx.fill()})}
-  if(mode==='area'||mode==='sparkline'){
-   smooth(ctx,pts);ctx.lineTo(X(ms.length-1),a.T+a.ph);ctx.lineTo(X(0),a.T+a.ph);
-   ctx.closePath();ctx.fillStyle=grad(ctx,a.T,a.T+a.ph,(d.pal||PAL)[1],.45);ctx.fill()}
-  if(mode!=='bar'){smooth(ctx,pts);ctx.strokeStyle=mode==='area'?(d.pal||PAL)[1]:(d.pal||PAL)[0];
-   ctx.lineWidth=2.5;ctx.shadowColor=(d.pal||PAL)[0]+'66';ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
+   if(des==='Horizontal'){const bh=Math.max(3,a.ph/ms.length*.55);
+    rev.forEach((v,i)=>{const y=a.T+a.ph*(i+.5)/ms.length-bh/2;
+     ctx.fillStyle=grad(ctx,a.L,a.L+a.pw,(d.pal||PAL)[0],.85);
+     ctx.beginPath();ctx.roundRect(a.L,y,a.pw*(v/max)*p,bh,[0,4,4,0]);ctx.fill()})}
+   else rev.forEach((v,i)=>{
+    if(des==='Lollipop'){ctx.strokeStyle=(d.pal||PAL)[0];ctx.lineWidth=3;
+     ctx.beginPath();ctx.moveTo(X(i),a.T+a.ph);ctx.lineTo(X(i),Y(v));ctx.stroke();
+     ctx.fillStyle=(d.pal||PAL)[0];ctx.beginPath();ctx.arc(X(i),Y(v),6,0,7);ctx.fill();return}
+    ctx.fillStyle=des==='Pattern'?(d.pal||PAL)[0]:grad(ctx,Y(v),a.T+a.ph,(d.pal||PAL)[0],.85);
+    if(des==='Glow'){ctx.shadowColor=(d.pal||PAL)[0];ctx.shadowBlur=14}
+    ctx.beginPath();ctx.roundRect(X(i)-bw/2,Y(v),bw,a.T+a.ph-Y(v),des==='Sharp'?0:[4,4,0,0]);ctx.fill();ctx.shadowBlur=0;
+    if(des==='Pattern'){ctx.save();ctx.beginPath();ctx.rect(X(i)-bw/2,Y(v),bw,a.T+a.ph-Y(v));ctx.clip();
+     ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=2;
+     for(let k=-a.ph;k<a.ph;k+=7){ctx.beginPath();ctx.moveTo(X(i)-bw/2+k,a.T+a.ph);ctx.lineTo(X(i)-bw/2+k+a.ph,Y(v));ctx.stroke()}
+     ctx.restore()}})}
+  if((mode==='area'||mode==='sparkline'||des==='Area + Line')&&des!=='Bars'){
+   if(des==='Step'){ctx.beginPath();pts.forEach((q,i)=>{if(!i)ctx.moveTo(q[0],q[1]);
+     else{ctx.lineTo(q[0],pts[i-1][1]);ctx.lineTo(q[0],q[1])}})}
+   else smooth(ctx,pts);
+   ctx.lineTo(X(ms.length-1),a.T+a.ph);ctx.lineTo(X(0),a.T+a.ph);
+   ctx.closePath();ctx.fillStyle=des==='Solid'?(d.pal||PAL)[1]+'55':grad(ctx,a.T,a.T+a.ph,(d.pal||PAL)[1],.45);ctx.fill()}
+  if(mode!=='bar'&&des!=='Bars'&&des!=='Horizontal'){
+   if(des==='Step'){ctx.beginPath();pts.forEach((q,i)=>{if(!i)ctx.moveTo(q[0],q[1]);
+     else{ctx.lineTo(q[0],pts[i-1][1]);ctx.lineTo(q[0],q[1])}})}
+   else if(des==='Dashed'){linePath(ctx,pts);ctx.setLineDash([7,5])}
+   else smooth(ctx,pts);
+   ctx.strokeStyle=mode==='area'?(d.pal||PAL)[1]:(d.pal||PAL)[0];
+   ctx.lineWidth=des==='Glow'?3.5:2.5;ctx.shadowColor=(d.pal||PAL)[0]+'66';
+   ctx.shadowBlur=des==='Glow'?18:8;ctx.stroke();ctx.shadowBlur=0;ctx.setLineDash([]);
+   if(des==='Dots')pts.forEach(q=>{ctx.fillStyle=(d.pal||PAL)[0];
+    ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill();
+    ctx.strokeStyle=dark()?'#101014':'#fff';ctx.lineWidth=1.5;ctx.stroke()});
    const last=pts[pts.length-1];
    ctx.fillStyle=(d.pal||PAL)[0];ctx.beginPath();ctx.arc(last[0],last[1],4,0,7);ctx.fill();
    ctx.strokeStyle=dark()?'#101014':'#fff';ctx.lineWidth=2;ctx.stroke()}
@@ -182,15 +233,26 @@ function pieLike(el,d,ringMode){
  const {ctx,size,cv,showTip,hideTip}=setup(el),cats=catsOf(d);
  const total=cats.reduce((s,c)=>s+c[1],0)||1;let prog=0;
  const draw=p=>{prog=p;const[w,h]=size();ctx.clearRect(0,0,w,h);
-  const cx=w/2,cy=h/2,R=Math.min(w,h)/2-18;let a0=-Math.PI/2;
+  const cx=w/2,cy=h/2,R=Math.min(w,h)/2-18,des=d.design||'Donut';let a0=-Math.PI/2;
   cats.forEach((c,i)=>{const sweep=c[1]/total*Math.PI*2*p;
-   ctx.beginPath();ctx.arc(cx,cy,R,a0,a0+sweep);
-   ctx.arc(cx,cy,R*.58,a0+sweep,a0,true);ctx.closePath();
-   ctx.fillStyle=(d.pal||PAL)[i%10];ctx.fill();
+   const mid=a0+sweep/2,off=des==='Exploded'?10:0;
+   const ox=cx+Math.cos(mid)*off,oy=cy+Math.sin(mid)*off;
+   const inner=des==='Pie'||des==='Exploded'?0:R*.58;
+   ctx.beginPath();ctx.arc(ox,oy,R,a0,a0+sweep);
+   if(inner)ctx.arc(ox,oy,inner,a0+sweep,a0,true);else ctx.lineTo(ox,oy);
+   ctx.closePath();
+   if(des==='Glow'){ctx.shadowColor=(d.pal||PAL)[i%10];ctx.shadowBlur=16}
+   ctx.fillStyle=(d.pal||PAL)[i%10];ctx.fill();ctx.shadowBlur=0;
+   if(des==='Pattern'){ctx.save();ctx.clip();ctx.strokeStyle='rgba(255,255,255,.55)';
+    ctx.lineWidth=2;for(let k=-R*2;k<R*2;k+=8){ctx.beginPath();
+     ctx.moveTo(cx-R+k,cy+R);ctx.lineTo(cx-R+k+R*2,cy-R);ctx.stroke()}ctx.restore()}
+   if(des==='Labels'&&sweep>.18){ctx.fillStyle=ink(d);ctx.font='700 11px "Segoe UI"';
+    ctx.textAlign='center';ctx.fillText((c[1]/total*100).toFixed(0)+'%',
+     cx+Math.cos(mid)*R*.79,cy+Math.sin(mid)*R*.79)}
    ctx.strokeStyle=dark()?'#101014':'#fff';ctx.lineWidth=3;ctx.stroke();a0+=sweep});
   ctx.fillStyle=ink(d);ctx.textAlign='center';ctx.font='800 20px "Segoe UI"';
-  ctx.fillText(compact(total),cx,cy+2);
-  ctx.fillStyle=mut(d);ctx.font='11px "Segoe UI"';ctx.fillText('Total',cx,cy+20)};
+  if(des!=='Pie'&&des!=='Exploded')ctx.fillText(compact(total),cx,cy+2);
+  ctx.fillStyle=mut(d);ctx.font='11px "Segoe UI"';if(des!=='Pie'&&des!=='Exploded')ctx.fillText('Total',cx,cy+20)};
  animate(el,draw);
  cv.onmousemove=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   const[w,h]=[r.width,r.height],dx=x-w/2,dy=y-h/2,dist=Math.hypot(dx,dy),R=Math.min(w,h)/2-18;
@@ -207,9 +269,9 @@ function ringChart(el,d){
   const cx=Math.min(w*.42,h/2+40),cy=h/2,R=Math.min(w,h)/2-16;
   cats.forEach((c,i)=>{const r=R-i*(R/6.2);
    ctx.beginPath();ctx.arc(cx,cy,r,0,7);
-   ctx.strokeStyle=gridC();ctx.lineWidth=R/9;ctx.stroke();
+   ctx.strokeStyle=gridC();ctx.lineWidth=d.design==='Thin'?R/16:d.design==='Thick'?R/6:R/9;ctx.stroke();
    ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*(c[1]/max)*p);
-   ctx.strokeStyle=(d.pal||PAL)[i];ctx.lineCap='round';ctx.stroke()});
+   ctx.strokeStyle=(d.pal||PAL)[i];ctx.lineCap=d.design==='Square'?'butt':'round';if(d.design==='Glow'){ctx.shadowColor=(d.pal||PAL)[i];ctx.shadowBlur=12}ctx.stroke();ctx.shadowBlur=0});
   ctx.textAlign='left';cats.forEach((c,i)=>{const y=cy-cats.length*13+i*26;
    ctx.fillStyle=(d.pal||PAL)[i];ctx.beginPath();ctx.arc(cx+R+22,y-4,5,0,7);ctx.fill();
    ctx.fillStyle=ink(d);ctx.font='600 12px "Segoe UI"';
@@ -245,7 +307,7 @@ function radarChart(el,d){
    ctx.font='11px "Segoe UI"';ctx.textAlign='center';ctx.fillText(m,x,y)});
   vals.forEach((v,i)=>{ctx.beginPath();
    v.forEach((f,j)=>{const[x,y]=pt(j,f*p);j?ctx.lineTo(x,y):ctx.moveTo(x,y)});
-   ctx.closePath();ctx.fillStyle=(d.pal||PAL)[i]+'33';ctx.fill();
+   ctx.closePath();if(d.design!=='Outline'){ctx.fillStyle=(d.pal||PAL)[i]+'33';ctx.fill()}if(d.design==='Dots')v.forEach((f,j)=>{const[x,y]=pt(j,f*p);ctx.fillStyle=(d.pal||PAL)[i];ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill()});
    ctx.strokeStyle=(d.pal||PAL)[i];ctx.lineWidth=2;ctx.stroke()})});
 }
 function funnelChart(el,d){
@@ -254,8 +316,8 @@ function funnelChart(el,d){
   const bh=(h-30)/cats.length;
   cats.forEach((c,i)=>{const fw=(w*.62)*(0.3+0.7*c[1]/max)*p,x=(w-fw)/2,y=12+i*bh;
    ctx.fillStyle=(d.pal||PAL)[i];ctx.beginPath();
-   ctx.roundRect(x,y+2,fw,bh-6,7);ctx.fill();
-   ctx.fillStyle='#fff';ctx.font='700 12px "Segoe UI"';ctx.textAlign='center';
+   if(d.design==='Trapezoid'){const nw=(w*.62)*(0.3+0.7*(cats[i+1]?cats[i+1][1]:c[1]) /max)*p;ctx.moveTo((w-fw)/2,y+2);ctx.lineTo((w+fw)/2,y+2);ctx.lineTo((w+nw)/2,y+bh-4);ctx.lineTo((w-nw)/2,y+bh-4);ctx.closePath()}else ctx.roundRect(x,y+2,fw,bh-6,d.design==='Sharp'?0:7);if(d.design==='Outline'){ctx.strokeStyle=(d.pal||PAL)[i];ctx.lineWidth=2;ctx.stroke()}else ctx.fill();
+   ctx.fillStyle=d.design==='Outline'?ink(d):'#fff';ctx.font='700 12px "Segoe UI"';ctx.textAlign='center';
    ctx.fillText(`${c[0]} · ${compact(c[1])}`,w/2,y+bh/2+4)})});
 }
 function waterfallChart(el,d){
@@ -313,7 +375,7 @@ function scatterChart(el,d){
   const a=axes(ctx,w,h,my,null);
   pos=pts.map((pt,i)=>[a.L+a.pw*pt.x/mx,a.T+a.ph-a.ph*pt.y/my*p,pt]);
   pos.forEach(([x,y,pt],i)=>{ctx.fillStyle=(d.pal||PAL)[i%10]+'bb';
-   ctx.beginPath();ctx.arc(x,y,pt.r*p,0,7);ctx.fill();
+   ctx.beginPath();ctx.arc(x,y,(d.design==='Dots'?4:pt.r)*p,0,7);if(d.design==='Glow'){ctx.shadowColor=(d.pal||PAL)[i%10];ctx.shadowBlur=16}if(d.design!=='Ring')ctx.fill();ctx.shadowBlur=0;
    ctx.strokeStyle=(d.pal||PAL)[i%10];ctx.stroke()})});
  cv.onmousemove=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   const hit=pos.find(([px,py])=>Math.hypot(px-x,py-y)<18);
@@ -327,8 +389,7 @@ function heatmapChart(el,d){
   const cw=(w-30)/cols,ch=(h-44)/rowsN;
   ms.forEach((m,i)=>{const x=14+(i%cols)*cw,y=14+Math.floor(i/cols)*ch;
    const f=Math.pow(m[1]/max,.35)*p;
-   ctx.fillStyle=`rgba(17,141,255,${0.08+0.92*f})`;ctx.beginPath();
-   ctx.roundRect(x+2,y+2,cw-4,ch-4,5);ctx.fill()});
+   ctx.fillStyle=d.design==='Mono'?`rgba(24,24,27,${0.08+0.92*f})`:`rgba(17,141,255,${0.08+0.92*f})`;ctx.beginPath();if(d.design==='Dots')ctx.arc(x+cw/2,y+ch/2,Math.min(cw,ch)*.42*f,0,7);else ctx.roundRect(x+2,y+2,cw-4,ch-4,d.design==='Sharp'?0:5);ctx.fill()});
   ctx.fillStyle=mut(d);ctx.font='10px "Segoe UI"';ctx.textAlign='left';
   ctx.fillText('Monthly revenue intensity',14,h-10)});
 }
@@ -352,16 +413,41 @@ function ganttChart(el,d){
    ctx.fillStyle=(d.pal||PAL)[i];ctx.fillRect(-4,-4,8,8);ctx.restore()})});
 }
 function gaugeChart(el,d){
- const {ctx,size}=setup(el),cats=catsOf(d);
+ const {ctx,size}=setup(el),cats=catsOf(d),des=d.design||'Notches';
  const total=cats.reduce((s,c)=>s+c[1],0)||1,share=cats[0]?cats[0][1]/total:0;
  animate(el,p=>{const[w,h]=size();ctx.clearRect(0,0,w,h);
-  const cx=w/2,cy=h*.72,R=Math.min(w,h)*.42;
-  ctx.lineCap='round';ctx.lineWidth=R*.18;
-  ctx.beginPath();ctx.arc(cx,cy,R,Math.PI,0);ctx.strokeStyle=gridC();ctx.stroke();
-  const g=ctx.createLinearGradient(cx-R,0,cx+R,0);
-  g.addColorStop(0,(d.pal||PAL)[1]);g.addColorStop(1,(d.pal||PAL)[0]);
-  ctx.beginPath();ctx.arc(cx,cy,R,Math.PI,Math.PI+Math.PI*share*p);
-  ctx.strokeStyle=g;ctx.stroke();
+  const cx=w/2,cy=des==='Semicircle'?h*.78:h*.72,R=Math.min(w,h)*.42;
+  const a0=Math.PI,a1=Math.PI*2,ang=a0+(a1-a0)*share*p;
+  const col=(d.pal||PAL)[0];
+  if(des==='Notches'||des==='Pattern'||des==='Gradient'){
+   const n=48;for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/(n-1),on=i/(n-1)<=share*p;
+    ctx.strokeStyle=on?(des==='Gradient'?(d.pal||PAL)[i%3]:col):gridC();
+    ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a)*R*.82,cy+Math.sin(a)*R*.82);
+    ctx.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);ctx.stroke();
+    if(des==='Pattern'&&on&&i%2){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;
+     ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*R*.86,cy+Math.sin(a)*R*.86);
+     ctx.lineTo(cx+Math.cos(a)*R*.96,cy+Math.sin(a)*R*.96);ctx.stroke()}}}
+  else if(des==='Dots'){
+   for(let ring=0;ring<4;ring++)for(let i=0;i<36;i++){
+    const a=a0+(a1-a0)*i/35,on=i/35<=share*p,r=R*(.72+ring*.09);
+    ctx.fillStyle=on?col:gridC();ctx.beginPath();
+    ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,3,0,7);ctx.fill()}}
+  else{
+   ctx.lineCap=des==='Solid Arc'?'butt':'round';ctx.lineWidth=R*.18;
+   ctx.beginPath();ctx.arc(cx,cy,R,a0,a1);ctx.strokeStyle=gridC();ctx.stroke();
+   const g=ctx.createLinearGradient(cx-R,0,cx+R,0);
+   g.addColorStop(0,(d.pal||PAL)[1]);g.addColorStop(1,col);
+   ctx.beginPath();ctx.arc(cx,cy,R,a0,ang);ctx.strokeStyle=g;ctx.stroke()}
+  if(des==='Needle'||des==='Triangle'){
+   ctx.fillStyle=ink(d);ctx.strokeStyle=ink(d);
+   if(des==='Needle'){ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
+    ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang)*R*.78,cy+Math.sin(ang)*R*.78);ctx.stroke()}
+   else{const tx=cx+Math.cos(ang)*R*.82,ty=cy+Math.sin(ang)*R*.82;
+    const px=Math.cos(ang+Math.PI/2)*10,py=Math.sin(ang+Math.PI/2)*10;
+    ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(cx+px,cy+py);ctx.lineTo(cx-px,cy-py);
+    ctx.closePath();ctx.fill()}
+   ctx.beginPath();ctx.arc(cx,cy,8,0,7);ctx.fill()}
   ctx.fillStyle=ink(d);ctx.textAlign='center';ctx.font='800 30px "Segoe UI"';
   ctx.fillText((share*100*p).toFixed(1)+'%',cx,cy-6);
   ctx.fillStyle=mut(d);ctx.font='12px "Segoe UI"';
@@ -971,9 +1057,13 @@ const RENDER={
  sunburst:sunburstChart,waterfall:waterfallChart,
  'fx-lightband':fxLightband,'fx-aurora':fxAurora,'fx-glitch':fxGlitch,
  'fx-glyph':fxGlyph,'fx-sparks':fxSparks,'fx-glow':fxGlow};
-window.PowerBACatalog={TYPES,EFFECTS,VARIANTS:VARIANTS.map(v=>v[0]),
- render(el,type,data,variant){const fn=RENDER[type];if(!fn||!el)return;
+window.PowerBACatalog={TYPES,EFFECTS,VARIANTS:VARIANTS.map(v=>v[0]),DESIGNS,designsFor,
+ render(el,type,data,variant,design){const fn=RENDER[type];if(!fn||!el)return;
   const v=VARIANTS.find(x=>x[0]===variant);
-  fn(el,v?{...(data||{}),pal:v[1],variant:v[0]}:(data||{}))},
+  let pal=v?v[1]:(data&&data.pal);
+  if(design==='Mono')pal=['#18181b','#3f3f46','#52525b','#71717a','#a1a1aa','#27272a','#404040','#737373','#d4d4d8','#171717'];
+  if(design==='Teal')pal=['#0d9488','#14b8a6','#2dd4bf','#0f766e','#5eead4','#115e59','#99f6e4','#0d9488','#14b8a6','#2dd4bf'];
+  fn(el,{...(data||{}),pal,variant:v?v[0]:(data&&data.variant),
+   design:design||designsFor(type)[0]})},
  has:type=>!!RENDER[type]};
 })();
