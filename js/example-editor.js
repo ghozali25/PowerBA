@@ -22,20 +22,22 @@ function snapshot(){undoStack.push(JSON.stringify(state));if(undoStack.length>40
 function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 function applyState(){cards.forEach(c=>{const s=state[c.dataset.eid]||{};
  c.style.transform=s.transform||'';c.style.width=s.width||c.dataset.ow||'';c.style.height=s.minHeight||c.dataset.oh||'';c.style.minHeight=s.minHeight||'';
- c.style.display=s.hidden?'none':'';
+ c.style.display=s.hidden?'none':'';if(s.z)c.style.zIndex=s.z;
  const h=c.querySelector('h3');if(h){if(s.title)h.textContent=s.title;h.style.fontSize=s.fontSize?s.fontSize+'px':''}});save()}
 const bar=document.createElement('div');bar.id='editBar';
 bar.innerHTML='<button type="button" id="editToggle" title="Edit">&#9998;</button>'
  +'<button type="button" class="only-edit" id="fmtBtn">Format</button>'
  +'<button type="button" class="only-edit" id="undoBtn">Undo</button>'
  +'<button type="button" class="only-edit" id="exportBtn">Export</button>'
+ +'<button type="button" class="only-edit" id="importBtn">Import</button>'
  +'<button type="button" class="only-edit" id="resetBtn">Reset</button>';
 document.body.appendChild(bar);
 const panel=document.createElement('aside');panel.id='fmtPanel';
 panel.innerHTML='<h4>Format</h4><div id="fmtEmpty">Select a card.</div><div id="fmtFields" hidden>'
  +'<label>Title</label><input type="text" id="fmtTitle">'
  +'<label>Title size</label><input type="number" id="fmtSize" min="11" max="32">'
- +'<label>Width px</label><input type="number" id="fmtWidth" min="220">'
+ +'<label>Width px</label><input type="number" id="fmtWidth" min="60">'
+ +'<label>Height px</label><input type="number" id="fmtHeight" min="40">'
  +'<label><input type="checkbox" id="fmtHide"> Hide visual</label></div>';
 document.body.appendChild(panel);
 let sel=null;
@@ -44,7 +46,8 @@ function select(c){cards.forEach(x=>x.classList.toggle('sel',x===c));sel=c;
  if(!c)return;const h=c.querySelector('h3');
  document.getElementById('fmtTitle').value=h?h.textContent:'';
  document.getElementById('fmtSize').value=h?parseInt(getComputedStyle(h).fontSize):15;
- document.getElementById('fmtWidth').value=Math.round(c.getBoundingClientRect().width);
+ document.getElementById('fmtWidth').value=c.offsetWidth;
+ const fh=document.getElementById('fmtHeight');if(fh)fh.value=c.offsetHeight;
  document.getElementById('fmtHide').checked=c.style.display==='none'}
 document.getElementById('editToggle').onclick=()=>{
  const on=document.body.classList.toggle('editing');
@@ -60,38 +63,55 @@ document.getElementById('exportBtn').onclick=()=>{
 if(title){title.addEventListener('dblclick',()=>{if(!document.body.classList.contains('editing'))document.getElementById('editToggle').click();title.focus()});
  title.addEventListener('blur',()=>{const t=title.textContent.trim();if(t)localStorage.setItem('powerba-report-title-'+slug,t)});
  title.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();title.blur()}})}
-['fmtTitle','fmtSize','fmtWidth','fmtHide'].forEach(id=>{
+['fmtTitle','fmtSize','fmtWidth','fmtHeight','fmtHide'].forEach(id=>{
  document.getElementById(id).addEventListener('change',e=>{if(!sel)return;snapshot();
   const s=state[sel.dataset.eid]=state[sel.dataset.eid]||{};
   if(id==='fmtTitle')s.title=e.target.value;
   if(id==='fmtSize')s.fontSize=+e.target.value;
   if(id==='fmtWidth')s.width=e.target.value+'px';
+  if(id==='fmtHeight')s.minHeight=e.target.value+'px';
   if(id==='fmtHide')s.hidden=e.target.checked;
-  applyState()})});
+  applyState();document.dispatchEvent(new Event('powerba-visual-resize'))})});
 cards.forEach(c=>{
  ['nw','n','ne','e','se','s','sw','w'].forEach(pos=>{
   const h=document.createElement('span');h.className='rh';h.dataset.pos=pos;
-  const y=pos.includes('n')?'-6px':pos.includes('s')?'calc(100% - 6px)':'calc(50% - 6px)';
-  const x=pos.includes('w')?'-6px':pos.includes('e')?'calc(100% - 6px)':'calc(50% - 6px)';
+  // handles inside the card: .visual has overflow:hidden, edge handles get clipped
+  const y=pos.includes('n')?'2px':pos.includes('s')?'calc(100% - 16px)':'calc(50% - 7px)';
+  const x=pos.includes('w')?'2px':pos.includes('e')?'calc(100% - 16px)':'calc(50% - 7px)';
   h.style.top=y;h.style.left=x;h.style.cursor=pos+'-resize';c.appendChild(h)});
  c.addEventListener('pointerdown',e=>{
   if(!document.body.classList.contains('editing'))return;
   if(e.target.closest('select,input,button,a'))return;
   select(c);snapshot();
   const handle=e.target.closest('.rh'),sx=e.clientX,sy=e.clientY;
-  const r=c.getBoundingClientRect(),s=state[c.dataset.eid]=state[c.dataset.eid]||{};
+  const s=state[c.dataset.eid]=state[c.dataset.eid]||{};
+  s.z=Math.max(80,...cards.map(x=>parseInt(x.style.zIndex)||0))+1;c.style.zIndex=s.z;
+  // canvas may be scaled (fit-to-width / mobile): convert screen px to canvas px
+  const scale=(c.offsetWidth?c.getBoundingClientRect().width/c.offsetWidth:1)||1;
   const m=/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(c.style.transform||'');
-  const ox=m?+m[1]:0,oy=m?+m[2]:0,ow=r.width,oh=r.height;
-  function move(ev){const dx=ev.clientX-sx,dy=ev.clientY-sy;
+  const ox=m?+m[1]:0,oy=m?+m[2]:0,ow=c.offsetWidth,oh=c.offsetHeight;
+  function move(ev){const dx=(ev.clientX-sx)/scale,dy=(ev.clientY-sy)/scale;
    if(handle){const p=handle.dataset.pos;
-    if(p.includes('e'))s.width=Math.max(220,ow+dx)+'px';
-    if(p.includes('w')){s.width=Math.max(220,ow-dx)+'px';s.transform='translate('+(ox+dx)+'px,'+oy+'px)'}
-    if(p.includes('s'))s.minHeight=Math.max(120,oh+dy)+'px';
-    if(p.includes('n')){s.minHeight=Math.max(120,oh-dy)+'px';s.transform='translate('+(s.transform?(/translate\((-?[\d.]+)px/.exec(s.transform)||[])[1]||ox:ox)+'px,'+(oy+dy)+'px)'}
+    if(p.includes('e'))s.width=Math.max(60,Math.round(ow+dx))+'px';
+    if(p.includes('w')){s.width=Math.max(60,Math.round(ow-dx))+'px';s.transform='translate('+Math.round(ox+dx)+'px,'+oy+'px)'}
+    if(p.includes('s'))s.minHeight=Math.max(40,Math.round(oh+dy))+'px';
+    if(p.includes('n')){s.minHeight=Math.max(40,Math.round(oh-dy))+'px';s.transform='translate('+(s.transform?(/translate\((-?[\d.]+)px/.exec(s.transform)||[])[1]||ox:ox)+'px,'+Math.round(oy+dy)+'px)'}
    }else{s.transform='translate('+(Math.round((ox+dx)/8)*8)+'px,'+(Math.round((oy+dy)/8)*8)+'px)'}
    applyState()}
-  function up(){removeEventListener('pointermove',move);removeEventListener('pointerup',up)}
+  function up(){removeEventListener('pointermove',move);removeEventListener('pointerup',up);
+   document.dispatchEvent(new Event('powerba-visual-resize'))}
   addEventListener('pointermove',move);addEventListener('pointerup',up);
   e.preventDefault()})});
+document.getElementById('importBtn').onclick=()=>{
+ const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+ inp.onchange=()=>{const f=inp.files[0];if(!f)return;f.text().then(t=>{try{snapshot();state=JSON.parse(t)||{};applyState();
+  document.dispatchEvent(new Event('powerba-visual-resize'))}catch(e){alert('Import failed: '+e.message)}})};
+ inp.click()};
+document.addEventListener('keydown',e=>{
+ if(!document.body.classList.contains('editing'))return;
+ if(/input|textarea/i.test(e.target.tagName)||e.target.isContentEditable)return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();document.getElementById('undoBtn').click()}
+ if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();snapshot();
+  const s=state[sel.dataset.eid]=state[sel.dataset.eid]||{};s.hidden=true;applyState();select(null)}});
 if(q.get('edit')==='1')document.getElementById('editToggle').click();
 })();

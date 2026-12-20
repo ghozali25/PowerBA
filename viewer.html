@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230e7490'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
 <title>PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1655"></script>
-<script src="js/dax.js?v=20261220-1655"></script>
-<script src="js/pbix-data.js?v=20261220-1655"></script>
-<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1655"><link rel="stylesheet" href="css/example.css?v=20261220-1655">
+<script src="js/echarts.min.js?v=20261220-1712"></script>
+<script src="js/dax.js?v=20261220-1712"></script>
+<script src="js/pbix-data.js?v=20261220-1712"></script>
+<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1712"><link rel="stylesheet" href="css/example.css?v=20261220-1712">
 <style>
 #pageTabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 28px 0}
 #pageTabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:600 12px "Segoe UI",system-ui,sans-serif;color:#173f5f}
@@ -32,6 +32,8 @@ html[data-theme=dark] .visual .fields{color:#a1a1aa}
 html[data-theme=dark] .visual .chip{border-color:#3f3f46}
 .visual .vtext{font-size:12px;overflow:hidden;height:calc(100% - 24px);word-break:break-word}
 .visual.plain{background:transparent;border:0;box-shadow:none;padding:0}
+body.editing #canvas .visual{position:absolute;touch-action:none}
+body.editing #titleText{display:inline-block}
 .visual img.fill{width:100%;height:100%;object-fit:contain;display:block}
 .visual td img{height:26px;width:26px;object-fit:cover;border-radius:50%;vertical-align:middle}
 .visual td img.svgbar{height:18px;width:150px;object-fit:contain;border-radius:0}
@@ -136,10 +138,11 @@ async function boot(){
    const bg=v.fill?'background:'+esc(v.fill)+';':(v.type==='shape'&&v.title?'background:#0D2E6E;':'');
    return '<section class="visual editable'+(plain?' plain':'')+'" data-eid="p'+cur+'v'+i+'" style="left:'+v.x+'px;top:'+v.y+'px;width:'+v.width+'px;height:'+v.height+'px;z-index:'+i+';'+bg+'">'+inner+'</section>'}).join('');
   // charts
+  window.__pbaCharts=[];
   if(window.echarts)page.visuals.forEach((v,i)=>{
    const d=datas[i];if(!d||!['chart','gauge','map'].includes(d.kind))return;
    const el=cv.querySelector('[data-eid="p'+cur+'v'+i+'"] .vchart');if(!el)return;
-   const chart=echarts.init(el,null,{renderer:'canvas'});
+   const chart=echarts.init(el,null,{renderer:'canvas'});window.__pbaCharts.push(chart);
    if(d.kind==='gauge'){
      const pct=d.percent?d.value*100:d.value;
      chart.setOption({animationDuration:500,series:[{type:'gauge',min:0,max:d.percent?100:Math.max(100,pct),startAngle:200,endAngle:-20,
@@ -193,10 +196,11 @@ async function boot(){
    if(s.minHeight)c.style.height=s.minHeight;if(s.hidden)c.style.display='none';
    if(s.title)c.querySelector('h3').textContent=s.title});
  }
- render();let lastW=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;render()}});
- const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1655';document.body.appendChild(s);
+ render();let lastW=innerWidth;addEventListener('resize',()=>{if(document.body.classList.contains('editing'))return;if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;render()}});
+ document.addEventListener('powerba-visual-resize',()=>{(window.__pbaCharts||[]).forEach(c=>{try{c.resize()}catch(e){}})});
+ const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1712';document.body.appendChild(s);
 }
 boot();
 </script>
-<script src="js/powerba-ui.js?v=20261220-1655"></script>
+<script src="js/powerba-ui.js?v=20261220-1712"></script>
 </body></html>
