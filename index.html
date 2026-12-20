@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>PowerBA</title>
-<script src="js/sweetalert2.min.js?v=20261220-1800"></script>
-<script src="js/jszip.min.js?v=20261220-1800"></script>
-<script src="js/dax.js?v=20261220-1800"></script>
-<script src="js/pbix-data.js?v=20261220-1800"></script>
-<script src="js/pbix-model.js?v=20261220-1800"></script>
+<script src="js/sweetalert2.min.js?v=20261220-1830"></script>
+<script src="js/jszip.min.js?v=20261220-1830"></script>
+<script src="js/dax.js?v=20261220-1830"></script>
+<script src="js/pbix-data.js?v=20261220-1830"></script>
+<script src="js/pbix-model.js?v=20261220-1830"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff;color:#09090b;font-size:14px}
@@ -58,7 +58,7 @@ dialog::backdrop{background:#0006}
 .src-item{display:block;width:100%;text-align:left;border:1px solid #e4e4e7;background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
 html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#fafafa}
 @media(max-width:900px){#sourceDialog .dlg{grid-template-columns:1fr}#srcLeft,#srcRight{border:0;padding:0}}
-</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1800"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
+</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1830"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <div class="layout">
 <aside>
   <div class="brand">PowerBA</div>
@@ -465,11 +465,37 @@ $('uploadPbix').addEventListener('change',async e=>{
     }
     if(!pbirPages.length)throw new Error('Report definition has no pages');
   }else throw new Error('Report/Layout not found');
+  /* Saved slicer/visual filter context lives in the semantic query Where
+     clause, not in projections. Without it a measure like
+     SWITCH(SELECTEDVALUE(Line_Selection_Table[NO]),...) renders blank and
+     every visual ignores the saved Year/Type selection. */
+  const parseQueryFilters=vc=>{try{
+    const cmd=(JSON.parse(vc.query||'{}').Commands||[])[0].SemanticQueryDataShapeCommand.Query;
+    const from={};(cmd.From||[]).forEach(f=>from[f.Name]=f.Entity);
+    const litVal=v=>{const x=v&&v.Literal&&v.Literal.Value;if(x==null)return null;
+      if(/^'.*'$/.test(x))return x.slice(1,-1).replace(/''/g,"'");
+      if(/^-?[\d.]+[DL]$/.test(x))return Number(x.slice(0,-1));
+      if(x==='true')return true;if(x==='false')return false;return x};
+    const colOf=e=>{const c=e&&e.Column;if(!c)return null;
+      const src=c.Expression&&c.Expression.SourceRef;
+      return{table:from[src&&src.Source]||(src&&src.Entity)||'',column:c.Property}};
+    const ops={0:'=',1:'>',2:'>=',3:'<',4:'<=',5:'<>'};
+    return (cmd.Where||[]).map(w=>{const cond=w.Condition||{};
+      const inn=cond.In||(cond.Not&&cond.Not.Expression&&cond.Not.Expression.In);
+      if(inn){const col=colOf((inn.Expressions||[])[0]);if(!col)return null;
+        return{...col,op:cond.Not?'<>':'in',values:(inn.Values||[]).map(t=>litVal(t[0]))}}
+      if(cond.Comparison){const col=colOf(cond.Comparison.Left);if(!col)return null;
+        return{...col,op:ops[cond.Comparison.ComparisonKind]||'=',values:[litVal(cond.Comparison.Right)]}}
+      return null}).filter(Boolean)}catch(e){return[]}};
+  const titleFieldOf=vc=>{try{
+    const hit=(JSON.parse(vc.dataTransforms||'{}').selects||[]).find(x=>x.relatedObjects&&x.relatedObjects.title);
+    return hit?hit.queryName:''}catch(e){return''}};
   const pages=pbirPages||await Promise.all(sections.map(async sec=>({name:sec.displayName||sec.name,width:sec.width||1280,height:sec.height||720,
    visuals:await Promise.all((sec.visualContainers||[]).filter(vc=>{try{const c=JSON.parse(vc.config||'{}');return !c.singleVisualGroup}catch(e){return true}}).map(async vc=>{let cfg={};try{cfg=JSON.parse(vc.config||'{}')}catch(e){}
     const sv=cfg.singleVisual||{};let title='';
     try{title=sv.vcObjects.title[0].properties.text.expr.Literal.Value.replace(/^'|'$/g,'')}catch(e){}
     const hiddenGroups=new Set((sec.visualContainers||[]).map(x=>{try{const c=JSON.parse(x.config||'{}');return c.singleVisualGroup&&c.singleVisualGroup.isHidden?c.name:null}catch(e){return null}}).filter(Boolean));
+    const groupPos={};(sec.visualContainers||[]).forEach(x=>{try{const c=JSON.parse(x.config||'{}');if(c.singleVisualGroup)groupPos[c.name]={x:x.x||0,y:x.y||0}}catch(e){}});
     const roleByRef={};Object.entries(sv.projections||{}).forEach(([role,arr])=>(arr||[]).forEach(pr=>{if(pr.queryRef)roleByRef[pr.queryRef]=role}));
     const aggFn={0:'sum',1:'average',2:'count',3:'min',4:'max',5:'countnonnull',6:'distinctcount'};
     const fields=((sv.prototypeQuery||{}).Select||[]).filter(s=>s.Name).map(s=>({name:s.Name,role:roleByRef[s.Name]||'',aggregation:s.Aggregation?aggFn[s.Aggregation.Function]:undefined}));
@@ -489,7 +515,7 @@ $('uploadPbix').addEventListener('change',async e=>{
           if(blob.size<=400000)image=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});return}}
       for(const v of Object.values(o))await walk(v);};
     await walk(sv.objects||{});
-    return{type:sv.visualType||'visual',title,text,textStyle,image,fill,hidden:hiddenGroups.has(cfg.parentGroupName),x:vc.x||0,y:vc.y||0,width:vc.width||200,height:vc.height||120,fields}}))})));
+    return{type:sv.visualType||'visual',title,titleField:titleFieldOf(vc),filters:parseQueryFilters(vc),text,textStyle,image,fill,hidden:hiddenGroups.has(cfg.parentGroupName),x:(vc.x||0)+((groupPos[cfg.parentGroupName]||{}).x||0),y:(vc.y||0)+((groupPos[cfg.parentGroupName]||{}).y||0),width:vc.width||200,height:vc.height||120,fields}}))})));
   const visuals=pages.reduce((n,p)=>n+p.visuals.length,0);
   const slug=slugify(file.name);
   const name=file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' ');
@@ -541,7 +567,7 @@ save();render();if(location.hash==='#source')openSource(rows[0]);
  const foot=dlg.querySelector('.dlgfoot');
  dlg.insertBefore(left,foot);dlg.insertBefore(center,foot);dlg.insertBefore(right,foot);
 })();
-</script><script src="js/powerba-ui.js?v=20261220-1800"></script>
+</script><script src="js/powerba-ui.js?v=20261220-1830"></script>
 <script>
 (function(){
  const dlg=document.getElementById('paletteDialog'),input=document.getElementById('paletteInput'),list=document.getElementById('paletteList');

@@ -224,6 +224,7 @@ export interface VisualData {
   labels?: string[];
   series?: { name: string; data: (number | null)[] }[];
   value?: number; label?: string; percent?: boolean; displayValue?: number;
+  min?: number; max?: number; suffix?: string;
 }
 const VPAL = ["#118dff", "#12b5a5", "#ff8a3d", "#7c5cff", "#e5488c", "#f5b301", "#22a06b", "#4cc3ff"];
 const axisFmt = (v: number) => (v === 0 ? "" : compact(v));
@@ -240,13 +241,17 @@ function renderVisual(el: Element, d: VisualData): boolean {
   const labels = (d.labels || []).map(String);
   const series = (d.series || []).filter((s) => s.data.some((v) => v != null));
   if (/gauge/i.test(type) && typeof d.value === "number") {
-    const pct = d.percent ? d.value * 100 : d.value;
+    /* Arc fill is a fraction of min..max (5.7 of 10), centre text is the
+       raw value with its scale (5.7/10), percent gauges show 30.7%. */
+    const pct = d.percent && Math.abs(d.value) <= 1 ? d.value * 100
+      : d.max != null && d.max > (d.min || 0) ? ((d.value - (d.min || 0)) / (d.max - (d.min || 0))) * 100
+      : d.value;
     const w = Math.max(140, Math.min(el.clientWidth || 260, (el.clientHeight || 200) * 1.15));
     mount(el, (
       <div key={"vg" + replayKey} style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
         <Gauge {...({
           value: Math.min(100, Math.max(0, pct)), centerValue: d.displayValue != null ? d.displayValue : pct,
-          suffix: d.displayValue != null ? "" : d.percent ? "%" : "",
+          suffix: d.suffix != null ? d.suffix : d.displayValue != null ? "" : d.percent ? "%" : "",
           /* Long labels duplicate the visual title and collide with the
              centre value in small gauges; only short labels go inside. */
           defaultLabel: (d.label || "").length <= 12 ? d.label : "",
@@ -284,7 +289,8 @@ function renderVisual(el: Element, d: VisualData): boolean {
   const fillCls = "bklit-visual-fill";
   const fillTag = <style>{`.${fillCls}{height:100%!important;width:100%!important}`}</style>;
 
-  if (/donut|pie|treemap|sunburst/i.test(type)) {
+  if (/treemap|sunburst/i.test(type)) return false; // viewer renders a real treemap
+  if (/donut|pie/i.test(type)) {
     const pairs = topOther(labels, series[0].data.map((v) => v || 0));
     const total = pairs.reduce((a, p) => a + p[1], 0) || 1;
     const data = pairs.map(([label, value], i) => ({ label, value, color: VPAL[i % VPAL.length] }));

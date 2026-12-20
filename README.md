@@ -29,7 +29,7 @@ Local CSS/JS links carry a cache-bust `?v=YYYYMMDD-HHMM`. Bump it on every relea
 ### Features
 
 - New dashboard: blank canvas from scratch, Add visual (column/bar/line/area/combo/donut/pie/gauge/funnel/KPI/table/text), edit visual data, drag/resize
-- Uploaded .pbix visuals autoconvert to PowerBA/bklit charts (bar, line, area, combo, donut, pie, gauge, funnel); maps keep the PowerBA choropleth
+- Uploaded .pbix visuals autoconvert to PowerBA/bklit charts (bar, line, area, combo, donut, pie, gauge, funnel), treemap stays a treemap, maps keep the PowerBA choropleth. Saved slicer selection from the file applies, including disconnected selection tables (SELECTEDVALUE) and dynamic titles; gauge centre shows the raw scale (5.7/10)
 - Report editor: drag/resize, ribbon, field wells, Build/Format/Filters panes, page tabs, Show Me, Marks card, arrange, undo/redo, zoom
 - Page setup: 16:9, 4:3, A4, Letter, Mobile, custom size
 - Data/Model/DAX views: Power Query steps, relationship manager, DAX measure editor with autocomplete and test
@@ -109,7 +109,7 @@ Link CSS/JS lokal memakai cache-bust `?v=YYYYMMDD-HHMM`. Naikkan tiap rilis supa
 ### Fitur
 
 - New dashboard: canvas kosong dari scratch, Add visual (column/bar/line/area/combo/donut/pie/gauge/funnel/KPI/table/text), edit data visual, drag/resize
-- Visual .pbix hasil upload autoconvert ke chart PowerBA/bklit (bar, line, area, combo, donut, pie, gauge, funnel); map tetap choropleth PowerBA
+- Visual .pbix hasil upload autoconvert ke chart PowerBA/bklit (bar, line, area, combo, donut, pie, gauge, funnel), treemap tetap treemap, map tetap choropleth PowerBA. Pilihan slicer tersimpan dari file ikut diterapkan, termasuk tabel seleksi terpisah (SELECTEDVALUE) dan judul dinamis; tengah gauge menampilkan skala asli (5.7/10)
 - Editor report: drag/resize, ribbon, field wells, panel Build/Format/Filters, page tabs, Show Me, Marks card, arrange, undo/redo, zoom
 - Page setup: 16:9, 4:3, A4, Letter, Mobile, ukuran custom
 - View Data/Model/DAX: steps Power Query, relationship manager, editor measure DAX dengan autocomplete dan test

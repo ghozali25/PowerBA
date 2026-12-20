@@ -214,11 +214,18 @@
   }
   function truthy(v) { return v === true || (typeof v === 'number' && v !== 0); }
 
-  function resolveCol(ctx, name) {
+  function resolveCol(ctx, name, table) {
     if (!ctx.columns) return name;
+    /* Table-qualified refs must not collide with a same-named column from
+       another table: Line_Selection_Table[Type] is not Dataset[Type]. */
+    if (table) {
+      const q = ctx.columns.find(c => c.toLowerCase() === (table + '.' + name).toLowerCase());
+      if (q) return q;
+    }
     const hit = ctx.columns.find(c => c.toLowerCase() === String(name).toLowerCase());
     return hit || name;
   }
+  const colTable = node => (node && node.type === 'column' ? node.table : null);
   function filteredRows(ctx) {
     const preds = Object.values(ctx.filters).concat(ctx.extra);
     if (!preds.length) return ctx.allRows;
@@ -260,20 +267,20 @@
       if (name === 'ALL' || name === 'REMOVEFILTERS') {
         if (!node.args.length) { ctx.filters = {}; ctx.extra = []; return; }
         node.args.forEach(a => {
-          if (a.type === 'column') delete ctx.filters[resolveCol(ctx, a.name)];
+          if (a.type === 'column') delete ctx.filters[resolveCol(ctx, a.name, a.table)];
           else { ctx.filters = {}; ctx.extra = []; } // ALL(table)
         });
         return;
       }
       if (name === 'ALLEXCEPT') {
-        const keepCols = node.args.slice(1).map(a => resolveCol(ctx, colArg(a)));
+        const keepCols = node.args.slice(1).map(a => resolveCol(ctx, colArg(a), colTable(a)));
         Object.keys(ctx.filters).forEach(c => { if (!keepCols.includes(c)) delete ctx.filters[c]; });
         ctx.extra = [];
         return;
       }
       if (name === 'KEEPFILTERS') { node.args.forEach(a => applyFilter(ctx, a, true)); return; }
       if (name === 'SAMEPERIODLASTYEAR' || name === 'DATESYTD' || name === 'DATEADD') {
-        const col = resolveCol(ctx, colArg(node.args[0]));
+        const col = resolveCol(ctx, colArg(node.args[0]), colTable(node.args[0]));
         const dates = filteredRows(ctx).map(r => toDate(r[col])).filter(Boolean);
         if (!dates.length) { ctx.extra.push(() => false); return; }
         const min = new Date(Math.min(...dates)), max = new Date(Math.max(...dates));
@@ -304,7 +311,7 @@
       let colNode = node.l, flip = false;
       if (colNode.type !== 'column' && node.r && node.r.type === 'column') { colNode = node.r; flip = true; }
       if (colNode.type !== 'column') throw new DaxError('CALCULATE filter must compare a column');
-      const col = resolveCol(ctx, colNode.name);
+      const col = resolveCol(ctx, colNode.name, colNode.table);
       const pred = node.type === 'in'
         ? (r => node.items.some(it => compare('=', r[col], evalNode(it, ctx, null))))
         : (r => flip
@@ -320,7 +327,7 @@
     const name = node.name, args = node.args;
     const ev = a => evalNode(a, ctx, row);
     const aggCol = () => {
-      const col = resolveCol(ctx, colArg(args[0]));
+      const col = resolveCol(ctx, colArg(args[0]), colTable(args[0]));
       return filteredRows(ctx).map(r => r[col]);
     };
     switch (name) {
@@ -476,7 +483,7 @@
         return node.name;
       case 'set': return node.items.map(it => evalNode(it, ctx, row));
       case 'column': {
-        if (row) return row[resolveCol(ctx, node.name)];
+        if (row) return row[resolveCol(ctx, node.name, node.table)];
         throw new DaxError('Column ' + node.name + ' used outside aggregation/row context');
       }
       case 'measure': {
@@ -539,7 +546,7 @@
     Object.entries(filters || {}).forEach(([col, val]) => {
       if (val === '' || val === null || val === undefined) return;
       const c = resolveCol(ctx, col);
-      ctx.filters[c] = r => compare('=', r[c], val);
+      ctx.filters[c] = r => (Array.isArray(val) ? val : [val]).some(v => compare('=', r[c], v));
     });
     return {
       measureNames: Object.keys(map),

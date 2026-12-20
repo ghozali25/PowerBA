@@ -23,7 +23,7 @@
    * the fact table wins and the dim column is also kept as "Table.Column". */
   function joinedRows(model) {
     const names = Object.keys(model.tables || {});
-    if (!names.length) return { rows: [], fact: null };
+    if (!names.length) return { rows: [], fact: null, joined: new Set() };
     const relCount = t => (model.relationships || []).filter(r => r.active !== false && r.fromTable === t).length;
     const fact = names.slice().sort((a, b) =>
       relCount(b) - relCount(a) ||
@@ -67,7 +67,7 @@
         if (r.Month === undefined) r.Month = Number(String(d).slice(5, 7));
       }
     });
-    return { rows, fact };
+    return { rows, fact, joined };
   }
 
   function parseField(f, model) {
@@ -93,14 +93,65 @@
 
   function create(spec) {
     const model = spec.model || { tables: {}, measures: [], relationships: [] };
-    const { rows, fact } = joinedRows(model);
+    const { rows, fact, joined } = joinedRows(model);
     const engine = DAX && rows.length ? DAX.createEngine(rows, model.measures || [], {}) : null;
     const cache = new Map();
 
     function colValues(table, field, filterRows) {
+      // A table that never joined (disconnected slicer/parameter table) owns
+      // its columns: Line_Selection_Table.Type is not Dataset.Type.
+      if (table && model.tables[table] && !joined.has(table) && !filterRows)
+        return tableRows(model, table).map(r => r[field]);
       const src = filterRows || rows;
       const key = table + '.' + field;
       return src.map(r => (r[key] !== undefined ? r[key] : r[field]));
+    }
+    function rowVal(r, table, field) {
+      const key = table + '.' + field;
+      if (r[key] !== undefined) return r[key];
+      // plain column only when it belongs to a joined table
+      if (!table || joined.has(table)) return r[field];
+      return undefined;
+    }
+    function matchVal(actual, expected) {
+      const vals = Array.isArray(expected) ? expected : [expected];
+      return vals.some(v => String(actual ?? '') === String(v ?? '') ||
+        (actual !== '' && actual != null && v !== '' && v != null && !isNaN(Number(actual)) && !isNaN(Number(v)) && Number(actual) === Number(v)));
+    }
+    /* Saved slicer/visual filter context from the .pbix semantic query
+       (visual.filters = [{table,column,values,op}]). Filters on joined
+       tables restrict rows / DAX context; filters on a disconnected table
+       select its row(s), whose other columns become constants so DAX like
+       SELECTEDVALUE(Line_Selection_Table[NO]) resolves. */
+    function filterContext(visual) {
+      const daxFilters = {}, rowPreds = [], constants = {};
+      (visual.filters || []).forEach(f => {
+        if (!f || !f.column || f.values == null) return;
+        const values = Array.isArray(f.values) ? f.values : [f.values];
+        if (f.table && model.tables[f.table] && !joined.has(f.table)) {
+          const hit = tableRows(model, f.table).filter(r => matchVal(r[f.column], values));
+          hit.forEach(r => Object.entries(r).forEach(([c, v]) => {
+            const key = f.table + '.' + c;
+            if (constants[key] === undefined) constants[key] = v;
+            else if (String(constants[key]) !== String(v)) constants[key] = null; // >1 distinct: SELECTEDVALUE blank
+            // plain name only when no joined column already owns it
+            if (!rows.length || !(c in rows[0])) constants[c] = constants[key];
+          }));
+          return;
+        }
+        if (f.op && f.op !== 'in' && f.op !== '=') {
+          rowPreds.push(r => {
+            const a = rowVal(r, f.table, f.column), b = values[0];
+            const na = Number(a), nb = Number(b);
+            const x = !isNaN(na) && !isNaN(nb) ? na : String(a ?? ''), y = !isNaN(na) && !isNaN(nb) ? nb : String(b ?? '');
+            return f.op === '>' ? x > y : f.op === '>=' ? x >= y : f.op === '<' ? x < y : f.op === '<=' ? x <= y : x !== y;
+          });
+          return;
+        }
+        daxFilters[f.column] = values.length === 1 ? values[0] : values;
+        rowPreds.push(r => matchVal(rowVal(r, f.table, f.column), values));
+      });
+      return { daxFilters, rowPreds, constants };
     }
     function aggregate(vals, agg) {
       const nums = vals.map(v => (v === null || v === '' ? null : Number(v))).filter(v => v !== null && !isNaN(v));
@@ -113,26 +164,30 @@
         default: return nums.length ? nums.reduce((a, b) => a + b, 0) : null;
       }
     }
-    function measureValue(field, filters) {
+    function measureValue(field, filters, ctx) {
       if (!engine) return null;
-      if (!filters || !Object.keys(filters).length) {
+      const allFilters = { ...((ctx && ctx.daxFilters) || {}), ...(filters || {}) };
+      const constants = (ctx && ctx.constants) || {};
+      if (!Object.keys(allFilters).length && !Object.keys(constants).length) {
         const k = 'm:' + field;
         if (cache.has(k)) return cache.get(k);
         let v; try { v = engine.evaluate(field); } catch (e) { v = null; }
         cache.set(k, v); return v;
       }
-      const fk = 'f:' + JSON.stringify(filters) + ':' + field;
+      const fk = 'f:' + JSON.stringify(allFilters) + ':' + JSON.stringify(constants) + ':' + field;
       if (cache.has(fk)) return cache.get(fk);
-      const eng = DAX.createEngine(rows, model.measures || [], filters);
+      const src = Object.keys(constants).length ? rows.map(r => ({ ...r, ...constants })) : rows;
+      const eng = DAX.createEngine(src, model.measures || [], allFilters);
       let v; try { v = eng.evaluate(field); } catch (e) { v = null; }
       cache.set(fk, v); return v;
     }
-    function fieldValue(pf, filters) {
-      if (pf.isMeasure) return measureValue(pf.field, filters);
+    function fieldValue(pf, filters, ctx) {
+      if (pf.isMeasure) return measureValue(pf.field, filters, ctx);
       let src = rows;
+      if (ctx && ctx.rowPreds.length) src = src.filter(r => ctx.rowPreds.every(fn => fn(r)));
       if (filters && Object.keys(filters).length) {
-        src = rows.filter(r => Object.entries(filters).every(([c, v]) =>
-          String(r[c] !== undefined ? r[c] : (Object.entries(r).find(([k]) => k.endsWith('.' + c)) || [])[1] ?? '') === String(v)));
+        src = src.filter(r => Object.entries(filters).every(([c, v]) =>
+          matchVal(r[c] !== undefined ? r[c] : (Object.entries(r).find(([k]) => k.endsWith('.' + c)) || [])[1], v)));
       }
       // column may live in a table not joined to fact: fall back to its own rows
       let vals = colValues(pf.table, pf.field, src);
@@ -150,8 +205,10 @@
       const vals = colValues(pf.table, pf.field).filter(v => v !== null && v !== '').slice(0, 50);
       return vals.length && vals.every(v => !isNaN(Number(v)));
     }
-    function distinct(pf, limit) {
-      let vals = colValues(pf.table, pf.field);
+    function distinct(pf, limit, ctx) {
+      let vals = (ctx && ctx.rowPreds.length && !(pf.table && model.tables[pf.table] && !joined.has(pf.table)))
+        ? colValues(pf.table, pf.field, rows.filter(r => ctx.rowPreds.every(fn => fn(r))))
+        : colValues(pf.table, pf.field);
       if (vals.every(v => v === undefined) && model.tables[pf.table])
         vals = tableRows(model, pf.table).map(r => r[pf.field]);
       const seen = [...new Set(vals.filter(v => v !== null && v !== '').map(String))];
@@ -169,34 +226,42 @@
       const fields = (visual.fields || []).filter(f => !/^SparklineData/i.test(String(f && f.name || f))).map(f => parseField(f, model)).filter(f => f.field);
       if (!fields.length || !rows.length) return null;
       const type = String(visual.type || '');
-      const measures = fields.filter(f => f.isMeasure || isNumericCol(f));
-      const cats = fields.filter(f => !f.isMeasure && !isNumericCol(f));
+      const ctx = filterContext(visual);
+      /* A value well is a measure even when it counts a text column
+         (CountNonNull of Q7 difficulty, Unique ID): aggregation/role decide,
+         not the column type. Category wells stay categories. */
+      const isValue = f => f.isMeasure || f.aggregation ||
+        /^(Y|Values?|Value|MinValue|MaxValue|TargetValue|Tooltips?)$/i.test(f.role || '') ||
+        (!/^(Category|Group|Rows|Columns|Series|Legend|Details)$/i.test(f.role || '') && isNumericCol(f));
+      const measures = fields.filter(isValue);
+      const cats = fields.filter(f => !isValue(f));
       const dateCats = fields.filter(f => !f.isMeasure && /date|month|year/i.test(f.field));
       const category = cats[0] || dateCats[0] || null;
       const values = measures.filter(f => f !== category);
 
       if (/slicer/i.test(type)) {
         const pf = fields[0];
-        const values = distinct(pf, 60);
-        const counts = values.map(lab => rows.filter(r =>
-          String(r[pf.table + '.' + pf.field] ?? r[pf.field] ?? '') === String(lab)).length);
+        const values = distinct(pf, 60, ctx);
+        const counts = values.map(lab => (pf.table && model.tables[pf.table] && !joined.has(pf.table))
+          ? null
+          : rows.filter(r => matchVal(rowVal(r, pf.table, pf.field), lab)).length);
         return { kind: 'slicer', label: pf.label, values, counts };
       }
       if (/gauge/i.test(type)) {
         const pf=fields.find(f=>/^(Y|Value|Values)$/i.test(f.role||''))||(values.length?values:fields)[0];
-        const v=fieldValue(pf);
+        const v=fieldValue(pf,null,ctx);
         const minF=fields.find(f=>/^Min/i.test(f.role||'')),maxF=fields.find(f=>/^Max/i.test(f.role||''));
-        if(typeof v==='number')return{kind:'gauge',label:pf.label,value:v,min:minF?fieldValue(minF):0,max:maxF?fieldValue(maxF):undefined,percent:Math.abs(v)<=1||/%|rate|utilization|completion/i.test(pf.label)};
+        if(typeof v==='number')return{kind:'gauge',label:pf.label,value:v,min:minF?fieldValue(minF,null,ctx):0,max:maxF?fieldValue(maxF,null,ctx):undefined,percent:Math.abs(v)<=1||/%|rate|utilization|completion/i.test(pf.label)};
         return null;
       }
       if (/shapeMap|filledMap|(^|[^a-zA-Z])map/i.test(type) && category && values.length) {
-        const labels=distinct(category,80);
-        const series=values.slice(0,2).map(pf=>({name:pf.label,data:labels.map(lab=>{const v=fieldValue(pf,{[category.field]:lab});return typeof v==='number'?v:null})}));
+        const labels=distinct(category,80,ctx);
+        const series=values.slice(0,2).map(pf=>({name:pf.label,data:labels.map(lab=>{const v=fieldValue(pf,{[category.field]:lab},ctx);return typeof v==='number'?v:null})}));
         if(series.some(x=>x.data.some(v=>v!==null)))return{kind:'map',labels,series,category:category.label};
       }
       if (/card|kpi/i.test(type) || (!category && values.length)) {
         const cards = (values.length ? values : fields).map(pf => ({
-          label: pf.label, value: fieldValue(pf) }));
+          label: pf.label, value: fieldValue(pf, null, ctx) }));
         if (cards.length === 1 && typeof cards[0].value === 'string' && cards[0].value.includes('<'))
           return { kind: 'text', label: cards[0].label, value: cards[0].value };
         if (cards.some(c => c.value !== null && c.value !== undefined))
@@ -207,12 +272,12 @@
         // Group by first text field that is not an image/URL column.
         const group = cats.find(f => !/picture|image|url|photo/i.test(f.field)) || category || fields[0];
         const cols = fields.filter(f => f !== group);
-        const labels = distinct(group, 50);
+        const labels = distinct(group, 50, ctx);
         const body = labels.map(lab => {
           const filters = { [group.field]: lab };
           return [lab, ...cols.map(pf => {
-            if (pf.isMeasure || isNumericCol(pf)) return fieldValue(pf, filters);
-            const vals = distinct(pf, 200);
+            if (isValue(pf)) return fieldValue(pf, filters, ctx);
+            const vals = distinct(pf, 200, ctx);
             const src = rows.filter(r => String(r[group.table + '.' + group.field] ?? r[group.field] ?? '') === String(lab));
             const hit = src.map(r => r[pf.table + '.' + pf.field] ?? r[pf.field]).find(v => v !== null && v !== undefined && v !== '');
             return hit !== undefined ? hit : (vals[0] ?? null);
@@ -224,28 +289,35 @@
                  rows: body.map(r => order.map(i => r[i])) };
       }
       if (category && values.length) {
-        let labels = distinct(category, 60);
+        let labels = distinct(category, 60, ctx);
         // chronological order for dates/months when labels look like dates
         const series = values.slice(0, 4).map(pf => ({
           name: pf.label,
           data: labels.map(lab => {
-            const v = fieldValue(pf, { [category.field]: lab });
+            const v = fieldValue(pf, { [category.field]: lab }, ctx);
             return typeof v === 'number' ? v : (v === null ? null : Number(v));
           }),
         }));
-        if (series.some(s => s.data.some(v => v !== null && !isNaN(v))))
-          return { kind: 'chart', labels, series, category: category.label };
+        if (series.some(s => s.data.some(v => v !== null && !isNaN(v)))) {
+          // ISO dates read better (and fit) as Jan-21 on an axis
+          const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          const shown = labels.every(l => /^\d{4}-\d{2}-\d{2}/.test(l))
+            ? labels.map(l => MON[Number(l.slice(5, 7)) - 1] + '-' + l.slice(2, 4)) : labels;
+          return { kind: 'chart', labels: shown, series, category: category.label };
+        }
         return null;
       }
       // single text/html measure
       const pf = fields[0];
-      const v = fieldValue(pf);
+      const v = fieldValue(pf, null, ctx);
       if (v !== null && v !== undefined && v !== '')
         return { kind: 'text', label: pf.label, value: v };
       return null;
     }
 
-    return { model, rows, fact, visualData, fieldValue, parseField: f => parseField(f, model),
+    return { model, rows, fact, visualData, fieldValue, filterContext,
+             visualTitle: v => { if (!v || !v.titleField) return ''; const pf = parseField(v.titleField, model); const val = fieldValue(pf, null, filterContext(v)); return typeof val === 'string' ? val : ''; },
+             parseField: f => parseField(f, model),
              measureValue, distinct,
              summary: { tables: Object.fromEntries(Object.entries(model.tables || {})
                .map(([t, v]) => [t, v.rowCount != null ? v.rowCount : v.rows.length])),

@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230e7490'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
 <title>PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1800"></script><link rel="stylesheet" href="css/bklit.css?v=20261220-1800"><script src="js/bklit-charts.js?v=20261220-1800"></script>
-<script src="js/dax.js?v=20261220-1800"></script>
-<script src="js/pbix-data.js?v=20261220-1800"></script>
-<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1800"><link rel="stylesheet" href="css/example.css?v=20261220-1800">
+<script src="js/echarts.min.js?v=20261220-1830"></script><link rel="stylesheet" href="css/bklit.css?v=20261220-1830"><script src="js/bklit-charts.js?v=20261220-1830"></script>
+<script src="js/dax.js?v=20261220-1830"></script>
+<script src="js/pbix-data.js?v=20261220-1830"></script>
+<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1830"><link rel="stylesheet" href="css/example.css?v=20261220-1830">
 <style>
 #pageTabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 28px 0}
 #pageTabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:600 12px "Segoe UI",system-ui,sans-serif;color:#173f5f}
@@ -22,7 +22,7 @@ html[data-theme=dark] .visual .fields{color:#a1a1aa}
 .visual .vchart{position:absolute;left:4px;right:4px;bottom:2px;top:30px}
 .visual .cards{display:grid;grid-auto-rows:1fr;gap:6px;height:100%;overflow:hidden;align-content:center}
 .visual .kpi{min-width:0;overflow:hidden}
-.visual .kpi{text-align:center;align-self:center;padding:6px 4px;border-radius:10px}.visual .kpi b{display:block;font-size:clamp(13px,1.6vw,20px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.visual .kpi{text-align:center;align-self:center;padding:6px 4px;border-radius:10px}.visual .kpi b{display:block;font-size:clamp(12px,1.35vw,19px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .visual .kpi span{font-size:11px;color:#6b8a99}
 .visual table{border-collapse:collapse;font-size:10.5px;width:100%}
 .visual th,.visual td{border-bottom:1px solid #e5edf2;padding:3px 3px;text-align:left;white-space:nowrap}
@@ -99,6 +99,7 @@ async function boot(){
  const dark=()=>document.documentElement.dataset.theme==='dark';
  const fieldName=f=>{let s=String(f&&f.name||f||'').replace(/^(Sum|Average|Avg|Min|Max|Count|CountNonNull|DistinctCount)\(/i,'').replace(/\)$/,'');return s.split('.').pop().replace(/Hierarchy\./,'')};
  function visualTitle(v,d){
+  if(eng&&v.titleField){try{const t=eng.visualTitle(v);if(t)return t}catch(e){}}
   if(v.title&&!/^background/i.test(v.title))return v.title;
   const fs=(v.fields||[]).map(fieldName).filter(Boolean);
   if(!fs.length)return '';
@@ -128,8 +129,9 @@ async function boot(){
   return esc(fmt(x));
  }
  function bodyHtml(v,d){
-  if(!d)return (v.fields&&v.fields.length?'<div class="fields">'+v.fields.map(f=>esc(typeof f==='object'?f.name:f)).join('<br>')+'</div>':'');
-  if(d.kind==='card')return '<div class="cards">'+d.cards.map(c=>'<div class="kpi"><b>'+esc(/%/.test(c.label)&&typeof c.value==='number'&&Math.abs(c.value)<=1?(c.value*100).toFixed(1)+'%':fmt(c.value))+'</b><span>'+esc(c.label)+'</span></div>').join('')+'</div>';
+  if(!d)return eng?(/card|kpi/i.test(v.type)?'<div class="cards"><div class="kpi"><b>—</b></div></div>':'')
+    :(v.fields&&v.fields.length?'<div class="fields">'+v.fields.map(f=>esc(typeof f==='object'?f.name:f)).join('<br>')+'</div>':'');
+  if(d.kind==='card')return '<div class="cards">'+d.cards.map(c=>'<div class="kpi"><b>'+esc(/%/.test(c.label)&&typeof c.value==='number'&&Math.abs(c.value)<=1?(c.value*100).toFixed(1)+'%':(typeof c.value==='number'&&Math.abs(c.value)>=100000?(Math.abs(c.value)>=1e6?(c.value/1e6).toFixed(2)+'M':(c.value/1e3).toFixed(1)+'K'):fmt(c.value)))+'</b><span>'+esc(c.label)+'</span></div>').join('')+'</div>';
   if(d.kind==='slicer')return '<div class="chips"><span class="chip">All ▾</span>'+d.values.slice(0,12).map((x,j)=>'<span class="chip">'+esc(fmt(x))+(d.counts&&d.counts[j]?' · '+fmt(d.counts[j]):'')+'</span>').join('')+'</div>';
   if(d.kind==='table')return '<div class="tscroll"><table><thead><tr>'+d.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+
     d.rows.map(r=>'<tr>'+r.map(x=>'<td'+(typeof x==='number'?' class="num"':'')+'>'+cellHtml(x,r)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
@@ -171,7 +173,7 @@ async function boot(){
    /* Autoconvert every .pbix visual to PowerBA/bklit design charts.
       Maps keep the PowerBA choropleth below (bklit has no USA shape map). */
    if(d.kind!=='map'&&window.PowerBABklit&&PowerBABklit.renderVisual&&
-      PowerBABklit.renderVisual(el,{type:v.type,labels:d.labels,series:d.series,value:d.kind==='gauge'&&d.max?d.value/d.max:d.value,label:d.label,percent:d.percent||(d.kind==='gauge'&&!!d.max),displayValue:d.value}))return;
+      PowerBABklit.renderVisual(el,{type:v.type,labels:d.labels,series:d.series,value:d.value,label:d.label,percent:d.percent,min:d.min,max:d.max,displayValue:d.kind==='gauge'?(d.percent&&Math.abs(d.value)<=1?d.value*100:d.value):d.value,suffix:d.kind==='gauge'?(d.percent&&Math.abs(d.value)<=1?'%':(d.max!=null&&d.max>d.value?'/'+fmt(d.max):'')):''}))return;
    if(!window.echarts)return;
    const chart=echarts.init(el,null,{renderer:'canvas'});window.__pbaCharts.push(chart);
    if(d.kind==='gauge'){
@@ -282,9 +284,9 @@ async function boot(){
  }
  render();let lastW=innerWidth;addEventListener('resize',()=>{if(document.body.classList.contains('editing'))return;if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;render()}});
  document.addEventListener('powerba-visual-resize',()=>{(window.__pbaCharts||[]).forEach(c=>{try{c.resize()}catch(e){}})});
- const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1800';document.body.appendChild(s);
+ const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1830';document.body.appendChild(s);
 }
 boot();
 </script>
-<script src="js/powerba-ui.js?v=20261220-1800"></script>
+<script src="js/powerba-ui.js?v=20261220-1830"></script>
 </body></html>
