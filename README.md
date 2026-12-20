@@ -6,7 +6,7 @@ Google Sheets / Excel / SharePoint, filter/slicer dihitung ulang di browser.
 
 ## Demo
 ```bash
-cd ~/workspace/pbix-viewer
+cd ~/workspace/PowerBA
 python3 -m http.server 8765
 # buka http://localhost:8765
 ```
