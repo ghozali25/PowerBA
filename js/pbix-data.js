@@ -75,7 +75,7 @@
     if (f && typeof f === 'object') {
       const name = f.name || '';
       const inner = parseField(name, model);
-      return { ...inner, aggregation: f.aggregation != null ? f.aggregation : inner.aggregation,
+      return { ...inner, role: f.role || '', aggregation: f.aggregation != null ? f.aggregation : inner.aggregation,
                isMeasure: f.isMeasure || inner.isMeasure };
     }
     let s = String(f || '').trim(), agg = null;
@@ -183,9 +183,10 @@
         return { kind: 'slicer', label: pf.label, values, counts };
       }
       if (/gauge/i.test(type)) {
-        const pf=(values.length?values:fields)[0];
+        const pf=fields.find(f=>/^(Y|Value|Values)$/i.test(f.role||''))||(values.length?values:fields)[0];
         const v=fieldValue(pf);
-        if(typeof v==='number')return{kind:'gauge',label:pf.label,value:v,percent:Math.abs(v)<=1||/%|rate|utilization|completion/i.test(pf.label)};
+        const minF=fields.find(f=>/^Min/i.test(f.role||'')),maxF=fields.find(f=>/^Max/i.test(f.role||''));
+        if(typeof v==='number')return{kind:'gauge',label:pf.label,value:v,min:minF?fieldValue(minF):0,max:maxF?fieldValue(maxF):undefined,percent:Math.abs(v)<=1||/%|rate|utilization|completion/i.test(pf.label)};
         return null;
       }
       if (/shapeMap|filledMap|(^|[^a-zA-Z])map/i.test(type) && category && values.length) {

@@ -223,7 +223,7 @@ export interface VisualData {
   type: string;
   labels?: string[];
   series?: { name: string; data: (number | null)[] }[];
-  value?: number; label?: string; percent?: boolean;
+  value?: number; label?: string; percent?: boolean; displayValue?: number;
 }
 const VPAL = ["#118dff", "#12b5a5", "#ff8a3d", "#7c5cff", "#e5488c", "#f5b301", "#22a06b", "#4cc3ff"];
 const axisFmt = (v: number) => (v === 0 ? "" : compact(v));
@@ -245,8 +245,8 @@ function renderVisual(el: Element, d: VisualData): boolean {
     mount(el, (
       <div key={"vg" + replayKey} style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
         <Gauge {...({
-          value: Math.min(100, Math.max(0, pct)), centerValue: pct,
-          suffix: d.percent ? "%" : "",
+          value: Math.min(100, Math.max(0, pct)), centerValue: d.displayValue != null ? d.displayValue : pct,
+          suffix: d.displayValue != null ? "" : d.percent ? "%" : "",
           /* Long labels duplicate the visual title and collide with the
              centre value in small gauges; only short labels go inside. */
           defaultLabel: (d.label || "").length <= 12 ? d.label : "",
