@@ -33,7 +33,7 @@ const fontDef=(size,bold)=>({family:'Segoe UI',size,bold:!!bold,italic:false,und
 const fontsDef=()=>({title:fontDef(13,true),label:fontDef(10),axis:fontDef(10),text:fontDef(18,true),
  center:Object.assign(fontDef(20,true),{align:'center'})});
 const centerDef=()=>({show:true,label:'',measure:'',agg:'sum'});
-const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,showOther:true,otherLabel:'Other',smooth:true,fonts:fontsDef(),center:centerDef()});
+const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,showOther:true,otherLabel:'Other',smooth:true,comboStack:false,fonts:fontsDef(),center:centerDef()});
 const topNOf=f=>Math.max(0,parseInt(f.topN,10)||0);
 function fontsOf(f){if(!f.fonts)f.fonts=fontsDef();const d=fontsDef();
  Object.keys(d).forEach(k=>{f.fonts[k]=Object.assign(d[k],f.fonts[k]||{})});return f.fonts}
@@ -46,7 +46,7 @@ const cssFont=(fn,defColor)=>`font-family:${fn.family};font-size:${+fn.size||13}
  +`text-decoration:${fn.underline?'underline':'none'};color:${fn.color||defColor};text-align:${fn.align||'left'}`;
 const spec=(type,title,wells)=>({type,title,wells:Object.assign({x:[],y:[],legend:[],values:[],tooltip:[],slicer:[]},wells),format:Object.assign(fmtDef(),{title}),filters:{field:'',values:[]}});
 let specs={
- combo:spec('combo','Total Revenue',{x:['Month'],y:[{f:'Total Price',agg:'sum'}],values:[{f:'Invoice Number',agg:'sum'}]}),
+ combo:spec('combo','Total Revenue',{x:['Month'],y:[{f:'Total Price',agg:'sum',chart:'bar',axis:0}],values:[{f:'Invoice Number',agg:'sum',chart:'line',axis:1}]}),
  tblYear:spec('table','By Year',{x:['Year'],values:[{f:'QTY',agg:'sum'},{f:'Total Price',agg:'sum'}]}),
  dest:spec('map','Destination | Sum of Invoice Number',{x:['Destenation'],values:[{f:'Invoice Number',agg:'sum'}]}),
  donut:spec('donut','Category Product',{x:['Category'],values:[{f:'QTY',agg:'sum'}]}),
@@ -232,8 +232,26 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
     emphasis:{label:{show:false},itemStyle:{areaColor:'#ff8a4c'}},select:{disabled:true},label:{show:false}}]}}
  else if(sp.type==='hbar'){opt={...base,xAxis:axisVal,yAxis:{...axisCat,inverse:true},
    series:mkSeries('bar').map(s=>({...s,itemStyle:{borderRadius:[0,5,5,0]}}))}}
- else if(sp.type==='combo'){const s=mkSeries('bar');s.forEach((x,i)=>{if(i>0){x.type='line';x.smooth=f.smooth}});
-  opt={...base,xAxis:axisCat,yAxis:[axisVal,{...axisVal,splitLine:{show:false}}],series:s}}
+ else if(sp.type==='combo'){
+  const grad=c=>({type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:c},{offset:1,color:c+'55'}]});
+  let s;
+  if(q.leg&&q.measures.length){s=q.legVals.map((lv,i)=>({name:String(lv),type:'bar',stack:'total',label:lbl,
+    yAxisIndex:0,data:seriesData(q.measures[0],lv),
+    itemStyle:{borderRadius:i===q.legVals.length-1?[5,5,0,0]:0,color:grad(pal[i%pal.length])}}));
+   if(q.measures[1])s.push({name:mName(q.measures[1]),type:'line',smooth:f.smooth,symbolSize:7,label:lbl,
+    yAxisIndex:1,data:seriesData(q.measures[1]),
+    lineStyle:{width:3,shadowBlur:12,shadowColor:pal[2]+'88'},itemStyle:{color:pal[2]}})}
+  else s=q.measures.map((m,i)=>{const ct=m.chart||(i===0?'bar':'line');
+   const ax=m.axis===undefined?(i===0?0:1):+m.axis;
+   return {name:mName(m),type:ct==='area'?'line':ct,smooth:f.smooth,symbolSize:7,label:lbl,
+    yAxisIndex:ax,data:seriesData(m),universalTransition:true,
+    stack:ct==='bar'&&f.comboStack?'total':undefined,
+    itemStyle:ct==='bar'?{borderRadius:[6,6,0,0],color:grad(pal[i%pal.length])}:{color:pal[i%pal.length]},
+    areaStyle:ct==='area'?{opacity:.32,color:grad(pal[i%pal.length])}:undefined,
+    lineStyle:ct!=='bar'?{width:3,shadowBlur:12,shadowColor:pal[i%pal.length]+'88'}:undefined}});
+  opt={...base,animationDuration:900,animationEasing:'cubicOut',
+   animationDurationUpdate:700,animationEasingUpdate:'cubicInOut',
+   xAxis:axisCat,yAxis:[axisVal,{...axisVal,splitLine:{show:false}}],series:s}}
  else{const t=sp.type==='area'?'area':sp.type;opt={...base,xAxis:axisCat,yAxis:axisVal,series:mkSeries(t)}}
  chart.setOption(opt,true)}
 function markDirty(id){dirty.add(id);renderVisual(id);save()}
@@ -352,14 +370,19 @@ function drawFields(){const list=$('#fieldList');if(!list)return;
 let pendingField='';
 function wellHTML(sp,key,label){const items=sp.wells[key].map((it,i)=>{
   if(typeof it==='string')return `<span class="chip">${esc(it)}<button type="button" data-rm="${key}:${i}" title="Remove">×</button></span>`;
+  const comboCtl=sp.type==='combo'&&(key==='y'||key==='values')
+   ?`<select data-mchart="${key}:${i}" title="Series type">${['bar','line','area'].map(t=>
+     `<option value="${t}" ${t===(it.chart||(key==='y'?'bar':'line'))?'selected':''}>${t}</option>`).join('')}</select>
+     <select data-maxis="${key}:${i}" title="Axis">${[[0,'left'],[1,'right']].map(([v,l])=>
+     `<option value="${v}" ${v===(it.axis===undefined?(key==='y'?0:1):+it.axis)?'selected':''}>${l}</option>`).join('')}</select>`:'';
   return `<span class="chip">${esc(it.f)}<select data-agg="${key}:${i}" title="Aggregation">
-   ${['sum','avg','count','min','max','distinct'].map(a=>`<option ${a===it.agg?'selected':''}>${a}</option>`).join('')}</select>
+   ${['sum','avg','count','min','max','distinct'].map(a=>`<option ${a===it.agg?'selected':''}>${a}</option>`).join('')}</select>${comboCtl}
    <button type="button" data-rm="${key}:${i}" title="Remove">×</button></span>`}).join('');
  return `<div class="well" data-well="${key}"><b>${label}</b>${items||'<span>Drop field</span>'}</div>`}
 function addToWell(key,fieldName){const sp=specs[selected];if(!sp)return;pushUndo();
  const measure=key==='y'||key==='values'||key==='tooltip';
  if(key==='x'||key==='legend'||key==='slicer')sp.wells[key]=[fieldName];
- else sp.wells[key].push(measure?{f:fieldName,agg:field(fieldName).type==='number'?'sum':'count'}:fieldName);
+ else sp.wells[key].push(measure?{f:fieldName,agg:field(fieldName).type==='number'?'sum':'count',chart:key==='y'?'bar':'line',axis:key==='y'?0:1}:fieldName);
  if(key==='slicer'&&sp.type!=='slicer')sp.type='slicer';
  markDirty(selected);drawProps()}
 function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[selected];
@@ -394,7 +417,11 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
   body.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{pushUndo();
    const [k,i]=b.dataset.rm.split(':');sp.wells[k].splice(+i,1);markDirty(selected);drawProps()});
   body.querySelectorAll('[data-agg]').forEach(s=>s.onchange=()=>{pushUndo();
-   const [k,i]=s.dataset.agg.split(':');sp.wells[k][+i].agg=s.value;markDirty(selected)})}
+   const [k,i]=s.dataset.agg.split(':');sp.wells[k][+i].agg=s.value;markDirty(selected)});
+  body.querySelectorAll('[data-mchart]').forEach(s=>s.onchange=()=>{pushUndo();
+   const [k,i]=s.dataset.mchart.split(':');sp.wells[k][+i].chart=s.value;markDirty(selected)});
+  body.querySelectorAll('[data-maxis]').forEach(s=>s.onchange=()=>{pushUndo();
+   const [k,i]=s.dataset.maxis.split(':');sp.wells[k][+i].axis=+s.value;markDirty(selected)})}
  else if(tab==='format'){const f=sp.format;
   body.innerHTML=`<h4>Format</h4>
    <div class="fmt-row"><span>Title</span><input type="text" id="fTitle" value="${esc(f.title)}"></div>
@@ -405,6 +432,7 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
    <div class="fmt-row"><span>Gridlines</span><input type="checkbox" id="fGrid" ${f.gridline?'checked':''}></div>
    <div class="fmt-row"><span>Axis labels</span><input type="checkbox" id="fAxis" ${f.axis?'checked':''}></div>
    <div class="fmt-row"><span>Smooth line</span><input type="checkbox" id="fSmooth" ${f.smooth?'checked':''}></div>
+   ${sp.type==='combo'?`<div class="fmt-row"><span>Stack bars</span><input type="checkbox" id="fComboStack" ${f.comboStack?'checked':''}></div>`:''}
    <div class="fmt-row"><span>Sort</span><select id="fSort">${['value','name'].map(o=>
      `<option ${o===f.sort?'selected':''}>${o}</option>`).join('')}</select></div>
    <div class="fmt-row"><span>Max categories (Top N)</span>
@@ -447,7 +475,7 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
   bind('fColor',el=>f.color=el.value);bind('fLabel',el=>f.label=el.checked);
   bind('fLegend',el=>f.legend=el.value);bind('fGrid',el=>f.gridline=el.checked);
   bind('fAxis',el=>f.axis=el.checked);bind('fSmooth',el=>f.smooth=el.checked);
-  bind('fSort',el=>f.sort=el.value);
+  bind('fSort',el=>f.sort=el.value);bind('fComboStack',el=>f.comboStack=el.checked);
   bind('fTopN',el=>f.topN=Math.min(100,Math.max(0,parseInt(el.value,10)||0)));
   bind('fShowOther',el=>f.showOther=el.checked);
   bind('fOtherLabel',el=>f.otherLabel=el.value.trim()||'Other');

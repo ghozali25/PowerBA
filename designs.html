@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>Designs | PowerBA</title><script src="echarts.min.js"></script><script src="powerba-anim.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>Designs | PowerBA</title><script src="echarts.min.js"></script><script src="powerba-anim.js"></script><link rel="stylesheet" href="bklit.css"><script src="bklit-charts.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(135deg,#dbe7f3,#eef6f5);color:#173f5f}
 header{padding:28px 36px 6px}h1{margin:0;font-size:30px;letter-spacing:-.02em}.sub{color:#5b7186;margin-top:6px}
@@ -22,6 +22,26 @@ main{padding:18px 36px 40px;display:grid;gap:22px}.card{background:#fff;border:1
 .progress{height:12px;background:rgba(127,127,127,.25);border-radius:99px;margin-top:12px;overflow:hidden}.progress i{display:block;height:100%;background:linear-gradient(90deg,#14b8a6,#0f7ea8)}
 .bullet{position:relative;height:22px;background:rgba(127,127,127,.2);margin-top:14px}.bullet i{position:absolute;left:0;top:5px;height:12px;background:#0f7ea8}.bullet b{position:absolute;top:0;width:3px;height:22px;background:#e5484d}
 .donut-wrap{display:flex;gap:18px;align-items:center}.donut{width:96px;height:96px;border-radius:50%;background:conic-gradient(#14b8a6 0 87%,rgba(127,127,127,.25) 87%);display:grid;place-items:center}.donut span{background:#fff;color:#173f5f;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-weight:800}
+
+/* Combo chart designs: bklit composed chart, entrance + morph on variant switch.
+   Rows: [month, revenue, invoice, qty, Category4, Category7, Category8, Other] last 12 months. */
+const COMBO=[["2021-10", 136579958888, 23836, 69998, 58707500997, 53461320261, 4572923197, 19838214433], ["2021-11", 100171280532, 60951, 115063, 46510641710, 22262832553, 13254523034, 18143283235], ["2021-12", 207881120944, 70726, 205885, 84705882704, 51380338204, 9814527006, 61980373030], ["2022-01", 247646069747, 96687, 185457, 99938084972, 72692318328, 18230603249, 56785063198], ["2022-02", 127099348014, 78181, 167479, 17696268093, 50128791117, 40377628882, 18896659922], ["2022-03", 217174899799, 142278, 240394, 77155675161, 108763061957, 8692670693, 22563491988], ["2022-04", 1271449052, 2473, 78973, 152607000, 1042866036, 7437873, 68538143], ["2022-05", 2107909827, 12592, 119796, 189466448, 1780783980, 16084313, 121575086], ["2022-06", 4363056622, 20907, 177409, 1639852371, 2209987237, 259898451, 253318563], ["2022-07", 4292927419, 46765, 106468, 2085661686, 1069637164, 355537973, 782090596], ["2022-08", 899405328, 46633, 138956, 245560131, 471625654, 120122467, 62097076], ["2022-09", 1838761264, 38535, 112349, 146941255, 1219607580, 198110457, 274101972]];
+const comboRows=COMBO.map(r=>({date:new Date(r[0]+'-01T00:00:00'),revenue:r[1],invoice:r[2],qty:r[3],cat4:r[4],cat7:r[5],cat8:r[6],other:r[7]}));
+const comboLegend={'Bar + Line':[['Total Price','var(--chart-1)'],['Invoice Number','var(--chart-3)']],
+ 'Area + Line':[['Total Price','var(--chart-1)'],['QTY','var(--chart-3)']],
+ 'Stacked Bar + Line':[['Category4','var(--chart-1)'],['Category7','var(--chart-2)'],['Category8','var(--chart-4)'],['Other','var(--chart-5)'],['Invoice Number','var(--chart-3)']],
+ 'Dual Axis':[['QTY (left)','var(--chart-2)'],['Total Price (right)','var(--chart-3)']],
+ 'Powerviz':[['Total Price','var(--chart-1)'],['Invoice Number','var(--chart-3)']]};
+let comboVariant='Bar + Line';
+function drawCombo(){
+ const st=document.getElementById('comboStage');
+ if(!document.getElementById('comboChart'))st.innerHTML='<div id="comboChart" style="width:100%;height:340px"></div>';
+ document.getElementById('comboLegend').innerHTML=comboLegend[comboVariant]
+  .map(([n,c])=>`<span><i class="dot" style="background:${c}"></i>${n}</span>`).join('');
+ if(window.PowerBABklit)PowerBABklit.renderDesignCombo(document.getElementById('comboChart'),comboVariant,comboRows);
+}
+selector('comboSel',['Bar + Line','Area + Line','Stacked Bar + Line','Dual Axis','Powerviz'],t=>{comboVariant=t;drawCombo()});
+addEventListener('powerba:replay',drawCombo);
 /* Date picker */
 .dp{width:380px;max-width:100%;border-radius:16px;padding:18px;box-shadow:0 14px 34px rgba(0,0,0,.12)}
 .dp h3{margin:0 0 12px;display:flex;justify-content:space-between}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:13px}
@@ -55,6 +75,7 @@ main{padding:18px 36px 40px;display:grid;gap:22px}.card{background:#fff;border:1
 <header><h1>Designs</h1></header>
 <main>
 <section class="card"><h2>KPI Card</h2><div class="sel" id="kpiSel"></div><div class="stage" id="kpiStage"></div></section>
+<section class="card"><h2>Combo Chart</h2><div class="sel" id="comboSel"></div><div class="stage" id="comboStage" style="display:block;padding:10px"></div><div class="legend" id="comboLegend"></div></section>
 <section class="card"><h2>Date Picker</h2><div class="sel" id="dpSel"></div><div class="stage" id="dpStage"></div></section>
 <section class="card"><h2>Activity Gauge</h2><div class="sel" id="agSel"></div><div class="stage" id="agStage"></div></section>
 <section class="card"><h2>Slicer Panel</h2><div class="sel" id="spSel"></div><div class="stage" id="spStage"></div></section>
@@ -83,6 +104,26 @@ selector('kpiSel',kpiThemes,t=>{
  <span class="delta" style="color:${delta>=0?'#16a34a':'#e5484d'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toFixed(1)}%</span> <span style="opacity:.75">vs prev. 12 months (${fmt(revPrev)})</span>${extra}</div>`;
  const cv=document.getElementById('kcv');if(cv)spark(cv,t==='Neon'?'#22d3ee':'#14b8a6');
 });
+
+/* Combo chart designs: bklit composed chart, entrance + morph on variant switch.
+   Rows: [month, revenue, invoice, qty, Category4, Category7, Category8, Other] last 12 months. */
+const COMBO=[["2021-10", 136579958888, 23836, 69998, 58707500997, 53461320261, 4572923197, 19838214433], ["2021-11", 100171280532, 60951, 115063, 46510641710, 22262832553, 13254523034, 18143283235], ["2021-12", 207881120944, 70726, 205885, 84705882704, 51380338204, 9814527006, 61980373030], ["2022-01", 247646069747, 96687, 185457, 99938084972, 72692318328, 18230603249, 56785063198], ["2022-02", 127099348014, 78181, 167479, 17696268093, 50128791117, 40377628882, 18896659922], ["2022-03", 217174899799, 142278, 240394, 77155675161, 108763061957, 8692670693, 22563491988], ["2022-04", 1271449052, 2473, 78973, 152607000, 1042866036, 7437873, 68538143], ["2022-05", 2107909827, 12592, 119796, 189466448, 1780783980, 16084313, 121575086], ["2022-06", 4363056622, 20907, 177409, 1639852371, 2209987237, 259898451, 253318563], ["2022-07", 4292927419, 46765, 106468, 2085661686, 1069637164, 355537973, 782090596], ["2022-08", 899405328, 46633, 138956, 245560131, 471625654, 120122467, 62097076], ["2022-09", 1838761264, 38535, 112349, 146941255, 1219607580, 198110457, 274101972]];
+const comboRows=COMBO.map(r=>({date:new Date(r[0]+'-01T00:00:00'),revenue:r[1],invoice:r[2],qty:r[3],cat4:r[4],cat7:r[5],cat8:r[6],other:r[7]}));
+const comboLegend={'Bar + Line':[['Total Price','var(--chart-1)'],['Invoice Number','var(--chart-3)']],
+ 'Area + Line':[['Total Price','var(--chart-1)'],['QTY','var(--chart-3)']],
+ 'Stacked Bar + Line':[['Category4','var(--chart-1)'],['Category7','var(--chart-2)'],['Category8','var(--chart-4)'],['Other','var(--chart-5)'],['Invoice Number','var(--chart-3)']],
+ 'Dual Axis':[['QTY (left)','var(--chart-2)'],['Total Price (right)','var(--chart-3)']],
+ 'Powerviz':[['Total Price','var(--chart-1)'],['Invoice Number','var(--chart-3)']]};
+let comboVariant='Bar + Line';
+function drawCombo(){
+ const st=document.getElementById('comboStage');
+ if(!document.getElementById('comboChart'))st.innerHTML='<div id="comboChart" style="width:100%;height:340px"></div>';
+ document.getElementById('comboLegend').innerHTML=comboLegend[comboVariant]
+  .map(([n,c])=>`<span><i class="dot" style="background:${c}"></i>${n}</span>`).join('');
+ if(window.PowerBABklit)PowerBABklit.renderDesignCombo(document.getElementById('comboChart'),comboVariant,comboRows);
+}
+selector('comboSel',['Bar + Line','Area + Line','Stacked Bar + Line','Dual Axis','Powerviz'],t=>{comboVariant=t;drawCombo()});
+addEventListener('powerba:replay',drawCombo);
 /* Date picker */
 function calendar(){let h='<div class="cal"><b>Su</b><b>Mo</b><b>Tu</b><b>We</b><b>Th</b><b>Fr</b><b>Sa</b>';
  for(let i=0;i<4;i++)h+='<span></span>';

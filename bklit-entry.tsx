@@ -16,6 +16,7 @@ import { PieChart } from "./bklit-src/charts/pie-chart";
 import { PieSlice } from "./bklit-src/charts/pie-slice";
 import { PieCenter } from "./bklit-src/charts/pie-center";
 import { AreaSparkline } from "./bklit-src/charts/sparkline";
+import { Area } from "./bklit-src/charts/area";
 import { curveMonotoneX } from "d3-shape";
 
 const roots = new WeakMap<Element, ReturnType<typeof createRoot>>();
@@ -71,6 +72,83 @@ function renderCombo(el: Element, rows: ComboRow[]) {
   ));
 }
 
+
+export interface DesignComboRow { date: Date; revenue: number; invoice: number; qty: number;
+  cat4: number; cat7: number; cat8: number; other: number }
+export type DesignComboVariant = "Bar + Line" | "Area + Line" | "Stacked Bar + Line" | "Dual Axis" | "Powerviz";
+
+/* Combo design variants, bklit entrance + morph between variants (stable key),
+   Powerviz-style gradient glow line and rounded bars. Original composition. */
+function renderDesignCombo(el: Element, variant: DesignComboVariant, rows: DesignComboRow[]) {
+  if (unchanged(el, variant + ':' + JSON.stringify(rows))) return;
+  const bar = (key: string, axis: string, color: string, radius = 5) => (
+    <SeriesBar key={key} dataKey={key} yAxisId={axis} radius={radius}
+      fill={`color-mix(in oklch, ${color} 72%, transparent)`} stroke={color} />
+  );
+  const line = (key: string, axis: string, color: string, glow = false) => (
+    <Line key={key} dataKey={key} yAxisId={axis} curve={curveMonotoneX}
+      stroke={color} strokeWidth={2.5} glow={glow}
+      {...(glow ? { strokeGradient: [color, "var(--chart-4)"] } : {})} />
+  );
+  let children: React.ReactNode;
+  let stacked = false;
+  if (variant === "Area + Line") {
+    children = (<>
+      <Area dataKey="revenue" yAxisId="left" fill="var(--chart-1)" stroke="var(--chart-1)"
+        fillOpacity={0.38} curve={curveMonotoneX} showMarkers />
+      {line("qty", "right", "var(--chart-3)")}
+    </>);
+  } else if (variant === "Stacked Bar + Line") {
+    stacked = true;
+    children = (<>
+      {bar("cat4", "left", "var(--chart-1)", 4)}
+      {bar("cat7", "left", "var(--chart-2)", 4)}
+      {bar("cat8", "left", "var(--chart-4)", 4)}
+      {bar("other", "left", "var(--chart-5)", 4)}
+      {line("invoice", "right", "var(--chart-3)")}
+    </>);
+  } else if (variant === "Dual Axis") {
+    children = (<>
+      {bar("qty", "left", "var(--chart-2)")}
+      {line("revenue", "right", "var(--chart-3)")}
+    </>);
+  } else if (variant === "Powerviz") {
+    children = (<>
+      {bar("revenue", "left", "var(--chart-1)", 10)}
+      {line("invoice", "right", "var(--chart-3)", true)}
+    </>);
+  } else {
+    children = (<>
+      {bar("revenue", "left", "var(--chart-1)")}
+      {line("invoice", "right", "var(--chart-3)")}
+    </>);
+  }
+  mount(el, (
+    <ComposedChart
+      key={"design-combo-" + replayKey}
+      data={rows as unknown as Record<string, unknown>[]}
+      aspectRatio=""
+      style={{ height: "100%", width: "100%" }}
+      margin={{ top: 18, right: 56, bottom: 24, left: 56 }}
+      maxBarSize={42}
+      stacked={stacked}
+      stackGap={stacked ? 2 : 0}
+      yDomains={{
+        left: ([, max]: [number, number]) => [0, max * 1.08] as [number, number],
+        right: ([, max]: [number, number]) => [0, max * 1.35] as [number, number],
+      }}
+      revealSignature={String(replayKey)}
+    >
+      <Grid horizontal />
+      {children}
+      <YAxis yAxisId="left" formatValue={compact} />
+      <YAxis yAxisId="right" orientation="right" formatValue={compact} />
+      <XAxis numTicks={{ base: 4, sm: 6, md: 12 }} />
+      <ChartTooltip />
+    </ComposedChart>
+  ));
+}
+
 export interface DonutSlice { label: string; value: number; color: string }
 function renderDonut(el: Element, data: DonutSlice[]) {
   if (unchanged(el, JSON.stringify(data) + ':' + el.clientWidth + 'x' + el.clientHeight)) return;
@@ -114,7 +192,7 @@ function renderSpark(el: Element, values: number[], color: string) {
 }
 
 (window as unknown as { PowerBABklit: unknown }).PowerBABklit = {
-  renderCombo, renderDonut, renderSpark,
+  renderCombo, renderDesignCombo, renderDonut, renderSpark,
   replay() { replayKey++; },
   get replayKey() { return replayKey; },
 };

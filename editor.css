@@ -30,8 +30,8 @@ body.editing #pageTabs{display:flex}
 /* field wells */
 .well{min-height:44px;transition:border-color .15s,background .15s}
 .well.dragover{border-color:#118dff;background:#eef6ff}
-.well .chip{display:inline-flex;align-items:center;gap:5px;background:#e0efff;color:#0b3b66;border-radius:999px;padding:2px 4px 2px 9px;margin:2px 3px 2px 0;font-size:12px}
-.well .chip select{border:0;background:transparent;font-size:11px;color:#0b5cad;cursor:pointer;padding:0}
+.well .chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;background:#e0efff;color:#0b3b66;border-radius:999px;padding:2px 4px 2px 9px;margin:2px 3px 2px 0;font-size:12px}
+.well .chip select{border:0;background:transparent;font-size:11px;color:#0b5cad;cursor:pointer;padding:0;flex:none;width:auto!important;max-width:76px;height:auto!important}
 .well .chip button{border:0;background:none;cursor:pointer;color:#0b5cad;padding:0 3px;font-size:13px;line-height:1}
 .field-item[draggable=true]{cursor:grab}
 .field-item .agg{color:#118dff;font-weight:700}
