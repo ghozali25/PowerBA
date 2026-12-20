@@ -33,7 +33,8 @@ const fontDef=(size,bold)=>({family:'Segoe UI',size,bold:!!bold,italic:false,und
 const fontsDef=()=>({title:fontDef(13,true),label:fontDef(10),axis:fontDef(10),text:fontDef(18,true),
  center:Object.assign(fontDef(20,true),{align:'center'})});
 const centerDef=()=>({show:true,label:'',measure:'',agg:'sum'});
-const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,smooth:true,fonts:fontsDef(),center:centerDef()});
+const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,showOther:true,otherLabel:'Other',smooth:true,fonts:fontsDef(),center:centerDef()});
+const topNOf=f=>Math.max(0,parseInt(f.topN,10)||0);
 function fontsOf(f){if(!f.fonts)f.fonts=fontsDef();const d=fontsDef();
  Object.keys(d).forEach(k=>{f.fonts[k]=Object.assign(d[k],f.fonts[k]||{})});return f.fonts}
 function centerOf(f){f.center=Object.assign(centerDef(),f.center||{});return f.center}
@@ -89,10 +90,25 @@ function query(sp){const rows=rowsFor(sp),x=sp.wells.x[0],leg=sp.wells.legend[0]
  const cats=new Map();
  rows.forEach(r=>{const c=x?val(r,x):'Total';if(!cats.has(c))cats.set(c,[]);cats.get(c).push(r)});
  let entries=[...cats.entries()];
+ const m0=measures[0]||{f:'QTY',agg:'sum'};
  if(sp.format.sort==='name'||x==='Month'||x==='Year')entries.sort((a,b)=>a[0]>b[0]?1:-1);
- else entries.sort((a,b)=>agg(b[1],measures[0]||{f:'QTY',agg:'sum'})-agg(a[1],measures[0]||{f:'QTY',agg:'sum'}));
- entries=entries.slice(0,sp.format.topN||15);
- const legVals=leg?[...new Set(rows.map(r=>val(r,leg)))].slice(0,8):[];
+ else entries.sort((a,b)=>agg(b[1],m0)-agg(a[1],m0));
+ const topN=topNOf(sp.format);
+ if(topN>0&&entries.length>topN){
+  const topKeys=new Set([...entries].sort((a,b)=>agg(b[1],m0)-agg(a[1],m0)).slice(0,topN).map(([k])=>k));
+  const rest=entries.filter(([k])=>!topKeys.has(k));
+  entries=entries.filter(([k])=>topKeys.has(k));
+  if(sp.format.showOther!==false&&rest.length){
+   const otherLabel=(sp.format.otherLabel||'').trim()||'Other';
+   const restRows=rest.flatMap(([,r])=>r);
+   const existing=entries.find(([k])=>String(k)===otherLabel);
+   if(existing)existing[1]=existing[1].concat(restRows);
+   else entries.push([otherLabel,restRows])}}
+ let legVals=[];
+ if(leg){const byLeg=new Map();
+  entries.forEach(([,r])=>r.forEach(row=>{const k=val(row,leg);
+   if(!byLeg.has(k))byLeg.set(k,[]);byLeg.get(k).push(row)}));
+  legVals=[...byLeg.entries()].sort((a,b)=>agg(b[1],m0)-agg(a[1],m0)).slice(0,8).map(([k])=>k)}
  return {rows,entries,measures,legVals,x,leg}}
 /* render one visual from its spec: chart query follows field wells */
 const edCharts={};
@@ -141,7 +157,11 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
    P.render();dirty.forEach(x=>{if(x!==id)renderVisual(x)})};return}
  if(sp.type==='table'){const cols=[q.x||'Total',...(q.leg?[q.leg]:[]),...q.measures.map(mName)];
   let body='';
-  q.entries.forEach(([k,rows])=>{if(q.leg){q.legVals.forEach(lv=>{const sub=rows.filter(r=>val(r,q.leg)===lv);
+  q.entries.forEach(([k,rows])=>{if(q.leg){
+    const subVals=[...new Set(rows.map(r=>val(r,q.leg)))]
+     .sort((a,b)=>agg(rows.filter(r=>val(r,q.leg)===b),q.measures[0]||{f:'QTY',agg:'sum'})
+      -agg(rows.filter(r=>val(r,q.leg)===a),q.measures[0]||{f:'QTY',agg:'sum'}));
+    subVals.forEach(lv=>{const sub=rows.filter(r=>val(r,q.leg)===lv);
     if(sub.length)body+=`<tr><td>${esc(label(q.x,k))}</td><td style="text-align:left">${esc(lv)}</td>${q.measures.map(m=>`<td>${P.compact(agg(sub,m))}</td>`).join('')}</tr>`})}
    else body+=`<tr><td>${esc(label(q.x,k))}</td>${q.measures.map(m=>`<td>${P.compact(agg(rows,m))}</td>`).join('')}</tr>`});
   c.innerHTML=`<table style="${cssFont(fontsOf(f).label,'#252423')}"><tr>${cols.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${body}
@@ -346,7 +366,21 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
  if(!sp){body.innerHTML='<h4>Visual</h4><p style="color:#71717a">Select a visual.</p>';return}
  if(tab==='build'){body.innerHTML=`<h4>Visualizations</h4><div class="viz-grid">${TYPES.map(([t,label,path])=>
    `<button type="button" data-vtype="${t}" title="${label}" aria-label="${label}" class="${sp.type===t?'on':''}">${ico(path)}</button>`).join('')}</div>
-   <h4>${esc(sp.format.title||sp.title)}</h4>${WELLS.map(([k,l])=>wellHTML(sp,k,l)).join('')}`;
+   <h4>${esc(sp.format.title||sp.title)}</h4>
+   <h4>Categories</h4>
+   <div class="fmt-row"><span>Max categories (Top N)</span>
+    <input type="number" id="bTopN" min="0" max="100" value="${topNOf(sp.format)}" title="0 = all"></div>
+   <div class="fmt-row"><span>Group rest as Other</span>
+    <input type="checkbox" id="bShowOther" ${sp.format.showOther!==false?'checked':''}></div>
+   <div class="fmt-row"><span>Other label</span>
+    <input type="text" id="bOtherLabel" value="${esc(sp.format.otherLabel||'Other')}"></div>
+   <p style="color:#71717a;font-size:11px;margin:4px 0 8px">Top N ranks by the first measure. 0 shows all categories.</p>
+   ${WELLS.map(([k,l])=>wellHTML(sp,k,l)).join('')}`;
+  const bindBuild=(id,fn)=>{const el=document.getElementById(id);
+   if(el)el.onchange=()=>{pushUndo();fn(el);markDirty(selected);drawProps()}};
+  bindBuild('bTopN',el=>sp.format.topN=Math.min(100,Math.max(0,parseInt(el.value,10)||0)));
+  bindBuild('bShowOther',el=>sp.format.showOther=el.checked);
+  bindBuild('bOtherLabel',el=>sp.format.otherLabel=el.value.trim()||'Other');
   body.querySelectorAll('[data-vtype]').forEach(b=>b.onclick=()=>{pushUndo();sp.type=b.dataset.vtype;
    if(sp.type==='slicer'&&!sp.wells.slicer.length)sp.wells.slicer=[sp.wells.x[0]||'Category'];
    if(sp.type==='textbox'&&!sp.text)sp.text='Text';
@@ -373,7 +407,12 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
    <div class="fmt-row"><span>Smooth line</span><input type="checkbox" id="fSmooth" ${f.smooth?'checked':''}></div>
    <div class="fmt-row"><span>Sort</span><select id="fSort">${['value','name'].map(o=>
      `<option ${o===f.sort?'selected':''}>${o}</option>`).join('')}</select></div>
-   <div class="fmt-row"><span>Top N</span><input type="text" id="fTopN" value="${f.topN}"></div>
+   <div class="fmt-row"><span>Max categories (Top N)</span>
+    <input type="number" id="fTopN" min="0" max="100" value="${topNOf(f)}" title="0 = all"></div>
+   <div class="fmt-row"><span>Group rest as Other</span>
+    <input type="checkbox" id="fShowOther" ${f.showOther!==false?'checked':''}></div>
+   <div class="fmt-row"><span>Other label</span>
+    <input type="text" id="fOtherLabel" value="${esc(f.otherLabel||'Other')}"></div>
    ${(sp.type==='donut'||sp.type==='pie')?`<h4>Center text</h4>
    <div class="fmt-row"><span>Show center text</span><input type="checkbox" id="fCenterShow" ${centerOf(f).show?'checked':''}></div>
    <div class="fmt-row"><span>Center label</span><input type="text" id="fCenterLabel" value="${esc(centerOf(f).label)}"
@@ -408,7 +447,10 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
   bind('fColor',el=>f.color=el.value);bind('fLabel',el=>f.label=el.checked);
   bind('fLegend',el=>f.legend=el.value);bind('fGrid',el=>f.gridline=el.checked);
   bind('fAxis',el=>f.axis=el.checked);bind('fSmooth',el=>f.smooth=el.checked);
-  bind('fSort',el=>f.sort=el.value);bind('fTopN',el=>f.topN=Math.max(1,+el.value||15));
+  bind('fSort',el=>f.sort=el.value);
+  bind('fTopN',el=>f.topN=Math.min(100,Math.max(0,parseInt(el.value,10)||0)));
+  bind('fShowOther',el=>f.showOther=el.checked);
+  bind('fOtherLabel',el=>f.otherLabel=el.value.trim()||'Other');
   bind('fCenterShow',el=>centerOf(f).show=el.checked);
   bind('fCenterLabel',el=>centerOf(f).label=el.value.trim());
   bind('fCenterMeasure',el=>centerOf(f).measure=el.value);
