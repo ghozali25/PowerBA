@@ -132,7 +132,7 @@
       let src = rows;
       if (filters && Object.keys(filters).length) {
         src = rows.filter(r => Object.entries(filters).every(([c, v]) =>
-          String(r[c] !== undefined ? r[c] : '') === String(v)));
+          String(r[c] !== undefined ? r[c] : (Object.entries(r).find(([k]) => k.endsWith('.' + c)) || [])[1] ?? '') === String(v)));
       }
       // column may live in a table not joined to fact: fall back to its own rows
       let vals = colValues(pf.table, pf.field, src);
@@ -179,7 +179,18 @@
         const pf = fields[0];
         return { kind: 'slicer', label: pf.label, values: distinct(pf, 60) };
       }
-      if (/card|kpi|gauge/i.test(type) || (!category && values.length)) {
+      if (/gauge/i.test(type)) {
+        const pf=(values.length?values:fields)[0];
+        const v=fieldValue(pf);
+        if(typeof v==='number')return{kind:'gauge',label:pf.label,value:v,percent:Math.abs(v)<=1||/%|rate|utilization|completion/i.test(pf.label)};
+        return null;
+      }
+      if (/shapeMap|filledMap|map/i.test(type) && category && values.length) {
+        const labels=distinct(category,80);
+        const series=values.slice(0,2).map(pf=>({name:pf.label,data:labels.map(lab=>{const v=fieldValue(pf,{[category.field]:lab});return typeof v==='number'?v:null})}));
+        if(series.some(x=>x.data.some(v=>v!==null)))return{kind:'map',labels,series,category:category.label};
+      }
+      if (/card|kpi/i.test(type) || (!category && values.length)) {
         const cards = (values.length ? values : fields).map(pf => ({
           label: pf.label, value: fieldValue(pf) }));
         if (cards.length === 1 && typeof cards[0].value === 'string' && cards[0].value.includes('<'))
@@ -189,14 +200,24 @@
         return null;
       }
       if (/table|pivot|matrix/i.test(type)) {
-        const group = category || fields[0];
-        const cols = values.length ? values : fields.slice(1);
+        // Group by first text field that is not an image/URL column.
+        const group = cats.find(f => !/picture|image|url|photo/i.test(f.field)) || category || fields[0];
+        const cols = fields.filter(f => f !== group);
         const labels = distinct(group, 50);
         const body = labels.map(lab => {
           const filters = { [group.field]: lab };
-          return [lab, ...cols.map(pf => fieldValue(pf, filters))];
+          return [lab, ...cols.map(pf => {
+            if (pf.isMeasure || isNumericCol(pf)) return fieldValue(pf, filters);
+            const vals = distinct(pf, 200);
+            const src = rows.filter(r => String(r[group.table + '.' + group.field] ?? r[group.field] ?? '') === String(lab));
+            const hit = src.map(r => r[pf.table + '.' + pf.field] ?? r[pf.field]).find(v => v !== null && v !== undefined && v !== '');
+            return hit !== undefined ? hit : (vals[0] ?? null);
+          })];
         });
-        return { kind: 'table', columns: [group.label, ...cols.map(c => c.label)], rows: body };
+        // restore original field order in columns
+        const order = fields.map(f => f === group ? 0 : cols.indexOf(f) + 1);
+        return { kind: 'table', columns: fields.map(f => f.label),
+                 rows: body.map(r => order.map(i => r[i])) };
       }
       if (category && values.length) {
         let labels = distinct(category, 60);
