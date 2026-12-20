@@ -1,0 +1,67 @@
+/* PowerBA parity: views, model, DAX, service */
+#parityRail{position:fixed;left:0;top:52px;bottom:0;width:48px;z-index:500;background:#18181b;color:#d4d4d8;display:none;flex-direction:column;align-items:center;padding:8px 0;gap:4px}
+body.editing #parityRail,body.admin #parityRail{display:flex}
+#parityRail button{width:38px;height:38px;border:0;border-radius:8px;background:none;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:9px inherit}
+#parityRail button svg{width:17px;height:17px}
+#parityRail button:hover{background:#27272a}#parityRail button.on{background:#118dff;color:#fff}
+#parityPanel{position:fixed;top:52px;right:0;bottom:0;width:min(620px,96vw);z-index:600;background:#fff;color:#18181b;border-left:1px solid #e4e4e7;box-shadow:-16px 0 40px rgba(0,0,0,.14);display:none;flex-direction:column;font-size:13px}
+#parityPanel.open{display:flex}
+.parity-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #e4e4e7}
+.parity-head h2{font-size:15px;margin:0;flex:1}
+.parity-tabs{display:flex;gap:2px;padding:8px 12px 0;overflow-x:auto;border-bottom:1px solid #e4e4e7}
+.parity-tabs button{border:0;background:none;padding:7px 10px;cursor:pointer;font:600 12px inherit;color:#52525b;white-space:nowrap;border-radius:6px 6px 0 0}
+.parity-tabs button.on{color:#09090b;box-shadow:inset 0 -2px 0 #118dff;background:#f4f4f5}
+.parity-body{overflow:auto;padding:16px;flex:1}
+.parity-body h3{font-size:13px;margin:18px 0 8px}.parity-body h3:first-child{margin-top:0}
+.parity-body label{display:block;font-size:12px;color:#52525b;margin:8px 0 4px}
+.parity-body input[type=text],.parity-body input[type=number],.parity-body input[type=email],.parity-body input[type=time],.parity-body select,.parity-body textarea{width:100%;box-sizing:border-box;border:1px solid #d4d4d8;border-radius:8px;padding:8px 9px;font:13px inherit;background:#fff;color:#18181b}
+.parity-body textarea{font-family:ui-monospace,Consolas,monospace;min-height:110px}
+.pbtn{border:1px solid #d4d4d8;background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font:600 12px inherit;color:#18181b}
+.pbtn:hover{background:#f4f4f5}.pbtn.primary{background:#118dff;border-color:#118dff;color:#fff}.pbtn.danger{color:#b91c1c}
+.prow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.prow>*{flex:1}.prow>.pbtn{flex:none}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pcard{border:1px solid #e4e4e7;border-radius:8px;padding:12px;margin-bottom:10px}
+.pmuted{color:#71717a;font-size:12px}.perr{color:#b91c1c}.pok{color:#15803d}
+.ptable{width:100%;border-collapse:collapse;font-size:12px}.ptable th,.ptable td{border-bottom:1px solid #e4e4e7;padding:6px;text-align:left;white-space:nowrap}
+.ptable th{background:#f4f4f5;position:sticky;top:0}
+.pscroll{overflow:auto;max-height:320px;border:1px solid #e4e4e7;border-radius:8px}
+.chipbtn{border:1px solid #d4d4d8;background:#fff;border-radius:999px;padding:5px 11px;cursor:pointer;font:12px inherit}
+.chipbtn.on{background:#18181b;color:#fff}
+#modelCanvas{position:relative;height:430px;border:1px solid #e4e4e7;border-radius:8px;background:radial-gradient(circle,#d4d4d8 1px,transparent 1px) 0 0/18px 18px;overflow:hidden}
+#modelCanvas svg{position:absolute;inset:0;width:100%;height:100%}
+.mtable{position:absolute;width:190px;background:#fff;border:1px solid #a1a1aa;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.1);cursor:move;user-select:none}
+.mtable header{background:#18181b;color:#fff;padding:7px 10px;border-radius:7px 7px 0 0;font-weight:700;font-size:12px}
+.mtable ul{list-style:none;margin:0;padding:5px 0;max-height:180px;overflow:auto}
+.mtable li{padding:3px 10px;font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.mtable li small{color:#71717a}.mtable li.key{font-weight:700;color:#0b5cad}
+.rel-line{stroke:#118dff;stroke-width:2;cursor:pointer}.rel-line.inactive{stroke:#a1a1aa;stroke-dasharray:5 4}
+.rel-label{font:700 11px sans-serif;fill:#0b5cad}
+#daxSuggest{position:relative}
+#daxSuggest .sug{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #d4d4d8;border-radius:8px;z-index:5;max-height:180px;overflow:auto;box-shadow:0 10px 24px rgba(0,0,0,.14)}
+#daxSuggest .sug button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;cursor:pointer;font:12px ui-monospace,monospace}
+#daxSuggest .sug button:hover{background:#eef6ff}
+.listitem{display:flex;align-items:center;gap:8px;border:1px solid #e4e4e7;border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.listitem b{flex:1;font-weight:600}.listitem button{border:0;background:none;cursor:pointer;padding:4px;color:#3f3f46}
+.listitem button svg{width:16px;height:16px;display:block}
+.tree{font-size:13px}.tree ul{list-style:none;margin:4px 0 4px 18px;padding:0;border-left:1px solid #e4e4e7}
+.tree li{padding:3px 0 3px 10px}.tree button{border:0;background:none;cursor:pointer;font:inherit;text-align:left;padding:2px 4px}
+.tree .bar{height:6px;background:#118dff;border-radius:3px;margin-top:2px}
+#qaAnswer{margin-top:12px}
+.lineage{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:8px 0}
+.lineage .node{border:1px solid #d4d4d8;border-radius:8px;padding:9px 12px;white-space:nowrap;background:#f8fafc;font-weight:600}
+.lineage .arr{color:#a1a1aa}
+#tooltipPage{position:fixed;z-index:900;pointer-events:none;background:#fff;border:1px solid #d4d4d8;border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:12px;width:260px;display:none;font-size:12px}
+.kpi-target{height:5px;background:#e4e4e7;border-radius:3px;margin-top:5px;overflow:hidden}
+.kpi-target i{display:block;height:100%;background:#118dff}
+@media print{#parityRail,#parityPanel,#editBar,#ribbon,#pageTabs,#fieldsPanel,#propsPanel,.pba-nav,.pba-top{display:none!important}body{padding:0!important}#wrap{margin:0!important}}
+html[data-theme=dark] #parityPanel{background:#101012;color:#fafafa;border-color:#27272a}
+html[data-theme=dark] .parity-body input,html[data-theme=dark] .parity-body select,html[data-theme=dark] .parity-body textarea,html[data-theme=dark] .pbtn,html[data-theme=dark] .chipbtn,html[data-theme=dark] .mtable{background:#18181b;color:#fafafa;border-color:#3f3f46}
+html[data-theme=dark] .pcard,html[data-theme=dark] .listitem,html[data-theme=dark] .pscroll{border-color:#27272a}
+html[data-theme=dark] .ptable th{background:#1c1c1f}
+@media(max-width:700px){#parityPanel{width:100vw}#modelCanvas{height:380px}}
+.parity-head .pbtn svg{width:16px;height:16px;display:block}
+body.editing .pba-drawer,body.admin .pba-drawer{left:48px}
+body.editing #fieldsPanel{left:calc(var(--pba-nav) + 48px)}
+body.pba-collapsed.editing #fieldsPanel{left:104px}
+body.editing #ribbon{left:calc(var(--pba-nav) + 48px)}
+body.pba-collapsed.editing #ribbon{left:104px}

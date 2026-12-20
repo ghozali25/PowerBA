@@ -19,14 +19,23 @@ Semua CSS/JS lokal di HTML memakai cache-bust `?v=YYYYMMDD-HHMM`. Naikkan versi 
 - `index.html` | daftar dashboard, upload .pbix, URL, Open/Edit/Delete
 - `fmcg.html` | FMCG Export
 - `visuals.html` | Visuals
-- `designs.html` | Designs
+- `designs.html` | Designs, tiap chart bklit punya 8 varian design (Default, Ocean, Sunset, Forest, Neon, Pastel, Mono, IBCS)
+
+## Struktur repo
+
+- `css/` | stylesheet
+- `js/` | script dan bundle chart
+- `assets/` | data geo dan spec dashboard
+- `docs/` | GIF dan dokumentasi
+- `samples/`, `tools/`, `tests/` | contoh data, parser .pbix, tes
+- `bklit-src/` + `bklit-entry.tsx` | source registry bklit (React island)
 
 ## Parser
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install pbixray pandas
-.venv/bin/python tools/pbix_parse.py file.pbix -o dashboard-spec.json --data-dir model-csv
+.venv/bin/python tools/pbix_parse.py file.pbix -o assets/dashboard-spec.json --data-dir model-csv
 ```
 
 ## Data
@@ -42,14 +51,14 @@ Donut/pie: teks tengah (nilai + label) bisa diedit di Format pane — tampil/sem
 ## Chart: Bklit UI + ECharts
 
 - Bklit UI (MIT, https://bklit.com) untuk combo bar+line Total Revenue, donut Category Product, dan sparkline KPI di `fmcg.html`.
-- Bklit adalah komponen React untuk shadcn/ui (registry, bukan paket npm/vanilla JS), jadi chart itu jalan sebagai React island kecil: `bklit-entry.tsx` dibundle ke `bklit-charts.js` + `bklit.css`, source registry di `bklit-src/`.
+- Bklit adalah komponen React untuk shadcn/ui (registry, bukan paket npm/vanilla JS), jadi chart itu jalan sebagai React island kecil: `bklit-entry.tsx` dibundle ke `js/bklit-charts.js` + `css/bklit.css`, source registry di `bklit-src/`.
 - Sisanya tetap ECharts: filled/bubble map, tabel, visual editor, galeri Visuals/Designs. Bklit punya choropleth, tapi map PowerBA butuh bubble, focus region/country, dan klik negara yang sudah jalan di ECharts.
 - Animasi masuk diputar ulang tiap refresh halaman dan tombol Refresh editor.
 
 ## Catatan
 
 - Upload .pbix di admin membaca layout dan menambah baris daftar di browser.
-- DAX yang didukung terbatas. Lihat `dax.js`.
+- DAX yang didukung terbatas. Lihat `js/dax.js`.
 - RLS tidak diterapkan. Jangan pakai data rahasia di link publik.
 
 ## Checklist paritas Power BI

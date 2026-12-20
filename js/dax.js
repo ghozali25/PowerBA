@@ -1,0 +1,490 @@
+/* DAX subset evaluator (browser + node, no dependencies).
+ *
+ * Supported: SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, COUNTROWS,
+ * DISTINCTCOUNT, SUMX, AVERAGEX, DIVIDE, IF, IFERROR, AND, OR, NOT,
+ * ABS, ROUND, BLANK, TRUE/FALSE, SELECTEDVALUE, HASONEVALUE,
+ * CALCULATE with column filters (=, <>, <, >, <=, >=, IN {...}),
+ * ALL / REMOVEFILTERS, ALLEXCEPT, KEEPFILTERS,
+ * SAMEPERIODLASTYEAR, DATESYTD, TOTALYTD, DATEADD (as CALCULATE filters),
+ * VAR ... RETURN, measure refs [Name], column refs Table[Col] / 'Table'[Col],
+ * arithmetic + - * / ^, concat &, comparisons, && ||.
+ *
+ * Model: one flat table (rows = array of objects). Slicer filters and
+ * CALCULATE filters form a filter context: { colName: predicate(row) }
+ * plus extra predicates (date ranges). A CALCULATE column filter replaces
+ * any existing filter on that column (DAX semantics); ALL removes filters.
+ * BLANK is null. Time intelligence is approximated from the date range of
+ * the currently filtered rows (there is no calendar table / date slicer
+ * context like real Power BI).
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.DAX = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  class DaxError extends Error {}
+
+  // ---------- tokenizer ----------
+  function tokenize(src) {
+    const toks = [];
+    let i = 0;
+    const n = src.length;
+    while (i < n) {
+      const c = src[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+      if (c === '/' && src[i + 1] === '*') { i += 2; while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++; i += 2; continue; }
+      if (c === '-' && src[i + 1] === '-') { while (i < n && src[i] !== '\n') i++; continue; }
+      if (c === '"') {
+        let s = ''; i++;
+        while (i < n) {
+          if (src[i] === '"') { if (src[i + 1] === '"') { s += '"'; i += 2; } else { i++; break; } }
+          else s += src[i++];
+        }
+        toks.push({ t: 'str', v: s }); continue;
+      }
+      if (c === "'") {
+        let s = ''; i++;
+        while (i < n) {
+          if (src[i] === "'") { if (src[i + 1] === "'") { s += "'"; i += 2; } else { i++; break; } }
+          else s += src[i++];
+        }
+        toks.push({ t: 'qident', v: s }); continue;
+      }
+      if (c === '[') {
+        let s = ''; i++;
+        while (i < n) {
+          if (src[i] === ']') { if (src[i + 1] === ']') { s += ']'; i += 2; } else { i++; break; } }
+          else s += src[i++];
+        }
+        toks.push({ t: 'bracket', v: s }); continue;
+      }
+      if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+        let s = '';
+        while (i < n && /[0-9.]/.test(src[i])) s += src[i++];
+        if (/[eE]/.test(src[i] || '')) { s += src[i++]; if (/[+-]/.test(src[i] || '')) s += src[i++]; while (i < n && /[0-9]/.test(src[i])) s += src[i++]; }
+        toks.push({ t: 'num', v: parseFloat(s) }); continue;
+      }
+      if (/[A-Za-z_]/.test(c)) {
+        let s = '';
+        while (i < n && /[A-Za-z0-9_.]/.test(src[i])) s += src[i++];
+        toks.push({ t: 'ident', v: s }); continue;
+      }
+      const two = src.substr(i, 2);
+      if (['<>', '<=', '>=', '&&', '||'].includes(two)) { toks.push({ t: 'op', v: two }); i += 2; continue; }
+      if ('+-*/^&=<>(),{}'.includes(c)) { toks.push({ t: 'op', v: c }); i++; continue; }
+      throw new DaxError('Unexpected character: ' + c);
+    }
+    toks.push({ t: 'eof', v: '' });
+    return toks;
+  }
+
+  // ---------- parser (recursive descent) ----------
+  function parse(src) {
+    const toks = tokenize(src);
+    let p = 0;
+    const peek = () => toks[p];
+    const next = () => toks[p++];
+    const isOp = v => peek().t === 'op' && peek().v === v;
+    const isKw = kw => peek().t === 'ident' && peek().v.toUpperCase() === kw;
+    function expectOp(v) { if (!isOp(v)) throw new DaxError('Expected "' + v + '", got "' + peek().v + '"'); next(); }
+
+    function expr() {
+      if (isKw('VAR')) {
+        const vars = [];
+        while (isKw('VAR')) {
+          next();
+          const nameTok = next();
+          if (nameTok.t !== 'ident') throw new DaxError('VAR needs a name');
+          expectOp('=');
+          vars.push({ name: nameTok.v, value: expr() });
+        }
+        if (!isKw('RETURN')) throw new DaxError('VAR without RETURN');
+        next();
+        return { type: 'var', vars, body: expr() };
+      }
+      return orExpr();
+    }
+    function orExpr() {
+      let l = andExpr();
+      while (isOp('||')) { next(); l = { type: 'bin', op: '||', l, r: andExpr() }; }
+      return l;
+    }
+    function andExpr() {
+      let l = cmpExpr();
+      while (isOp('&&')) { next(); l = { type: 'bin', op: '&&', l, r: cmpExpr() }; }
+      return l;
+    }
+    function cmpExpr() {
+      let l = concatExpr();
+      for (;;) {
+        if (peek().t === 'op' && ['=', '<>', '<', '>', '<=', '>='].includes(peek().v)) {
+          const op = next().v;
+          l = { type: 'bin', op, l, r: concatExpr() };
+        } else if (isKw('IN')) {
+          next();
+          expectOp('{');
+          const items = [];
+          if (!isOp('}')) { items.push(expr()); while (isOp(',')) { next(); items.push(expr()); } }
+          expectOp('}');
+          l = { type: 'in', l, items };
+        } else break;
+      }
+      return l;
+    }
+    function concatExpr() {
+      let l = addExpr();
+      while (isOp('&')) { next(); l = { type: 'bin', op: '&', l, r: addExpr() }; }
+      return l;
+    }
+    function addExpr() {
+      let l = mulExpr();
+      while (isOp('+') || isOp('-')) { const op = next().v; l = { type: 'bin', op, l, r: mulExpr() }; }
+      return l;
+    }
+    function mulExpr() {
+      let l = powExpr();
+      while (isOp('*') || isOp('/')) { const op = next().v; l = { type: 'bin', op, l, r: powExpr() }; }
+      return l;
+    }
+    function powExpr() {
+      let l = unary();
+      while (isOp('^')) { next(); l = { type: 'bin', op: '^', l, r: unary() }; }
+      return l;
+    }
+    function unary() {
+      if (isOp('-')) { next(); return { type: 'un', op: '-', arg: unary() }; }
+      if (isOp('+')) { next(); return unary(); }
+      return primary();
+    }
+    function primary() {
+      const tok = next();
+      if (tok.t === 'num') return { type: 'num', v: tok.v };
+      if (tok.t === 'str') return { type: 'str', v: tok.v };
+      if (tok.t === 'bracket') return { type: 'measure', name: tok.v };
+      if (tok.t === 'qident') {
+        if (peek().t === 'bracket') return { type: 'column', table: tok.v, name: next().v };
+        return { type: 'table', name: tok.v };
+      }
+      if (tok.t === 'op' && tok.v === '(') { const e = expr(); expectOp(')'); return e; }
+      if (tok.t === 'op' && tok.v === '{') {
+        const items = [];
+        if (!isOp('}')) { items.push(expr()); while (isOp(',')) { next(); items.push(expr()); } }
+        expectOp('}');
+        return { type: 'set', items };
+      }
+      if (tok.t === 'ident') {
+        const up = tok.v.toUpperCase();
+        if (peek().t === 'bracket') return { type: 'column', table: tok.v, name: next().v };
+        if (isOp('(')) {
+          next();
+          const args = [];
+          if (!isOp(')')) { args.push(expr()); while (isOp(',')) { next(); args.push(expr()); } }
+          expectOp(')');
+          return { type: 'call', name: up, args };
+        }
+        if (up === 'TRUE') return { type: 'bool', v: true };
+        if (up === 'FALSE') return { type: 'bool', v: false };
+        return { type: 'table', name: tok.v }; // bare table name / interval (YEAR...)
+      }
+      throw new DaxError('Unexpected token: ' + tok.v);
+    }
+
+    const ast = expr();
+    if (peek().t !== 'eof') throw new DaxError('Trailing input: ' + peek().v);
+    return ast;
+  }
+
+  // ---------- evaluation ----------
+  const isBlank = v => v === null || v === undefined || v === '';
+  function toNum(v) {
+    if (isBlank(v)) return null;
+    if (typeof v === 'number') return v;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    const n = parseFloat(String(v).replace(/,/g, '').replace(/%$/, ''));
+    return isNaN(n) ? null : n;
+  }
+  function toDate(v) {
+    if (v instanceof Date) return isNaN(v) ? null : v;
+    if (isBlank(v)) return null;
+    const d = new Date(String(v));
+    return isNaN(d) ? null : d;
+  }
+  function truthy(v) { return v === true || (typeof v === 'number' && v !== 0); }
+
+  function resolveCol(ctx, name) {
+    if (!ctx.columns) return name;
+    const hit = ctx.columns.find(c => c.toLowerCase() === String(name).toLowerCase());
+    return hit || name;
+  }
+  function filteredRows(ctx) {
+    const preds = Object.values(ctx.filters).concat(ctx.extra);
+    if (!preds.length) return ctx.allRows;
+    return ctx.allRows.filter(r => preds.every(fn => fn(r)));
+  }
+  function cloneCtx(ctx) {
+    return { ...ctx, filters: { ...ctx.filters }, extra: ctx.extra.slice(), vars: ctx.vars };
+  }
+
+  function compare(op, l, r) {
+    // numeric compare when both sides numeric-ish, else string (case-insensitive, like DAX)
+    const ln = toNum(l), rn = toNum(r);
+    let a, b;
+    if (ln !== null && rn !== null) { a = ln; b = rn; }
+    else if (isBlank(l) || isBlank(r)) {
+      const eq = isBlank(l) && isBlank(r);
+      return op === '=' ? eq : op === '<>' ? !eq : false;
+    } else { a = String(l).toLowerCase(); b = String(r).toLowerCase(); }
+    switch (op) {
+      case '=': return a === b;
+      case '<>': return a !== b;
+      case '<': return a < b;
+      case '>': return a > b;
+      case '<=': return a <= b;
+      case '>=': return a >= b;
+    }
+    throw new DaxError('Bad operator ' + op);
+  }
+
+  function colArg(node) {
+    if (node && node.type === 'column') return node.name;
+    throw new DaxError('Expected a column reference like Table[Column]');
+  }
+
+  // Apply one CALCULATE filter argument to a cloned context.
+  function applyFilter(ctx, node, keep) {
+    if (node.type === 'call') {
+      const name = node.name;
+      if (name === 'ALL' || name === 'REMOVEFILTERS') {
+        if (!node.args.length) { ctx.filters = {}; ctx.extra = []; return; }
+        node.args.forEach(a => {
+          if (a.type === 'column') delete ctx.filters[resolveCol(ctx, a.name)];
+          else { ctx.filters = {}; ctx.extra = []; } // ALL(table)
+        });
+        return;
+      }
+      if (name === 'ALLEXCEPT') {
+        const keepCols = node.args.slice(1).map(a => resolveCol(ctx, colArg(a)));
+        Object.keys(ctx.filters).forEach(c => { if (!keepCols.includes(c)) delete ctx.filters[c]; });
+        ctx.extra = [];
+        return;
+      }
+      if (name === 'KEEPFILTERS') { node.args.forEach(a => applyFilter(ctx, a, true)); return; }
+      if (name === 'SAMEPERIODLASTYEAR' || name === 'DATESYTD' || name === 'DATEADD') {
+        const col = resolveCol(ctx, colArg(node.args[0]));
+        const dates = filteredRows(ctx).map(r => toDate(r[col])).filter(Boolean);
+        if (!dates.length) { ctx.extra.push(() => false); return; }
+        const min = new Date(Math.min(...dates)), max = new Date(Math.max(...dates));
+        delete ctx.filters[col];
+        let lo, hi;
+        if (name === 'DATESYTD') { lo = new Date(max.getFullYear(), 0, 1); hi = max; }
+        else {
+          let years = -1, months = 0, days = 0;
+          if (name === 'DATEADD') {
+            const n = toNum(evalNode(node.args[1], ctx, null)) || 0;
+            const unit = (node.args[2] && node.args[2].name || 'YEAR').toUpperCase();
+            if (unit.startsWith('YEAR')) years = n;
+            else if (unit.startsWith('MONTH') || unit.startsWith('QUARTER')) months = n * (unit.startsWith('QUARTER') ? 3 : 1);
+            else days = n;
+          }
+          const shift = d => new Date(d.getFullYear() + years, d.getMonth() + months, d.getDate() + days);
+          lo = shift(min); hi = shift(max);
+        }
+        ctx.extra.push(r => { const d = toDate(r[col]); return d && d >= lo && d <= hi; });
+        return;
+      }
+      throw new DaxError('Unsupported CALCULATE filter: ' + name);
+    }
+    if (node.type === 'bin' && node.op === '&&') {
+      applyFilter(ctx, node.l, keep); applyFilter(ctx, node.r, keep); return;
+    }
+    if ((node.type === 'bin' && ['=', '<>', '<', '>', '<=', '>='].includes(node.op)) || node.type === 'in') {
+      let colNode = node.l, flip = false;
+      if (colNode.type !== 'column' && node.r && node.r.type === 'column') { colNode = node.r; flip = true; }
+      if (colNode.type !== 'column') throw new DaxError('CALCULATE filter must compare a column');
+      const col = resolveCol(ctx, colNode.name);
+      const pred = node.type === 'in'
+        ? (r => node.items.some(it => compare('=', r[col], evalNode(it, ctx, null))))
+        : (r => flip
+            ? compare(node.op, evalNode(node.l, ctx, null), r[col])
+            : compare(node.op, r[col], evalNode(node.r, ctx, null)));
+      if (keep) ctx.extra.push(pred); else ctx.filters[col] = pred;
+      return;
+    }
+    throw new DaxError('Unsupported CALCULATE filter expression');
+  }
+
+  function evalCall(node, ctx, row) {
+    const name = node.name, args = node.args;
+    const ev = a => evalNode(a, ctx, row);
+    const aggCol = () => {
+      const col = resolveCol(ctx, colArg(args[0]));
+      return filteredRows(ctx).map(r => r[col]);
+    };
+    switch (name) {
+      case 'SUM': case 'AVERAGE': case 'MIN': case 'MAX': case 'COUNT': case 'COUNTA': {
+        const vals = aggCol();
+        if (name === 'COUNTA') return vals.filter(v => !isBlank(v)).length || null;
+        const nums = vals.map(toNum).filter(v => v !== null);
+        if (!nums.length) return null;
+        if (name === 'SUM') return nums.reduce((a, b) => a + b, 0);
+        if (name === 'AVERAGE') return nums.reduce((a, b) => a + b, 0) / nums.length;
+        if (name === 'MIN') return Math.min(...nums);
+        if (name === 'MAX') return Math.max(...nums);
+        return nums.length; // COUNT
+      }
+      case 'COUNTROWS': {
+        const n = filteredRows(ctx).length;
+        return n || null;
+      }
+      case 'DISTINCTCOUNT': {
+        const vals = aggCol().filter(v => !isBlank(v));
+        return vals.length ? new Set(vals.map(v => String(v).toLowerCase())).size : null;
+      }
+      case 'SUMX': case 'AVERAGEX': {
+        const vals = filteredRows(ctx)
+          .map(r => toNum(evalNode(args[1], ctx, r)))
+          .filter(v => v !== null);
+        if (!vals.length) return null;
+        const s = vals.reduce((a, b) => a + b, 0);
+        return name === 'SUMX' ? s : s / vals.length;
+      }
+      case 'DIVIDE': {
+        const a = toNum(ev(args[0])), b = toNum(ev(args[1]));
+        if (a === null || b === null || b === 0) return args[2] ? ev(args[2]) : null;
+        return a / b;
+      }
+      case 'IF': return truthy(ev(args[0])) ? ev(args[1]) : (args[2] ? ev(args[2]) : null);
+      case 'IFERROR': try { return ev(args[0]); } catch (e) { return ev(args[1]); }
+      case 'AND': return args.every(a => truthy(ev(a)));
+      case 'OR': return args.some(a => truthy(ev(a)));
+      case 'NOT': return !truthy(ev(args[0]));
+      case 'ABS': { const v = toNum(ev(args[0])); return v === null ? null : Math.abs(v); }
+      case 'ROUND': {
+        const v = toNum(ev(args[0])); if (v === null) return null;
+        const d = args[1] ? (toNum(ev(args[1])) || 0) : 0;
+        const f = Math.pow(10, d); return Math.round(v * f) / f;
+      }
+      case 'BLANK': return null;
+      case 'TRUE': return true;
+      case 'FALSE': return false;
+      case 'SELECTEDVALUE': {
+        const vals = [...new Set(aggCol().filter(v => !isBlank(v)).map(String))];
+        return vals.length === 1 ? vals[0] : (args[1] ? ev(args[1]) : null);
+      }
+      case 'HASONEVALUE': {
+        return new Set(aggCol().filter(v => !isBlank(v)).map(String)).size === 1;
+      }
+      case 'CALCULATE': {
+        const inner = cloneCtx(ctx);
+        args.slice(1).forEach(f => applyFilter(inner, f, false));
+        return evalNode(args[0], inner, null);
+      }
+      case 'TOTALYTD': {
+        const inner = cloneCtx(ctx);
+        applyFilter(inner, { type: 'call', name: 'DATESYTD', args: [args[1]] }, false);
+        return evalNode(args[0], inner, null);
+      }
+      case 'YEAR': case 'MONTH': case 'DAY': {
+        const d = toDate(ev(args[0])); if (!d) return null;
+        return name === 'YEAR' ? d.getFullYear() : name === 'MONTH' ? d.getMonth() + 1 : d.getDate();
+      }
+      default:
+        throw new DaxError('Unsupported DAX function: ' + name);
+    }
+  }
+
+  function evalNode(node, ctx, row) {
+    switch (node.type) {
+      case 'num': case 'str': case 'bool': return node.v;
+      case 'table':
+        if (ctx.vars && node.name in ctx.vars) return ctx.vars[node.name];
+        return node.name;
+      case 'set': return node.items.map(it => evalNode(it, ctx, row));
+      case 'column': {
+        if (row) return row[resolveCol(ctx, node.name)];
+        throw new DaxError('Column ' + node.name + ' used outside aggregation/row context');
+      }
+      case 'measure': {
+        if (ctx.vars && node.name in ctx.vars) return ctx.vars[node.name];
+        const key = Object.keys(ctx.measures).find(k => k.toLowerCase() === node.name.toLowerCase());
+        if (!key) throw new DaxError('Unknown measure [' + node.name + ']');
+        if (ctx.stack.includes(key)) throw new DaxError('Circular measure reference: ' + key);
+        const inner = { ...ctx, stack: ctx.stack.concat(key) };
+        return evalNode(ctx.measures[key].ast, inner, null);
+      }
+      case 'var': {
+        const vars = { ...(ctx.vars || {}) };
+        const inner = { ...ctx, vars };
+        node.vars.forEach(v => { vars[v.name] = evalNode(v.value, inner, row); });
+        return evalNode(node.body, inner, row);
+      }
+      case 'un': { const v = toNum(evalNode(node.arg, ctx, row)); return v === null ? null : -v; }
+      case 'in': {
+        const l = evalNode(node.l, ctx, row);
+        return node.items.some(it => compare('=', l, evalNode(it, ctx, row)));
+      }
+      case 'bin': {
+        if (node.op === '&&') return truthy(evalNode(node.l, ctx, row)) && truthy(evalNode(node.r, ctx, row));
+        if (node.op === '||') return truthy(evalNode(node.l, ctx, row)) || truthy(evalNode(node.r, ctx, row));
+        const l = evalNode(node.l, ctx, row), r = evalNode(node.r, ctx, row);
+        if (['=', '<>', '<', '>', '<=', '>='].includes(node.op)) return compare(node.op, l, r);
+        if (node.op === '&') return (isBlank(l) ? '' : String(l)) + (isBlank(r) ? '' : String(r));
+        const ln = toNum(l) || 0, rn = toNum(r) || 0; // BLANK acts as 0 in arithmetic
+        switch (node.op) {
+          case '+': return ln + rn;
+          case '-': return ln - rn;
+          case '*': return ln * rn;
+          case '/': return rn === 0 ? null : ln / rn;
+          case '^': return Math.pow(ln, rn);
+        }
+        throw new DaxError('Bad operator ' + node.op);
+      }
+      case 'call': return evalCall(node, ctx, row);
+    }
+    throw new DaxError('Unknown node ' + node.type);
+  }
+
+  /* measures: { name: "DAX expression" } or [{name, expression}]
+   * filters:  { columnName: value } slicer equality filters ('' / null = all)
+   */
+  function createEngine(rows, measures, filters) {
+    const columns = rows.length ? Object.keys(rows[0]) : [];
+    const map = {};
+    const list = Array.isArray(measures)
+      ? measures
+      : Object.entries(measures || {}).map(([name, expression]) => ({ name, expression }));
+    list.forEach(m => {
+      if (m && m.name && m.expression) map[m.name] = { expression: m.expression, ast: parse(m.expression) };
+    });
+    const ctx = { allRows: rows, columns, measures: map, filters: {}, extra: [], stack: [], vars: null };
+    Object.entries(filters || {}).forEach(([col, val]) => {
+      if (val === '' || val === null || val === undefined) return;
+      const c = resolveCol(ctx, col);
+      ctx.filters[c] = r => compare('=', r[c], val);
+    });
+    return {
+      measureNames: Object.keys(map),
+      evaluate(name) {
+        const key = Object.keys(map).find(k => k.toLowerCase() === String(name).toLowerCase());
+        if (!key) throw new DaxError('Unknown measure [' + name + ']');
+        return evalNode(map[key].ast, { ...ctx, stack: [key] }, null);
+      },
+      evaluateAll() {
+        const out = {};
+        Object.keys(map).forEach(k => {
+          try { out[k] = this.evaluate(k); }
+          catch (e) { out[k] = null; out[k + ' (error)'] = e.message; }
+        });
+        return out;
+      },
+      evaluateExpression(src) {
+        return evalNode(parse(src), { ...ctx, stack: [] }, null);
+      },
+    };
+  }
+
+  return { parse, createEngine, DaxError };
+});

@@ -1,0 +1,279 @@
+{
+  "source": "FMCG_Export_2_ac6j.pbix",
+  "entries": [
+    "Version",
+    "[Content_Types].xml",
+    "DiagramLayout",
+    "Report/Layout",
+    "Settings",
+    "Metadata",
+    "Report/LinguisticSchema",
+    "Report/StaticResources/RegisteredResources/bill3031329402889864.png",
+    "Report/StaticResources/RegisteredResources/people_(1)40063871964732156.png",
+    "Report/StaticResources/RegisteredResources/profit12398778550819212.png",
+    "Report/StaticResources/RegisteredResources/profit6294643634160573.png",
+    "Report/StaticResources/RegisteredResources/quality2475532362553463.png",
+    "Report/StaticResources/SharedResources/BaseThemes/CY24SU02.json",
+    "Report/StaticResources/SharedResources/BuiltInThemes/Storm.json",
+    "DAXQueries/.pbi/daxQueries.json",
+    "DAXQueries/Query%201.dax",
+    "SecurityBindings",
+    "DataModel"
+  ],
+  "pages": [
+    {
+      "name": "Dashboard",
+      "width": 1280,
+      "height": 720,
+      "visuals": [
+        {
+          "type": "lineStackedColumnComboChart",
+          "pbixType": "lineStackedColumnComboChart",
+          "title": "Total Revenue",
+          "x": 0,
+          "y": 159.3655828707375,
+          "width": 978.5249801744648,
+          "height": 148.1998413957177,
+          "fields": [
+            {
+              "name": "Sum(ExportSales.Invoice Number)",
+              "property": null,
+              "aggregation": 2,
+              "isMeasure": false
+            },
+            {
+              "name": "Sum(ExportSales.Total Price)",
+              "property": null,
+              "aggregation": 0,
+              "isMeasure": false
+            },
+            {
+              "name": "Sales.Date.Variation.Date Hierarchy.Month",
+              "property": null,
+              "aggregation": null,
+              "isMeasure": false
+            }
+          ]
+        },
+        {
+          "type": "textbox",
+          "pbixType": "textbox",
+          "title": "",
+          "x": 8.120539254559873,
+          "y": 0,
+          "width": 245.64631245043617,
+          "height": 61.91911181601903,
+          "fields": []
+        },
+        {
+          "type": "pie",
+          "pbixType": "donutChart",
+          "title": "Category Product",
+          "x": 417.1927042030135,
+          "y": 315.6859635210151,
+          "width": 370.4996034892942,
+          "height": 403.99682791435373,
+          "fields": [
+            {
+              "name": "ExportSales.Category",
+              "property": "Category",
+              "aggregation": null,
+              "isMeasure": false
+            },
+            {
+              "name": "Sum(ExportSales.QTY)",
+              "property": null,
+              "aggregation": 0,
+              "isMeasure": false
+            }
+          ]
+        },
+        {
+          "type": "slicer",
+          "pbixType": "slicer",
+          "title": "",
+          "x": 856.7168913560666,
+          "y": 0,
+          "width": 151.24504361617764,
+          "height": 69.02458366375892,
+          "fields": [
+            {
+              "name": "Sales.Date.Variation.Date Hierarchy.Year",
+              "property": null,
+              "aggregation": null,
+              "isMeasure": false
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "pbixType": "tableEx",
+          "title": "",
+          "x": 1015.0674068199842,
+          "y": 159.3655828707375,
+          "width": 250.7216494845361,
+          "height": 148.1998413957177,
+          "fields": [
+            {
+              "name": "Sum(ExportSales.QTY)",
+              "property": null,
+              "aggregation": 0,
+              "isMeasure": false
+            },
+            {
+              "name": "Sum(ExportSales.Total Price)",
+              "property": null,
+              "aggregation": 0,
+              "isMeasure": false
+            },
+            {
+              "name": "Sales.Date.Variation.Date Hierarchy.Year",
+              "property": null,
+              "aggregation": null,
+              "isMeasure": false
+            }
+          ]
+        },
+        {
+          "type": "cardVisual",
+          "pbixType": "cardVisual",
+          "title": "",
+          "x": 0,
+          "y": 61.91911181601903,
+          "width": 1280,
+          "height": 88.31086439333862,
+          "fields": [
+            {
+              "name": "Sum(ExportSales.QTY)",
+              "property": null,
+              "aggregation": 0,
+              "isMeasure": false
+            },
+            {
+              "name": "Sum(ExportSales.Total Price)",
+              "property": null,
+              "aggregation": 0,
+              "isMeasure": false
+            },
+            {
+              "name": "Sum(ExportSales.Invoice Number)",
+              "property": null,
+              "aggregation": 2,
+              "isMeasure": false
+            },
+            {
+              "name": "CountNonNull(ExportSales.Customer Code)",
+              "property": null,
+              "aggregation": 2,
+              "isMeasure": false
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "pbixType": "pivotTable",
+          "title": "",
+          "x": 787.6923076923077,
+          "y": 307.5654242664552,
+          "width": 492.3076923076923,
+          "height": 412.1173671689136,
+          "fields": [
+            {
+              "name": "Sales.Destenation",
+              "property": "Destenation",
+              "aggregation": null,
+              "isMeasure": false
+            },
+            {
+              "name": "Sum(Sales.Total Price)",
+              "property": null,
+              "aggregation": 0,
+              "isMeasure": false
+            },
+            {
+              "name": "Demographic.Country",
+              "property": "Country",
+              "aggregation": null,
+              "isMeasure": false
+            },
+            {
+              "name": "SparklineData(Sum(Sales.Total Price)_[Sales.Date.Variation.Date Hierarchy.Month])",
+              "property": null,
+              "aggregation": null,
+              "isMeasure": false
+            }
+          ]
+        },
+        {
+          "type": "filledMap",
+          "pbixType": "filledMap",
+          "title": "",
+          "x": 0,
+          "y": 315.6859635210151,
+          "width": 417.1927042030135,
+          "height": 403.99682791435373,
+          "fields": [
+            {
+              "name": "Sales.Destenation",
+              "property": "Destenation",
+              "aggregation": null,
+              "isMeasure": false
+            },
+            {
+              "name": "Sum(Sales.Invoice Number)",
+              "property": null,
+              "aggregation": 2,
+              "isMeasure": false
+            },
+            {
+              "name": "CountNonNull(Sales.Customer Code)",
+              "property": null,
+              "aggregation": 2,
+              "isMeasure": false
+            },
+            {
+              "name": "Demographic.Country",
+              "property": "Country",
+              "aggregation": null,
+              "isMeasure": false
+            }
+          ]
+        },
+        {
+          "type": "slicer",
+          "pbixType": "slicer",
+          "title": "",
+          "x": 1007.9619349722443,
+          "y": 0,
+          "width": 264.9325931800159,
+          "height": 69.02458366375892,
+          "fields": [
+            {
+              "name": "Demographic.Country",
+              "property": "Country",
+              "aggregation": null,
+              "isMeasure": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "model": {
+    "tables": [
+      "DateTableTemplate_204f043c-e64b-4245-95db-630c938aa76d",
+      "Demographic",
+      "LocalDateTable_7256fe7a-c16d-4b17-ac2d-4627a430432c",
+      "Sales"
+    ],
+    "daxMeasures": [],
+    "measures": [],
+    "exported": {
+      "DateTableTemplate_204f043c-e64b-4245-95db-630c938aa76d": 1,
+      "Demographic": 246,
+      "LocalDateTable_7256fe7a-c16d-4b17-ac2d-4627a430432c": 1461,
+      "Sales": 7701
+    }
+  },
+  "measures": []
+}

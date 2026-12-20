@@ -1,0 +1,126 @@
+/* PowerBA editor, Power BI Desktop layout:
+   ribbon full width | rail 48 | fields 240 | canvas fit-width | properties 280 | page tabs */
+:root{--ed-rail:48px;--ed-side:240px;--ed-props:280px;--ed-ribbon:84px;--ed-bottom:36px}
+body.editing{--ed-l:calc(var(--ed-rail) + var(--ed-side));--ed-r:var(--ed-props);
+ padding:var(--ed-ribbon) var(--ed-r) var(--ed-bottom) var(--ed-l)!important;
+ box-sizing:border-box;height:100dvh;overflow:auto;background:#e4e7ec}
+body.editing.ed-hide-left{--ed-l:var(--ed-rail)}
+body.editing.ed-hide-right{--ed-r:0px}
+body.editing .pba-topbar{display:none}
+body.editing .pba-drawer{display:none}
+body.editing #parityRail{left:0;top:var(--ed-ribbon);bottom:0;width:var(--ed-rail);z-index:470}
+body.editing #ribbon{left:0;right:0;top:0;height:var(--ed-ribbon);z-index:460;box-sizing:border-box}
+body.editing #fieldsPanel{left:var(--ed-rail);top:var(--ed-ribbon);bottom:var(--ed-bottom);width:var(--ed-side);box-sizing:border-box;z-index:320}
+body.editing #propsPanel{right:0;top:var(--ed-ribbon);bottom:var(--ed-bottom);width:var(--ed-props);box-sizing:border-box;z-index:320}
+body.editing.ed-hide-left #fieldsPanel{display:none!important}
+body.editing.ed-hide-right #propsPanel{display:none!important}
+body.editing #wrap{margin:12px auto;box-shadow:0 2px 14px rgba(15,23,42,.18)}
+body.editing #pageTabs{left:var(--ed-l);right:var(--ed-r);bottom:0;height:var(--ed-bottom);z-index:440;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+body.editing #uxTabs{left:calc(var(--ed-l) + (100vw - var(--ed-l) - var(--ed-r))/2);bottom:calc(var(--ed-bottom) + 8px);z-index:430;max-width:calc(100vw - var(--ed-l) - var(--ed-r) - 16px);overflow-x:auto}
+body.editing #uxBtn{right:calc(var(--ed-r) + 12px);bottom:calc(var(--ed-bottom) + 52px);z-index:430}
+body.editing #uxPanel{top:var(--ed-ribbon);left:auto;right:0;width:var(--ed-props);max-width:var(--ed-props);height:auto;bottom:var(--ed-bottom);z-index:435;box-shadow:none}
+body.editing.ux-open #propsPanel{visibility:hidden}
+body.editing #parityPanel{top:var(--ed-ribbon);bottom:var(--ed-bottom);width:min(560px,calc(100vw - var(--ed-rail)));z-index:455}
+body.editing #editBar{right:calc(var(--ed-r) + 12px);bottom:calc(var(--ed-bottom) + 8px);z-index:445}
+body.editing #uxToast{left:calc(var(--ed-l) + (100vw - var(--ed-l) - var(--ed-r))/2);bottom:calc(var(--ed-bottom) + 56px);z-index:460}
+#edCollapse{display:none}
+body.editing #edCollapse{display:flex;gap:4px;position:fixed;top:8px;right:12px;z-index:465}
+#edCollapse button{width:32px;height:32px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#27272a;cursor:pointer;font-size:15px;line-height:1}
+#edCollapse button.on{background:#18181b;color:#fff}
+html[data-theme=dark] #edCollapse button{background:#101012;border-color:#27272a;color:#fafafa}
+html[data-theme=dark] body.editing{background:#17181c}
+#edPanelBtns{display:none}
+@media(max-width:1100px){
+ body.editing{--ed-l:var(--ed-rail);--ed-r:0px}
+ body.editing #uxTabs{left:calc(var(--ed-rail) + (100vw - var(--ed-rail))/2);max-width:calc(100vw - var(--ed-rail) - 16px)}
+ body.editing #uxBtn{right:12px}
+ body.editing #editBar{left:calc(var(--ed-rail) + 8px);right:8px;bottom:calc(var(--ed-bottom) + 52px);justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ body.editing #editBar>*{flex:0 0 auto}
+ body.editing #uxBtn{bottom:calc(var(--ed-bottom) + 116px)}
+ body.editing #uxToast{left:calc(var(--ed-rail) + (100vw - var(--ed-rail))/2)}
+ body.editing #fieldsPanel,body.editing #propsPanel{display:block!important;transition:transform .18s;box-shadow:0 0 32px #0003}
+ body.editing #fieldsPanel{left:var(--ed-rail);width:min(280px,calc(100vw - var(--ed-rail)));transform:translateX(calc(-100% - var(--ed-rail)));z-index:480}
+ body.editing #propsPanel{width:min(300px,92vw);transform:translateX(105%);z-index:480}
+ body.editing.show-fields #fieldsPanel{transform:none}
+ body.editing.show-props #propsPanel{transform:none}
+ body.editing.ed-hide-left #fieldsPanel{display:block!important}
+ body.editing.ed-hide-right #propsPanel{display:block!important}
+ body.editing #uxPanel{width:min(340px,92vw);max-width:92vw;z-index:485;box-shadow:-12px 0 32px #0003}
+ body.editing.ux-open #propsPanel{visibility:visible}
+ body.editing #parityPanel{width:calc(100vw - var(--ed-rail))}
+ #edPanelBtns{display:flex;gap:6px}
+ #edPanelBtns button{border:0;border-radius:999px;padding:7px 11px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;font:inherit}
+ #edPanelBtns button.on{background:#118dff}
+ body.editing #pageTabs .zoom input[type=range]{width:64px}
+}
+/* Right panel text: wrap inside the box, nothing offside. */
+body.editing #propsPanel,body.editing #uxPanel{overflow-x:hidden;overflow-wrap:break-word}
+body.editing #propsPanel *,body.editing #uxPanel *{box-sizing:border-box;max-width:100%}
+body.editing #uxPanel .ux-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body.editing #uxPanel .ux-fields label{display:flex;align-items:flex-start;gap:6px;min-width:0;white-space:normal}
+body.editing #uxPanel .ux-fields label span,body.editing #uxPanel .ux-fields label b{min-width:0;overflow-wrap:anywhere}
+body.editing #uxPanel .ux-fields small{margin-left:auto;font-size:10px;color:#71717a;white-space:nowrap}
+body.editing #uxPanel .ux-fields em{margin-left:auto;font-style:normal;font-size:10px;color:#71717a;white-space:nowrap}
+body.editing #propsPanel .fmt-row{flex-wrap:wrap}
+body.editing #propsPanel .fmt-row input[type=text],body.editing #propsPanel .fmt-row select{width:min(150px,100%)}
+body.editing #propsPanel .well .chip{max-width:100%;white-space:normal}
+
+body.editing #uxPanel .ux-fields label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+body.editing #uxPanel .ux-fields label span{overflow-wrap:break-word;word-break:normal}
+body.editing #uxPanel .ux-fields small{grid-column:2;margin-left:0}
+
+/* Mobile public dashboard: stacked full-width visuals, vertical scroll.
+   No scaled 1280px canvas, no off-canvas panel widening the layout. */
+@media(max-width:820px){
+ body:not(.editing){padding-left:0!important}
+ body:not(.editing) #fieldsPanel,body:not(.editing) #propsPanel,
+ body:not(.editing) #ribbon,body:not(.editing) #pageTabs,
+ body:not(.editing) #parityRail,body:not(.editing) #parityPanel,
+ body:not(.editing) #uxBtn,body:not(.editing) #uxTabs{display:none!important}
+ body:not(.editing) #wrap{width:100%!important;height:auto!important;margin:0!important}
+ body:not(.editing) #page{position:static;width:100%!important;height:auto!important;transform:none!important;
+  display:flex;flex-direction:column;gap:10px;padding:10px;box-sizing:border-box;overflow:visible}
+ body:not(.editing) #title{position:static;width:auto;height:auto;font-size:24px;padding:2px 2px 0}
+ body:not(.editing) .slicer{flex:none;position:relative;top:auto;left:auto!important;width:100%!important;height:auto}
+ body:not(.editing) .v{position:relative;left:auto!important;top:auto!important;width:100%!important;flex:none}
+ body:not(.editing) #kpis{display:grid;grid-template-columns:1fr 1fr;height:auto!important;padding:0;background:transparent}
+ body:not(.editing) #kpis .kpi{min-width:0;padding:11px 12px 0}
+ body:not(.editing) #kpis .kpi .n{font-size:21px}
+ body:not(.editing) #kpis .kpi .spark{display:block;margin:auto -12px 0;height:30px}
+ body:not(.editing) .v[data-vid="combo"]{height:270px!important}
+ body:not(.editing) .v[data-vid="tblYear"]{height:210px!important}
+ body:not(.editing) .v[data-vid="dest"]{height:400px!important}
+ body:not(.editing) .v[data-vid="donut"]{height:350px!important}
+ body:not(.editing) .v[data-vid="pivot"]{height:380px!important}
+ body:not(.editing) .dd-panel{width:min(320px,calc(100vw - 44px))!important;max-width:calc(100vw - 44px)}
+ body:not(.editing) .map-tools{flex-wrap:wrap}
+}
+@media(max-width:820px){
+ body:not(.editing) .scroll table{table-layout:fixed}
+ body:not(.editing) .scroll td,body:not(.editing) .scroll th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ body:not(.editing) .delta{white-space:nowrap}
+}
+
+/* Slicer dropdown: open slicer rises above sibling slicers and visuals.
+   Both slicers share z-index:60, so the later DOM slicer (Country)
+   painted over the Year panel. */
+.slicer.open{z-index:150}
+.slicer.open .dd-panel{background:#fff;opacity:1}
+html[data-theme=dark] .slicer.open .dd-panel{background:#101012}
+@media(max-width:820px){
+ body:not(.editing) .slicer.open{z-index:150}
+ body:not(.editing) .slicer .dd-panel{left:0!important;right:0!important;width:auto!important;max-width:none;top:calc(100% + 4px)}
+ body:not(.editing) .dd-list{max-height:min(240px,45dvh)}
+}
+
+/* Audit mobile: KPI delta not cut, tables scroll inside card, page scrolls */
+@media(max-width:820px){
+ body:not(.editing) #kpis .kpi{padding:11px 12px 0}
+ body:not(.editing) #kpis .kpi .n{font-size:20px;white-space:nowrap}
+ body:not(.editing) #kpis .delta{white-space:nowrap}
+ body:not(.editing) #kpis .kpi .l{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;font-size:11.5px}
+ body:not(.editing) .scroll{overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+ body:not(.editing) .scroll table{min-width:520px;table-layout:auto}
+ body:not(.editing) .v[data-vid="tblYear"] .scroll table{min-width:420px}
+ body:not(.editing) .scroll td,body:not(.editing) .scroll th{white-space:nowrap}
+}
