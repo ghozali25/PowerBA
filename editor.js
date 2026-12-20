@@ -270,7 +270,8 @@ function ribbonAction(act){if(act==='undo')undo();else if(act==='redo')redo();
  else if(act==='dup')duplicateVisual();else if(act==='del')deleteVisual();
  else if(act.startsWith('ins-'))insertVisual(act.slice(4));
  else if(act==='page')addPage();
- else if(act==='refresh'){P.render();dirty.forEach(renderVisual)}
+ else if(act==='refresh'){P.render();dirty.forEach(renderVisual);
+  if(window.PowerBAAnim)PowerBAAnim.replay()}
  else if(act==='export'){const b=document.getElementById('layoutExport');if(b)b.click()}
  else if(act==='zoomin')setZoom(zoom+.1);else if(act==='zoomout')setZoom(zoom-.1);
  else if(act==='fit')setZoom(1)}

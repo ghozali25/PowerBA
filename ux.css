@@ -5,8 +5,8 @@ body.editing #uxTabs{display:flex}
 #uxStoryNav{display:flex;align-items:center;gap:4px;font:12px system-ui;color:#52525b;padding:0 6px}
 #uxBtn{position:fixed;right:16px;bottom:88px;z-index:299;display:none;border:0;border-radius:10px;background:#118dff;color:#fff;padding:10px 16px;font:600 13px system-ui;cursor:pointer;box-shadow:0 8px 24px rgba(17,141,255,.35)}
 body.editing #uxBtn{display:block}
-#uxPanel{position:fixed;top:0;left:calc(100vw - 360px);width:360px;max-width:92vw;height:100dvh;z-index:300;background:#fff;border-left:1px solid #e4e4e7;box-shadow:-12px 0 32px rgba(0,0,0,.12);transform:translateX(105%);transition:transform .18s;display:flex;flex-direction:column;font:13px system-ui;color:#18181b}
-#uxPanel.open{transform:none}
+#uxPanel{position:fixed;top:0;left:auto;right:0;width:360px;max-width:92vw;height:100dvh;z-index:300;background:#fff;border-left:1px solid #e4e4e7;box-shadow:-12px 0 32px rgba(0,0,0,.12);transform:translateX(105%);visibility:hidden;transition:transform .18s,visibility .18s;display:flex;flex-direction:column;font:13px system-ui;color:#18181b}
+#uxPanel.open{transform:none;visibility:visible}
 .ux-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
 .ux-head h2{font-size:15px;margin:0;font-weight:600}
 .ux-head button{border:0;background:none;font-size:20px;cursor:pointer;color:#71717a}

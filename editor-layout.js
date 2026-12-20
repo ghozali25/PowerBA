@@ -7,14 +7,23 @@ function fit(){
  const page=$('#page'),wrap=$('#wrap');if(!page||!wrap)return;
  const pw=parseFloat(page.style.width)||1280,ph=parseFloat(page.style.height)||720;
  const editing=document.body.classList.contains('editing');
+ /* visualViewport is the real device width; innerWidth inflates on mobile
+    when off-canvas panels overflow, which fed back into the scale. */
+ const vw=(window.visualViewport&&visualViewport.width)||document.documentElement.clientWidth||innerWidth;
+ if(!editing&&vw<=820){
+  /* Stacked mobile layout (CSS): no transform, wrap flows full width. */
+  page.style.transform='';wrap.style.width='';wrap.style.height='';
+  requestAnimationFrame(()=>Object.values(P.charts||{}).forEach(c=>{try{c.resize()}catch(e){}}));
+  return;
+ }
  let aw;
- if(editing&&innerWidth>1100){
+ if(editing&&vw>1100){
   const left=48+(document.body.classList.contains('ed-hide-left')?0:240);
   const right=document.body.classList.contains('ed-hide-right')?0:280;
-  aw=innerWidth-left-right-24;
- }else if(editing){aw=innerWidth-48-16}
- else{const nav=innerWidth>820?(document.body.classList.contains('pba-collapsed')?56:232):0;
-  aw=innerWidth-nav-32}
+  aw=vw-left-right-24;
+ }else if(editing){aw=vw-48-16}
+ else{const nav=vw>820?(document.body.classList.contains('pba-collapsed')?56:232):0;
+  aw=vw-nav-32}
  let s=Math.min(1.5,aw/pw);s=Math.max(.12,s);
  page.style.transform='scale('+s+')';
  wrap.style.width=pw*s+'px';wrap.style.height=ph*s+'px';
@@ -23,6 +32,7 @@ function fit(){
 }
 P.fit=fit;
 addEventListener('resize',fit);
+if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 /* Collapse toggles for fields (left) and properties (right) panels. */
 if(!$('#edCollapse')){
  const box=document.createElement('div');box.id='edCollapse';

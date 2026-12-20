@@ -1,3 +1,4 @@
+html,body{overflow-x:clip;max-width:100%}
 :root{--pba-nav:232px;--pba-bg:#fff;--pba-fg:#09090b;--pba-muted:#71717a;--pba-border:#e4e4e7;--pba-panel:#fafafa;--pba-hover:#f4f4f5}
 html[data-theme=dark]{--pba-bg:#09090b;--pba-fg:#fafafa;--pba-muted:#a1a1aa;--pba-border:#27272a;--pba-panel:#101012;--pba-hover:#1c1c1f;color-scheme:dark}
 body{padding-left:var(--pba-nav);transition:padding-left .15s}

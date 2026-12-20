@@ -85,6 +85,7 @@ function decorate(opt){
   return opt;
 }
 
+var liveCharts=new Set();
 if(window.echarts&&echarts.init&&!echarts.__pbaAnim){
   echarts.__pbaAnim=true;
   var origInit=echarts.init;
@@ -93,8 +94,25 @@ if(window.echarts&&echarts.init&&!echarts.__pbaAnim){
     if(!chart||chart.__pbaAnim)return chart;
     chart.__pbaAnim=true;
     var origSet=chart.setOption.bind(chart);
-    var played=false,pending=null,observer=null;
-    function apply(args){played=true;pending=null;return origSet.apply(null,args)}
+    var origDispose=chart.dispose.bind(chart);
+    var played=false,pending=null,observer=null,lastArgs=null;
+    liveCharts.add(chart);
+    chart.dispose=function(){liveCharts.delete(chart);if(observer)observer.disconnect();return origDispose()};
+    /* Replay entrance animation on demand (page refresh / Refresh button):
+       clear() drops the rendered series, so re-applying the last option
+       runs the entrance animation again instead of a no-op update. */
+    chart.__pbaReplay=function(){
+      if(reduced||!lastArgs||chart.isDisposed&&chart.isDisposed())return false;
+      played=false;pending=null;
+      chart.clear();
+      var args=lastArgs.slice();
+      /* force notMerge so ECharts treats it as a fresh render */
+      if(typeof args[1]==='object'&&args[1]!==null)args[1]=Object.assign({},args[1],{notMerge:true});
+      else args[1]=true;
+      apply(args);
+      return true;
+    };
+    function apply(args){played=true;pending=null;lastArgs=args;return origSet.apply(null,args)}
     chart.setOption=function(opt){
       var args=[decorate(opt)].concat([].slice.call(arguments,1));
       if(reduced||played||!dom||!('IntersectionObserver'in window))return apply(args);
@@ -163,5 +181,33 @@ if('MutationObserver'in window){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scanKpis);
 else scanKpis();
-window.PowerBAAnim={reduced:reduced,decorate:decorate};
+
+/* ---- Replay every animation: charts, KPI count-up, CSS entrances ---- */
+function replay(){
+  if(reduced)return 0;
+  if(window.PowerBABklit){PowerBABklit.replay();
+    window.dispatchEvent(new CustomEvent('powerba:replay'))}
+  var n=0;
+  liveCharts.forEach(function(chart){
+    try{if(chart.__pbaReplay&&chart.__pbaReplay())n++}catch(e){}
+  });
+  /* KPI count-up from zero again */
+  prevVals={};
+  document.querySelectorAll('.kpi .n,.kpi .val').forEach(function(el){
+    if(el.dataset.pbaTarget)el.textContent=el.dataset.pbaTarget;
+    delete el.dataset.pbaTarget;
+  });
+  scanKpis();
+  /* Restart CSS entrance animations (cards, sparklines, bars) */
+  var els=document.querySelectorAll('.kpi,.spark polyline,.bar-row i,.progress i,.lg .fill,.bullet i,.cyl i,.thermo i,.vfill');
+  els.forEach(function(el){el.style.animation='none'});
+  void document.body.offsetWidth; /* reflow so animation removal registers */
+  els.forEach(function(el){el.style.animation=''});
+  document.querySelectorAll('.spark polyline').forEach(function(p){p.setAttribute('pathLength','1')});
+  return n;
+}
+/* Back/forward cache restore does not re-run scripts: replay manually.
+   A normal refresh re-runs everything, so entrance plays again there too. */
+window.addEventListener('pageshow',function(e){if(e.persisted)replay()});
+window.PowerBAAnim={reduced:reduced,decorate:decorate,replay:replay};
 })();

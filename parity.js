@@ -476,6 +476,7 @@ function bindService(){
  $('#svcSave').onclick=()=>{S.workspace=val('wsName');S.dataset=val('dsName');S.sensitivity=val('sens');
   S.refresh={freq:val('refFreq'),time:val('refTime'),gateway:val('refGw')};save();draw()};
  $('#refNow').onclick=()=>{P.render();applyCF();
+  if(window.PowerBAAnim)PowerBAAnim.replay();
   $('#refOut').textContent='Refreshed '+new Date().toLocaleTimeString()};
  $('#commentAdd').onclick=()=>{const t=val('commentText').trim();if(!t)return;
   S.comments.push({text:t,at:new Date().toLocaleString()});save();draw()};

@@ -2,6 +2,8 @@
 
 Dashboard .pbix di web.
 
+![PowerBA](docs/powerba.gif)
+
 ## Jalankan
 
 ```bash
@@ -32,6 +34,13 @@ Google Sheets, CSV, atau Excel/SharePoint dengan link publik.
 ## Edit
 
 Buka dashboard dengan `?edit=1`. Drag dan resize visual. Layout tersimpan di browser.
+
+## Chart: Bklit UI + ECharts
+
+- Bklit UI (MIT, https://bklit.com) untuk combo bar+line Total Revenue, donut Category Product, dan sparkline KPI di `fmcg.html`.
+- Bklit adalah komponen React untuk shadcn/ui (registry, bukan paket npm/vanilla JS), jadi chart itu jalan sebagai React island kecil: `bklit-entry.tsx` dibundle ke `bklit-charts.js` + `bklit.css`, source registry di `bklit-src/`.
+- Sisanya tetap ECharts: filled/bubble map, tabel, visual editor, galeri Visuals/Designs. Bklit punya choropleth, tapi map PowerBA butuh bubble, focus region/country, dan klik negara yang sudah jalan di ECharts.
+- Animasi masuk diputar ulang tiap refresh halaman dan tombol Refresh editor.
 
 ## Catatan
 
