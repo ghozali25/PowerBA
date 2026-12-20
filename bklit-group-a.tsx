@@ -661,10 +661,10 @@ function renderLive(d: Data, design: string): React.ReactNode {
   };
   return (
     <div className="bklit-group-a-live" style={{ ...FILL, position: "relative", ["--popover" as any]: "var(--chart-tooltip-background,#111827)", ["--popover-foreground" as any]: "var(--chart-tooltip-foreground,#f9fafb)" }}>
-      {/* badge text uses var(--popover-foreground), undefined in this theme
-          (renders black); force the theme foreground. CSS fill beats the
-          SVG presentation attribute. */}
-      <style>{`.bklit-group-a-live svg text{fill:var(--foreground,var(--chart-label,currentColor))}`}</style>
+      {/* Axis text follows the theme foreground, but the live badge sits on
+          the dark tooltip pill in both themes: its monospace text must stay
+          tooltip-foreground (white), never black-on-navy in light mode. */}
+      <style>{`.bklit-group-a-live svg text{fill:var(--foreground,var(--chart-label,currentColor))}.bklit-group-a-live svg text[font-family*="Mono"]{fill:var(--chart-tooltip-foreground,#fff)}`}</style>
       <LiveLineChart
         data={points}
         value={points[points.length - 1].value}
@@ -691,7 +691,16 @@ function renderLive(d: Data, design: string): React.ReactNode {
             }
           : {})}
       />
-        <ChartTooltip showDatePill={false} />
+        <ChartTooltip
+          showDatePill={false}
+          rows={(point: any) => [
+            {
+              color: C[0],
+              label: "Revenue",
+              value: compact(Number(point.value ?? 0)),
+            },
+          ]}
+        />
         <LiveXAxis numTicks={4} formatTime={labelAt} />
         {!minimal && <LiveYAxis position="left" formatValue={compact} />}
       </LiveLineChart>
