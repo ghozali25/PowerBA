@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PBIX Viewer (prototype)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="dax.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f3f4f6;color:#111827}
+header{background:#0f766e;color:#fff;padding:14px 20px}h1{margin:0;font-size:20px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;background:#fff;border-bottom:1px solid #e5e7eb}
+input[type=url]{flex:1;min-width:260px;padding:9px;border:1px solid #d1d5db;border-radius:8px}
+button,select{padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer}
+button.primary{background:#0f766e;color:#fff;border-color:#0f766e}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;padding:16px 20px}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px #0001}
+.kpi{font-size:32px;font-weight:700}.lbl{color:#6b7280;font-size:12px;text-transform:uppercase}
+.chart{height:300px}table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
+#status{padding:8px 20px;color:#374151;font-size:13px}.wide{grid-column:1/-1}
+</style></head><body>
+<header><h1>PBIX Viewer — prototype</h1><div>Sample dashboard · live data · slicer recalculates in browser</div></header>
+<div class="bar">
+  <input id="url" type="url" placeholder="Google Sheets link / CSV URL / Excel-SharePoint download link (.xlsx)">
+  <button class="primary" onclick="loadUrl()">Load live data</button>
+  <button onclick="loadSample()">Sample data</button>
+  <label>Open .pbix <input id="pbix" type="file" accept=".pbix"></label>
+</div>
+<div class="bar" id="slicers"></div>
+<div id="status"></div>
+<main class="grid" id="grid"></main>
+<script>
+let rows=[], filters={}, spec=null, measures=[];
+const $=id=>document.getElementById(id);
+const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isNaN(n)?0:n};
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:0});
+function parseCSV(t){const L=t.trim().split(/\r?\n/),split=l=>l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(s=>s.replace(/^"|"$/g,''));
+ const h=split(L[0]);return L.slice(1).filter(Boolean).map(l=>Object.fromEntries(split(l).map((v,i)=>[h[i],v])))}
+function sheetsCsv(u){const m=u.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/);
+ return m?`https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv`:u}
+async function loadUrl(){const u=$('url').value.trim();if(!u)return;
+ try{$('status').textContent='Loading…';
+  if(/\.xlsx?(\?|$)/i.test(u)){ // Excel / SharePoint direct-download link
+    const buf=await(await fetch(u)).arrayBuffer();
+    const wb=XLSX.read(buf);rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);}
+  else rows=parseCSV(await(await fetch(sheetsCsv(u))).text());
+  afterLoad('Live data: '+rows.length+' rows');
+ }catch(e){$('status').textContent='Load failed (CORS/private file?): '+e.message}}
+async function loadMeasures(){try{const sp=await(await fetch('samples/dashboard-spec.json')).json();
+ measures=sp.measures||sp.model?.measures||[]}catch(e){measures=[]}}
+async function loadSample(){rows=parseCSV(await(await fetch('samples/sales.csv')).text());
+ if(!measures.length)await loadMeasures();
+ afterLoad('Sample data: '+rows.length+' rows')}
+function cols(){return rows.length?Object.keys(rows[0]):[]}
+function pick(names,fallback){return cols().find(c=>names.some(n=>c.toLowerCase().includes(n)))||fallback}
+function afterLoad(msg){$('status').textContent=msg+' · '+new Date().toLocaleTimeString();buildSlicers();render()}
+function buildSlicers(){const dims=cols().filter(c=>rows.some(r=>isNaN(parseFloat(r[c]))&&r[c])&&new Set(rows.map(r=>r[c])).size<=30);
+ $('slicers').innerHTML=dims.map(d=>`<label>${d} <select data-dim="${d}"><option value="">All</option>${
+  [...new Set(rows.map(r=>r[d]))].sort().map(v=>`<option>${v}</option>`).join('')}</select></label>`).join('');
+ document.querySelectorAll('#slicers select').forEach(s=>s.onchange=()=>{filters[s.dataset.dim]=s.value;render()})}
+function filtered(){return rows.filter(r=>Object.entries(filters).every(([k,v])=>!v||String(r[k])===v))}
+function group(rs,dim,meas){const m={};rs.forEach(r=>m[r[dim]]=(m[r[dim]]||0)+num(r[meas]));return m}
+function measureCards(){if(!measures.length||!window.DAX)return'';
+ let vals;try{vals=DAX.createEngine(rows,measures,filters).evaluateAll()}
+ catch(e){return `<div class="card wide"><div class="lbl">DAX measures</div>Error: ${e.message}</div>`}
+ return measures.map(m=>{const v=vals[m.name],err=vals[m.name+' (error)'];
+  const disp=err?'⚠ '+err:(v===null||v===undefined?'—':
+   typeof v==='number'?(/%|margin|share|pct/i.test(m.name)&&Math.abs(v)<=1?(v*100).toFixed(1)+'%':fmt(v)):v);
+  return `<div class="card"><div class="lbl">${m.name}</div><div class="kpi">${disp}</div>
+   <div style="color:#6b7280;font-size:11px">${m.expression}</div></div>`}).join('')}
+function render(){const rs=filtered(),sales=pick(['sales','revenue'],'Sales'),profit=pick(['profit'],'Profit'),
+ cat=pick(['category','segment'],'Category'),date=pick(['date','month'],'Date');
+ const tot=k=>rs.reduce((a,r)=>a+num(r[k]),0);
+ $('grid').innerHTML=measureCards()+`
+  <div class="card"><div class="lbl">Total ${sales}</div><div class="kpi">${fmt(tot(sales))}</div></div>
+  <div class="card"><div class="lbl">Total ${profit}</div><div class="kpi">${fmt(tot(profit))}</div></div>
+  <div class="card"><div class="lbl">Rows</div><div class="kpi">${rs.length}</div></div>
+  <div class="card"><div class="lbl">${sales} by ${cat}</div><div id="bar" class="chart"></div></div>
+  <div class="card"><div class="lbl">${sales} trend</div><div id="line" class="chart"></div></div>
+  <div class="card wide"><div class="lbl">Detail (first 50)</div><table><tr>${cols().map(c=>`<th>${c}</th>`).join('')}</tr>
+  ${rs.slice(0,50).map(r=>`<tr>${cols().map(c=>`<td>${r[c]??''}</td>`).join('')}</tr>`).join('')}</table></div>`;
+ const b=group(rs,cat,sales),l=group(rs,date,sales);
+ echarts.init($('bar')).setOption({xAxis:{type:'category',data:Object.keys(b)},yAxis:{},
+  series:[{type:'bar',data:Object.values(b),itemStyle:{color:'#0f766e'}}],tooltip:{}});
+ echarts.init($('line')).setOption({xAxis:{type:'category',data:Object.keys(l).sort()},yAxis:{},
+  series:[{type:'line',smooth:true,data:Object.keys(l).sort().map(k=>l[k]),itemStyle:{color:'#2563eb'}}],tooltip:{}})}
+// Open a real .pbix in-browser: ZIP -> Report/Layout (UTF-16LE JSON) -> visual list
+$('pbix').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ const zip=await JSZip.loadAsync(f),entry=Object.keys(zip.files).find(n=>/Report\/Layout$/i.test(n));
+ if(!entry){$('status').textContent='Report/Layout not found in this .pbix';return}
+ const buf=await zip.file(entry).async('arraybuffer');
+ const layout=JSON.parse(new TextDecoder('utf-16le').decode(buf));
+ spec=layout.sections.map(s=>({page:s.displayName,visuals:s.visualContainers.map(v=>{
+   const c=JSON.parse(v.config||'{}');return{type:c.singleVisual?.visualType,x:v.x,y:v.y,w:v.width,h:v.height}})}));
+ $('status').textContent='PBIX layout: '+spec.map(p=>p.page+' ('+p.visuals.length+' visuals: '+
+   p.visuals.map(v=>v.type).join(', ')+')').join(' · ');
+ if(!rows.length)loadSample()};
+loadSample().catch(()=>{$('status').textContent='Serve over http (python3 -m http.server) to load sample CSV.'});
+</script></body></html>
