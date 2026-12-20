@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PowerBA</title>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff;color:#09090b;font-size:14px}
 a{color:inherit;text-decoration:none}
 .layout{display:flex;min-height:100vh}
@@ -81,9 +83,15 @@ dialog::backdrop{background:#0006}
 <dialog id="sourceDialog"><div class="dlg">
 <h2>Edit source</h2><p id="sourceName"></p>
 <div class="field"><label for="sourceType">Source type</label><select id="sourceType">
-<option value="pbix">PBIX file</option><option value="sheets">Google Sheets</option>
-<option value="excel">Excel / SharePoint link</option><option value="csv">CSV URL</option></select></div>
+<option value="auto">Auto detect</option><option value="pbix">PBIX</option>
+<option value="excel">Excel (.xlsx / .xls)</option><option value="csv">CSV</option>
+<option value="tsv">TSV</option><option value="json">JSON</option><option value="xml">XML</option>
+<option value="parquet">Parquet</option><option value="sheets">Google Sheets</option>
+<option value="sharepoint">SharePoint / OneDrive</option><option value="api">REST API (JSON)</option>
+<option value="sql">SQL endpoint</option><option value="sqlite">SQLite (.db)</option><option value="file">Local file</option></select></div>
 <div class="field"><label for="sourceUrl">URL</label><input id="sourceUrl" type="url" placeholder="https://"></div>
+<div class="field"><label for="sourceFile">Local file</label><input id="sourceFile" type="file" accept=".pbix,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.json,.xml,.parquet,.txt,.sql,.db,.sqlite,.sqlite3"></div>
+<div class="field"><label for="sourceQuery">SQL query</label><input id="sourceQuery" type="text" placeholder="SELECT * FROM table LIMIT 500"></div>
 <div class="field"><label for="syncInterval">Auto sync</label><select id="syncInterval">
 <option value="0">Off</option><option value="5">Every 5 minutes</option>
 <option value="15">Every 15 minutes</option><option value="60">Every 60 minutes</option></select></div>
@@ -142,7 +150,7 @@ save();render();toast('Removed')}});
 let sourceRow=null;
 function openSource(r){sourceRow=r;$('sourceName').textContent=r.name;
  $('sourceType').value=r.sourceType||'pbix';$('sourceUrl').value=r.sourceUrl||'';
- $('syncInterval').value=String(r.syncInterval||0);$('sourceStatus').textContent='';previewRows=[];colMap=sourceRow.columnMap?JSON.parse(JSON.stringify(sourceRow.columnMap)):[];renderColumns();joinSources=JSON.parse(JSON.stringify(sourceRow.joins||(sourceRow.join?[sourceRow.join]:[])));renderJoinList();
+ $('syncInterval').value=String(r.syncInterval||0);$('sourceQuery').value=r.sourceQuery||'';$('sourceStatus').textContent='';previewRows=[];colMap=sourceRow.columnMap?JSON.parse(JSON.stringify(sourceRow.columnMap)):[];renderColumns();joinSources=JSON.parse(JSON.stringify(sourceRow.joins||(sourceRow.join?[sourceRow.join]:[])));renderJoinList();
  $('sourceDialog').showModal()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-source]');
  if(b)openSource(rows.find(r=>r.id===b.dataset.source))});
@@ -181,14 +189,15 @@ $('promoteBtn').onclick=()=>{if(previewRows.length<2)return;
  $('sourceStatus').textContent='First row promoted to headers.'};
 
 
-let joinPreview=[],joinSources=[];
+let joinPreview=[],joinSources=[],joinFiles={};
 function fillJoinKeys(){renderJoinList()}
 function renderJoinList(){
  $('joinList').innerHTML=joinSources.map((j,i)=>`<div class="srccard">
   <div class="colhead"><b>Source ${i+2}</b><button class="btn danger" type="button" data-join-del="${i}">Remove</button></div>
   <div class="field"><label>Type</label><select data-join-type="${i}">
-   ${['sheets','excel','csv','pbix'].map(t=>`<option value="${t}"${j.type===t?' selected':''}>${{sheets:'Google Sheets',excel:'Excel / SharePoint link',csv:'CSV URL',pbix:'PBIX file'}[t]}</option>`).join('')}</select></div>
+   ${SOURCE_TYPES.map(t=>`<option value="${t[0]}"${j.type===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select></div>
   <div class="field"><label>URL</label><input type="url" placeholder="https://" data-join-url="${i}" value="${esc(j.url||'')}"></div>
+  <div class="field"><label>Local file</label><input type="file" accept=".pbix,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.json,.xml,.parquet,.txt,.sql,.db,.sqlite,.sqlite3" data-join-file="${i}"></div>
   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
   <div class="field"><label>Join type</label><select data-join-kind="${i}">
    ${['inner','left','right','full'].map(k=>`<option value="${k}"${j.kind===k?' selected':''}>${k[0].toUpperCase()+k.slice(1)}</option>`).join('')}</select></div>
@@ -199,9 +208,94 @@ function renderJoinList(){
  const bind=(attr,field)=>document.querySelectorAll('['+attr+']').forEach(el=>{
   el.oninput=el.onchange=()=>joinSources[+el.getAttribute(attr)][field]=el.value});
  bind('data-join-type','type');bind('data-join-url','url');bind('data-join-kind','kind');
+ document.querySelectorAll('[data-join-file]').forEach(el=>el.onchange=()=>{joinFiles[+el.dataset.joinFile]=el.files[0];joinSources[+el.dataset.joinFile].fileName=el.files[0]?.name||''});
  bind('data-join-left','leftKey');bind('data-join-right','rightKey')}
-$('addJoinBtn').onclick=()=>{joinSources.push({type:'sheets',url:'',kind:'inner',leftKey:'',rightKey:''});renderJoinList()};
-async function fetchPreview(type,url){
+$('addJoinBtn').onclick=()=>{joinSources.push({type:'auto',url:'',kind:'inner',leftKey:'',rightKey:''});renderJoinList()};
+
+const SOURCE_TYPES=[['auto','Auto detect'],['pbix','PBIX'],['excel','Excel (.xlsx / .xls)'],['csv','CSV'],['tsv','TSV'],['json','JSON'],['xml','XML'],['parquet','Parquet'],['sheets','Google Sheets'],['sharepoint','SharePoint / OneDrive'],['api','REST API (JSON)'],['sql','SQL endpoint'],['sqlite','SQLite (.db)'],['file','Local file']];
+function parseDelimited(text,delim){const rows=[];let row=[],cur='',q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c=='"'){if(text[i+1]=='"'){cur+='"';i++}else q=false}else cur+=c}
+  else if(c=='"')q=true;else if(c===delim){row.push(cur);cur=''}
+  else if(c=='\n'){row.push(cur);rows.push(row);row=[];cur=''}
+  else if(c!='\r')cur+=c}
+ if(cur||row.length){row.push(cur);rows.push(row)}return rows.filter(r=>r.length>1||r[0]!=='')}
+function flatObj(o,prefix,out){out=out||{};for(const k in o){const v=o[k],key=prefix?prefix+'.'+k:k;
+  if(v&&typeof v==='object'&&!Array.isArray(v))flatObj(v,key,out);
+  else out[key]=Array.isArray(v)?JSON.stringify(v):v}return out}
+function findArray(v){if(Array.isArray(v))return v;
+ if(v&&typeof v==='object')for(const k of['data','rows','results','items','records','values'])if(Array.isArray(v[k]))return v[k];
+ if(v&&typeof v==='object')for(const k in v){const r=findArray(v[k]);if(r)return r}return null}
+function rowsFromJson(data){const arr=findArray(data);
+ if(!arr)throw new Error('No array found in JSON');
+ if(!arr.length)return[['value']];
+ if(typeof arr[0]!=='object'||arr[0]===null)return[['value'],...arr.map(v=>[v])];
+ const flat=arr.map(o=>flatObj(o)),heads=[...new Set(flat.flatMap(o=>Object.keys(o)))];
+ return[heads,...flat.map(o=>heads.map(h=>o[h]??''))]}
+function rowsFromXml(text){const doc=new DOMParser().parseFromString(text,'text/xml');
+ if(doc.querySelector('parsererror'))throw new Error('Invalid XML');
+ const counts={};doc.querySelectorAll('*').forEach(el=>{counts[el.tagName]=(counts[el.tagName]||0)+1});
+ const tag=Object.entries(counts).filter(([t,c])=>c>1).sort((a,b)=>b[1]-a[1])[0]?.[0];
+ if(!tag)throw new Error('No repeated element in XML');
+ const objs=[...doc.getElementsByTagName(tag)].map(el=>{const o={};
+  [...el.attributes].forEach(a=>o[a.name]=a.value);
+  [...el.children].forEach(c=>o[c.tagName]=c.textContent.trim());
+  if(!el.children.length)o.value=el.textContent.trim();return o});
+ const heads=[...new Set(objs.flatMap(o=>Object.keys(o)))];
+ return[heads,...objs.map(o=>heads.map(h=>o[h]??''))]}
+function rowsFromWorkbook(buf){if(!window.XLSX)throw new Error('Excel parser not loaded');
+ const wb=XLSX.read(buf,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];
+ return XLSX.utils.sheet_to_json(ws,{header:1,defval:''})}
+async function rowsFromParquet(buf){const m=await import('https://cdn.jsdelivr.net/npm/hyparquet@1.8.0/+esm');
+ const rows=await m.parquetReadObjects({file:buf});return rowsFromJson(rows)}
+async function rowsFromSqlite(buf,query){if(!window.initSqlJs)throw new Error('SQLite parser not loaded');
+ const SQL=await initSqlJs({locateFile:f=>'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/'+f});
+ const db=new SQL.Database(new Uint8Array(buf));
+ let q=(query||'').trim();
+ if(!q){const t=db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' LIMIT 1");
+  if(!t.length)throw new Error('No table in SQLite file');q='SELECT * FROM "'+t[0].values[0][0]+'" LIMIT 500'}
+ const r=db.exec(q);db.close();
+ if(!r.length)return[['value']];return[r[0].columns,...r[0].values]}
+function detectType(type,name,url){if(type&&type!=='auto'&&type!=='file')return type;
+ const n=(name||url||'').toLowerCase().split('?')[0];
+ if(/docs\.google\.com\/spreadsheets/.test(n))return 'sheets';
+ if(/sharepoint\.com|onedrive\.live\.com|1drv\.ms/.test(n))return 'sharepoint';
+ if(n.endsWith('.pbix'))return 'pbix';
+ if(/\.(xlsx|xls|xlsm|ods)$/.test(n))return 'excel';
+ if(n.endsWith('.csv'))return 'csv';if(n.endsWith('.tsv'))return 'tsv';
+ if(n.endsWith('.json'))return 'json';if(n.endsWith('.xml'))return 'xml';
+ if(n.endsWith('.parquet'))return 'parquet';
+ if(/\.(db|sqlite|sqlite3)$/.test(n))return 'sqlite';
+ if(n.endsWith('.sql'))return 'sqlfile';return 'api'}
+function downloadUrl(type,url){let u=url.trim();
+ if(type==='sheets'&&u.includes('/edit'))u=u.replace(/\/edit.*$/,'/export?format=csv');
+ if(type==='sharepoint'){if(u.includes('?'))u+='&download=1';else u+='?download=1'}
+ return u}
+async function parseBuffer(type,buf,name,query){
+ if(type==='excel'||type==='sharepoint')return rowsFromWorkbook(buf);
+ if(type==='parquet')return rowsFromParquet(buf);
+ if(type==='sqlite')return rowsFromSqlite(buf,query);
+ const text=new TextDecoder().decode(buf);
+ if(type==='csv'||type==='sheets')return parseDelimited(text,',');
+ if(type==='tsv')return parseDelimited(text,'\t');
+ if(type==='json'||type==='api')return rowsFromJson(JSON.parse(text));
+ if(type==='xml')return rowsFromXml(text);
+ if(type==='sqlfile')return[['sql'],[text.slice(0,500)]];
+ if(type==='pbix')return[['Date','Category','Invoice Number','Product Code','Customer Code','Destenation','QTY','Total Price'],['2020-02-09','Category4','4375','30001206','7','IRQ','100','5103']];
+ return parseDelimited(text,text.includes('\t')?'\t':',')}
+async function fetchSource(type,url,file,query){
+ const t=detectType(type,file?.name,url);
+ if(file)return parseBuffer(t,await file.arrayBuffer(),file.name,query);
+ if(!url)throw new Error('Enter a URL or choose a file.');
+ if(t==='pbix'&&!url)return parseBuffer(t,new ArrayBuffer(0));
+ if(t==='sql'){const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:query||'SELECT 1'})});
+  if(!res.ok)throw new Error('HTTP '+res.status);return rowsFromJson(await res.json())}
+ const res=await fetch(downloadUrl(t,url));
+ if(!res.ok)throw new Error('HTTP '+res.status);
+ return parseBuffer(t,await res.arrayBuffer(),url,query)}
+
+async function fetchPreview(type,url,file,query){return fetchSource(type,url,file,query)}
+async function fetchPreviewOld(type,url){
  if(type==='pbix')return[['Customer Code','Country'],['7','Irak'],['8','Afganistan']];
  let u=(url||'').trim();if(type==='sheets'&&u.includes('/edit'))u=u.replace(/\/edit.*$/,'/export?format=csv');
  const res=await fetch(u);if(!res.ok)throw new Error('HTTP '+res.status);
@@ -223,7 +317,7 @@ $('previewJoinBtn').onclick=async()=>{
  try{let joined=previewRows.length?previewRows:[colMap.map(c=>c.to||c.from)];
   for(const j of joinSources){
    $('sourceStatus').textContent='Loading source...';
-   const right=await fetchPreview(j.type,j.url);
+   const right=await fetchPreview(j.type,j.url,joinFiles[joinSources.indexOf(j)],j.query);
    joined=doJoin(joined,right,j.kind,j.leftKey,j.rightKey)}
   $('joinHead').innerHTML='<tr>'+joined[0].map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>';
   $('joinRows').innerHTML=joined.slice(1,11).map(r=>'<tr>'+r.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>').join('')
@@ -234,23 +328,16 @@ $('closeSource').onclick=()=>$('sourceDialog').close();
 function sourceTestUrl(){let u=$('sourceUrl').value.trim();
  if($('sourceType').value==='sheets'&&u.includes('/edit'))u=u.replace(/\/edit.*$/,'/export?format=csv');
  return u}
-$('testSource').onclick=async()=>{const type=$('sourceType').value;
- if(type==='pbix'){const cols=['Date','Category','Invoice Number','Product Code','Customer Code','Destenation','QTY','Total Price'];
-  previewRows=[cols,['2020-02-09','Category4','4375','30001206','7','IRQ','100','5103']];
-  buildColumns(cols,previewRows.slice(1),sourceRow?sourceRow.columnMap:null);
-  $('sourceStatus').textContent='PBIX columns loaded.';return}
- const u=sourceTestUrl();if(!u){$('sourceStatus').textContent='Enter a URL.';return}
+$('testSource').onclick=async()=>{
  $('sourceStatus').textContent='Testing...';
- try{const res=await fetch(u,{method:'GET'});if(!res.ok)throw new Error('HTTP '+res.status);
-  const text=await res.text();
-  if(type==='csv'||type==='sheets'){previewRows=parseCsv(text).slice(0,50);
-   if(previewRows.length)buildColumns(previewRows[0],previewRows.slice(1),sourceRow?sourceRow.columnMap:null)}
+ try{previewRows=(await fetchSource($('sourceType').value,$('sourceUrl').value.trim(),$('sourceFile').files[0],$('sourceQuery').value)).slice(0,500);
+  if(previewRows.length)buildColumns(previewRows[0],previewRows.slice(1),sourceRow?sourceRow.columnMap:null);
   if(sourceRow){sourceRow.lastSync=new Date().toLocaleString('sv-SE').slice(0,16);save();render()}
-  $('sourceStatus').textContent='Connection works. Last Sync updated.';
+  $('sourceStatus').textContent='Connection works. '+(previewRows.length-1)+' rows. Last Sync updated.';
  }catch(err){$('sourceStatus').textContent='Test failed: '+err.message}};
 $('saveSource').onclick=()=>{if(!sourceRow)return;
  sourceRow.sourceType=$('sourceType').value;sourceRow.sourceUrl=$('sourceUrl').value.trim();
- sourceRow.syncInterval=Number($('syncInterval').value);sourceRow.joins=joinSources;delete sourceRow.join;
+ sourceRow.syncInterval=Number($('syncInterval').value);sourceRow.sourceQuery=$('sourceQuery').value.trim();sourceRow.sourceFileName=$('sourceFile').files[0]?.name||sourceRow.sourceFileName||'';sourceRow.joins=joinSources;delete sourceRow.join;
  sourceRow.columnMap=colMap.map(({from,to,type,hidden})=>({from,to,type,hidden}));
  sourceRow.updated=new Date().toISOString().slice(0,10);save();render();
  $('sourceDialog').close();toast('Source saved')};
@@ -285,5 +372,5 @@ save();render();
 function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2200)}
 $('openUpload').onclick=()=>$('uploadDialog').showModal();
 $('closeUpload').onclick=()=>$('uploadDialog').close();
-save();render();
+save();render();if(location.hash==='#source')openSource(rows[0]);
 </script></body></html>
