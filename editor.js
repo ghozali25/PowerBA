@@ -52,7 +52,7 @@ const fontDef=(size,bold)=>({family:'Segoe UI',size,bold:!!bold,italic:false,und
 const fontsDef=()=>({title:fontDef(13,true),label:fontDef(10),axis:fontDef(10),text:fontDef(18,true),
  center:Object.assign(fontDef(20,true),{align:'center'})});
 const centerDef=()=>({show:true,label:'',measure:'',agg:'sum'});
-const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,showOther:true,otherLabel:'Other',smooth:true,comboStack:false,fonts:fontsDef(),center:centerDef()});
+const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,showOther:true,otherLabel:'Other',smooth:true,comboStack:false,showData:true,fonts:fontsDef(),center:centerDef()});
 const topNOf=f=>Math.max(0,parseInt(f.topN,10)||0);
 function fontsOf(f){if(!f.fonts)f.fonts=fontsDef();const d=fontsDef();
  Object.keys(d).forEach(k=>{f.fonts[k]=Object.assign(d[k],f.fonts[k]||{})});return f.fonts}
@@ -197,7 +197,7 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
    q.measures[1]?agg(rows,q.measures[1]):0,0]);
   c.innerHTML='<div class="cat-host" style="width:100%;height:100%"></div>';
   PowerBACatalog.render(c.firstChild,sp.type,
-   {months,cats:dests,dests,destNames:P.DEMO});return}
+   {months,cats:dests,dests,destNames:P.DEMO,showData:sp.format.showData!==false});return}
  const chart=echarts.init(c);edCharts[id]=chart;
  if(sp.type==='pie'||sp.type==='donut'){const m=q.measures[0]||{f:'QTY',agg:'sum'};
   const ctr=centerOf(f),fn=fontsOf(f).center;
@@ -464,6 +464,7 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
    <div class="fmt-row"><span>Axis labels</span><input type="checkbox" id="fAxis" ${f.axis?'checked':''}></div>
    <div class="fmt-row"><span>Smooth line</span><input type="checkbox" id="fSmooth" ${f.smooth?'checked':''}></div>
    ${sp.type==='combo'?`<div class="fmt-row"><span>Stack bars</span><input type="checkbox" id="fComboStack" ${f.comboStack?'checked':''}></div>`:''}
+   ${(sp.type==='globe'||sp.type==='globebklit')?`<div class="fmt-row"><span>Show data</span><input type="checkbox" id="fShowData" ${f.showData!==false?'checked':''}></div>`:''}
    <div class="fmt-row"><span>Sort</span><select id="fSort">${['value','name'].map(o=>
      `<option ${o===f.sort?'selected':''}>${o}</option>`).join('')}</select></div>
    <div class="fmt-row"><span>Max categories (Top N)</span>
@@ -506,7 +507,7 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
   bind('fColor',el=>f.color=el.value);bind('fLabel',el=>f.label=el.checked);
   bind('fLegend',el=>f.legend=el.value);bind('fGrid',el=>f.gridline=el.checked);
   bind('fAxis',el=>f.axis=el.checked);bind('fSmooth',el=>f.smooth=el.checked);
-  bind('fSort',el=>f.sort=el.value);bind('fComboStack',el=>f.comboStack=el.checked);
+  bind('fSort',el=>f.sort=el.value);bind('fComboStack',el=>f.comboStack=el.checked);bind('fShowData',el=>f.showData=el.checked);
   bind('fTopN',el=>f.topN=Math.min(100,Math.max(0,parseInt(el.value,10)||0)));
   bind('fShowOther',el=>f.showOther=el.checked);
   bind('fOtherLabel',el=>f.otherLabel=el.value.trim()||'Other');
