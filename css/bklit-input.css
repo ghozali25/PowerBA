@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @source "/home/hatch/workspace/pbix-viewer/bklit-src";
 @source "/home/hatch/workspace/pbix-viewer/bklit-entry.tsx";
+@source "/home/hatch/workspace/pbix-viewer/bklit-group-a.tsx";
+@source "/home/hatch/workspace/pbix-viewer/bklit-group-b.tsx";
+@source "/home/hatch/workspace/pbix-viewer/bklit-group-c.tsx";
 @theme inline{
   --color-chart-tooltip-background:var(--chart-tooltip-background);
   --color-chart-tooltip-foreground:var(--chart-tooltip-foreground);

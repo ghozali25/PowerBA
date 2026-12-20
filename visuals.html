@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>Visuals | PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1400"></script><script src="js/powerba-anim.js?v=20261220-1400"></script><script src="js/bklit-catalog.js?v=20261220-1400"></script>
+<script src="js/echarts.min.js?v=20261220-1452"></script><script src="js/powerba-anim.js?v=20261220-1452"></script><script src="js/bklit-catalog.js?v=20261220-1452"></script>
 <style>
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(135deg,#dbe7f3,#eef6f5);color:#173f5f}
 header{padding:28px 32px 6px}h1{margin:0;font-size:30px;letter-spacing:-.02em}header p{color:#4a6b7c;max-width:900px}
@@ -9,7 +9,7 @@ header{padding:28px 32px 6px}h1{margin:0;font-size:30px;letter-spacing:-.02em}he
 .card h3{margin:0 0 2px;font-size:16px}.card small{color:#6b8a99}.chart{height:320px;margin-top:8px}
 .wc span{display:inline-block;margin:4px 8px;font-weight:700}
 .picto{display:flex;gap:6px}.picto i{width:24px;height:24px;border-radius:4px;background:#e2e8f0}.picto i.on{background:#118dff}
-</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1400"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
+</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1452"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <header><h1>Visuals</h1></header>
 <div class="grid" id="grid"></div>
 <script>
@@ -61,17 +61,21 @@ const cards=[
 ];
 const grid=document.getElementById('grid');
 cards.forEach(([t,s,id])=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<h3>${t}</h3><div class="chart" id="${id}"></div>`;grid.appendChild(d);});
-const C=id=>echarts.init(document.getElementById(id));
+const C=id=>{const ch=echarts.init(document.getElementById(id));
+ const orig=ch.setOption.bind(ch);
+ ch.setOption=o=>{if(o&&(o.xAxis||o.yAxis)&&!o.grid)o.grid={left:6,right:18,top:26,bottom:6,containLabel:true};
+  return orig(o)};
+ return ch};
 const tip={trigger:'item',backgroundColor:'#173f5f',textStyle:{color:'#fff'}};
 // sankey
 (()=>{const nodes=[...new Set(D.sankey.flatMap(x=>[x[0],x[1]]))].map(n=>({name:n}));
-C('sankey').setOption({tooltip:tip,series:[{type:'sankey',data:nodes,links:D.sankey.map(x=>({source:x[0],target:x[1],value:x[2]})),lineStyle:{color:'gradient',opacity:.45},label:{fontSize:11}}]});})();
+C('sankey').setOption({tooltip:tip,series:[{type:'sankey',left:86,right:56,top:14,bottom:14,nodeGap:14,data:nodes,links:D.sankey.map(x=>({source:x[0],target:x[1],value:x[2]})),lineStyle:{color:'gradient',opacity:.45},label:{fontSize:11}}]});})();
 // chord as circular graph
 (()=>{const narrow=innerWidth<640;const nodes=[...D.topcat.slice(0,6),...D.topdest.slice(0,6)].map((n,i)=>({name:n,symbolSize:narrow?18:26,itemStyle:{color:PAL[i%10]}}));
 const links=D.sankey.map(x=>({source:x[0],target:x[1],value:x[2]}));
-C('chord').setOption({tooltip:tip,series:[{type:'graph',layout:'circular',circular:{rotateLabel:true},left:44,right:44,top:30,bottom:30,data:nodes,links,roam:true,label:{show:true,fontSize:narrow?9:11},lineStyle:{color:'source',opacity:.35,curveness:.3}}]});})();
-C('sunburst').setOption({tooltip:tip,series:[{type:'sunburst',radius:[30,140],data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{fontSize:11,formatter:p=>p.value/D.cat.reduce((a,x)=>a+x[1],0)>0.025?p.name:''}}]});
-C('treemap').setOption({tooltip:tip,series:[{type:'treemap',roam:false,breadcrumb:{show:false},data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{formatter:p=>p.name+'\n'+fmt(p.value)}}]});
+C('chord').setOption({tooltip:tip,series:[{type:'graph',layout:'circular',circular:{rotateLabel:true},left:64,right:64,top:44,bottom:44,data:nodes,links,roam:true,label:{show:true,fontSize:narrow?9:11},lineStyle:{color:'source',opacity:.35,curveness:.3}}]});})();
+C('sunburst').setOption({tooltip:tip,series:[{type:'sunburst',radius:[30,140],data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{fontSize:11,minAngle:14,formatter:p=>p.value/D.cat.reduce((a,x)=>a+x[1],0)>0.04?p.name:''}}]});
+C('treemap').setOption({tooltip:tip,series:[{type:'treemap',roam:false,breadcrumb:{show:false},data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{overflow:'truncate',fontSize:11,formatter:p=>p.name+'\n'+fmt(p.value)},visibleMin:900}]});
 (()=>{const share=D.cat[0][1]/D.cat.reduce((a,x)=>a+x[1],0)*100;
 C('gauge').setOption({series:[{type:'gauge',startAngle:180,endAngle:0,center:['50%','72%'],radius:'92%',pointer:{show:false},anchor:{show:false},progress:{show:true,width:20,itemStyle:{color:PAL[0]}},axisLine:{lineStyle:{width:20}},axisTick:{show:false},splitLine:{show:false},axisLabel:{show:false},detail:{formatter:'{value}%',fontSize:30,offsetCenter:[0,'32%']},title:{offsetCenter:[0,'68%']},data:[{value:+share.toFixed(1),name:D.cat[0][0]+' share'}]}]});})();
 C('funnel').setOption({tooltip:tip,series:[{type:'funnel',sort:'descending',gap:3,label:{formatter:p=>p.name+' '+fmt(p.value)},data:D.destq.slice(0,7).map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}}))}]});
@@ -103,8 +107,8 @@ C('network').setOption({tooltip:tip,series:[{type:'graph',layout:'force',force:{
 const data=Object.entries(D.box).map(([k,a])=>[q(a,0),q(a,.25),q(a,.5),q(a,.75),q(a,.98)]);
 C('boxplot').setOption({tooltip:tip,xAxis:{type:'category',data:Object.keys(D.box),axisLabel:{rotate:25,fontSize:10}},yAxis:{axisLabel:{formatter:fmt}},series:[{type:'boxplot',data,itemStyle:{color:'#bfe3ff',borderColor:PAL[0]}}]});})();
 C('candle').setOption({tooltip:{trigger:'axis'},xAxis:{type:'category',data:D.candle.map(x=>x[0]),axisLabel:{rotate:40,fontSize:9}},yAxis:{axisLabel:{formatter:fmt}},series:[{type:'candlestick',data:D.candle.map(x=>[x[1],x[3],x[1],x[2]]),itemStyle:{color:PAL[1],color0:'#e5488c',borderColor:PAL[1],borderColor0:'#e5488c'}}]});
-C('parallel').setOption({parallelAxis:[{dim:0,name:'Revenue'},{dim:1,name:'QTY'},{dim:2,name:'Rank'}],series:[{type:'parallel',lineStyle:{width:2,opacity:.7},data:D.dest.slice(0,10).map((x,i)=>({name:x[0],value:[x[1],D.destq.find(d=>d[0]===x[0])?.[1]||0,10-i]}))}]});
-C('stream').setOption({tooltip:{trigger:'axis'},singleAxis:{type:'time',top:40,bottom:30,left:64,right:16},series:[{type:'themeRiver',data:D.stream.map(x=>[x[0]+'-06-01',x[2],x[1]]),label:{show:true,fontSize:11}}]});
+C('parallel').setOption({parallel:{left:70,right:44,top:44,bottom:30},parallelAxis:[{dim:0,name:'Revenue',axisLabel:{formatter:fmt}},{dim:1,name:'QTY',axisLabel:{formatter:fmt}},{dim:2,name:'Rank'}],series:[{type:'parallel',lineStyle:{width:2,opacity:.7},data:D.dest.slice(0,10).map((x,i)=>({name:x[0],value:[x[1],D.destq.find(d=>d[0]===x[0])?.[1]||0,10-i]}))}]});
+C('stream').setOption({tooltip:{trigger:'axis'},singleAxis:{type:'time',top:40,bottom:30,left:76,right:24},series:[{type:'themeRiver',data:D.stream.map(x=>[x[0]+'-06-01',x[2],x[1]]),label:{show:true,fontSize:11}}]});
 // pictogram
 (()=>{const el=document.getElementById('pictogram');const share=Math.round(D.dest[0][1]/D.dest.reduce((a,x)=>a+x[1],0)*10);
 el.innerHTML=`<div class="picto">${Array.from({length:10},(_,i)=>`<i class="${i<share?'on':''}"></i>`).join('')}</div><p><b>${D.dest[0][0]}</b> ${share}/10 (${fmt(D.dest[0][1])})</p>`;})();
@@ -167,4 +171,4 @@ addEventListener('powerba:replay',()=>['globe','globebklit','choropleth','live',
  .forEach(t=>{const el=document.getElementById(t);if(el)PowerBACatalog.render(el,t,catData)}));
 
 addEventListener('resize',()=>document.querySelectorAll('.chart').forEach(el=>{const i=echarts.getInstanceByDom(el);i&&i.resize();}));
-</script><script src="js/powerba-ui.js?v=20261220-1400"></script></body></html>
+</script><script src="js/powerba-ui.js?v=20261220-1452"></script></body></html>

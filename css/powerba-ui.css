@@ -190,3 +190,8 @@ html[data-theme=dark] .swal2-popup{background:#101012;color:#fafafa}
 html[data-theme=dark] .swal2-title{color:#fafafa!important}
 html[data-theme=dark] .swal2-html-container{color:#a1a1aa}
 html[data-theme=dark] .swal2-toast{background:#101012!important;color:#fafafa}
+html[data-theme=dark] .cat-card{background:#101012!important;border-color:#27272a!important;color:#fafafa}
+html[data-theme=dark] .cat-card h3{color:#fafafa!important}
+html[data-theme=dark] .cat-card .sel button{background:#1c1c1f;border-color:#3f3f46;color:#e4e4e7}
+html[data-theme=dark] .cat-card .sel button.on{background:#fafafa;color:#09090b;border-color:#fafafa}
+.cat-chart{overflow:hidden}

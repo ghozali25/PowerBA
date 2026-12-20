@@ -18,6 +18,9 @@ import { PieCenter } from "./bklit-src/charts/pie-center";
 import { AreaSparkline } from "./bklit-src/charts/sparkline";
 import { Area } from "./bklit-src/charts/area";
 import { curveMonotoneX } from "d3-shape";
+import { GROUP_A } from "./bklit-group-a";
+import { GROUP_B } from "./bklit-group-b";
+import { GROUP_C } from "./bklit-group-c";
 
 const roots = new WeakMap<Element, ReturnType<typeof createRoot>>();
 const sigs = new WeakMap<Element, string>();
@@ -191,8 +194,21 @@ function renderSpark(el: Element, values: number[], color: string) {
   ));
 }
 
+const CATALOG: Record<string, (d: never, design: string) => React.ReactNode> = {
+  ...GROUP_A, ...GROUP_B, ...GROUP_C,
+} as never;
+function renderCatalog(el: Element, type: string, data: unknown, design: string) {
+  const fn = CATALOG[type];
+  if (!fn) return false;
+  mount(el, <div key={type + design + replayKey} style={{ height: "100%", width: "100%" }}>
+    {fn(data as never, design)}
+  </div>);
+  return true;
+}
+
 (window as unknown as { PowerBABklit: unknown }).PowerBABklit = {
-  renderCombo, renderDesignCombo, renderDonut, renderSpark,
+  renderCombo, renderDesignCombo, renderDonut, renderSpark, renderCatalog,
+  catalogTypes: Object.keys(CATALOG),
   replay() { replayKey++; },
   get replayKey() { return replayKey; },
 };

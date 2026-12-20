@@ -1,5 +1,6 @@
-/* PowerBA Bklit catalog: original canvas implementations of every chart in
-   the bklit.com component catalog (24), animated, dark/light aware.
+/* PowerBA Bklit catalog: real bklit registry components (bklit-src/, MIT)
+   render every catalog chart; canvas code below remains for the PowerBA
+   globe, the effects, and as fallback. Animated, dark/light aware.
    Data shape: {months:[[label,revenue,invoice,qty]], cats:[[name,value]],
    dests:[[code,value]], destNames:{code:name}} */
 (function(){
@@ -21,7 +22,7 @@ const DESIGNS={
  line:['Smooth','Step','Dots','Dashed','Glow','Minimal'],
  composed:['Bar + Line','Area + Line','Stacked','Dual Axis','Glow'],
  sparkline:['Area','Line','Bars','Dots','Glow'],
- gauge:['Notches','Needle','Triangle','Solid Arc','Dots','Gradient','Pattern','Semicircle'],
+ gauge:['Notches','Needle','Triangle','Polygon','Solid Arc','Sector','Progress Ring','Zones','Dots','Gradient','Pattern','Semicircle','Linear'],
  pie:['Donut','Pie','Exploded','Pattern','Glow','Labels'],
  ring:['Round','Square','Thin','Thick','Glow'],
  radial:['Bars','Dots','Lines','Glow'],
@@ -100,14 +101,15 @@ function animate(el,draw,dur){
  track(el,requestAnimationFrame(step));
 }
 function axes(ctx,w,h,max,labels){
- const L=52,R=14,T=14,B=26,pw=w-L-R,ph=h-T-B;
+ const L=52,R=18,T=14,B=26,pw=w-L-R,ph=h-T-B;
  ctx.strokeStyle=gridC();ctx.fillStyle=mut();ctx.font='10px "Segoe UI"';ctx.textAlign='right';
  for(let i=0;i<=4;i++){const y=T+ph-ph*i/4;
   ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();
   ctx.fillText(compact(max*i/4),L-6,y+3)}
- if(labels){ctx.textAlign='center';
-  labels.forEach((s,i)=>{if(labels.length>8&&i%Math.ceil(labels.length/8))return;
-   ctx.fillText(s,L+pw*(labels.length===1?.5:i/(labels.length-1)),h-8)})}
+ if(labels){labels.forEach((s,i)=>{if(labels.length>8&&i%Math.ceil(labels.length/8))return;
+   const x=L+pw*(labels.length===1?.5:i/(labels.length-1));
+   ctx.textAlign=i===0?'left':i===labels.length-1?'right':'center';
+   ctx.fillText(s,i===0?Math.max(2,x-14):i===labels.length-1?Math.min(w-2,x+14):x,h-8)})}
  return {L,R,T,B,pw,ph};
 }
 function linePath(ctx,pts){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]))}
@@ -266,7 +268,7 @@ function pieLike(el,d,ringMode){
 function ringChart(el,d){
  const {ctx,size}=setup(el),cats=catsOf(d).slice(0,5),max=Math.max(...cats.map(c=>c[1]),1);
  animate(el,p=>{const[w,h]=size();ctx.clearRect(0,0,w,h);
-  const cx=Math.min(w*.42,h/2+40),cy=h/2,R=Math.min(w,h)/2-16;
+  const cy=h/2,R=Math.max(46,Math.min((w-148)/2,h/2-16)),cx=R+18;
   cats.forEach((c,i)=>{const r=R-i*(R/6.2);
    ctx.beginPath();ctx.arc(cx,cy,r,0,7);
    ctx.strokeStyle=gridC();ctx.lineWidth=d.design==='Thin'?R/16:d.design==='Thick'?R/6:R/9;ctx.stroke();
@@ -317,8 +319,12 @@ function funnelChart(el,d){
   cats.forEach((c,i)=>{const fw=(w*.62)*(0.3+0.7*c[1]/max)*p,x=(w-fw)/2,y=12+i*bh;
    ctx.fillStyle=(d.pal||PAL)[i];ctx.beginPath();
    if(d.design==='Trapezoid'){const nw=(w*.62)*(0.3+0.7*(cats[i+1]?cats[i+1][1]:c[1]) /max)*p;ctx.moveTo((w-fw)/2,y+2);ctx.lineTo((w+fw)/2,y+2);ctx.lineTo((w+nw)/2,y+bh-4);ctx.lineTo((w-nw)/2,y+bh-4);ctx.closePath()}else ctx.roundRect(x,y+2,fw,bh-6,d.design==='Sharp'?0:7);if(d.design==='Outline'){ctx.strokeStyle=(d.pal||PAL)[i];ctx.lineWidth=2;ctx.stroke()}else ctx.fill();
-   ctx.fillStyle=d.design==='Outline'?ink(d):'#fff';ctx.font='700 12px "Segoe UI"';ctx.textAlign='center';
-   ctx.fillText(`${c[0]} · ${compact(c[1])}`,w/2,y+bh/2+4)})});
+   const label=`${c[0]} · ${compact(c[1])}`;
+   ctx.font='700 12px "Segoe UI"';
+   if(fw>ctx.measureText(label).width+18){ctx.fillStyle=d.design==='Outline'?ink(d):'#fff';
+    ctx.textAlign='center';ctx.fillText(label,w/2,y+bh/2+4)}
+   else{ctx.fillStyle=ink(d);ctx.textAlign='left';
+    ctx.fillText(label,Math.min(w-ctx.measureText(label).width-4,(w+fw)/2+10),y+bh/2+4)}})});
 }
 function waterfallChart(el,d){
  const {ctx,size}=setup(el),ms=monthsOf(d).slice(-10);
@@ -373,7 +379,7 @@ function scatterChart(el,d){
  const mx=Math.max(...pts.map(p=>p.x),1),my=Math.max(...pts.map(p=>p.y),1);let pos=[];
  animate(el,p=>{const[w,h]=size();ctx.clearRect(0,0,w,h);
   const a=axes(ctx,w,h,my,null);
-  pos=pts.map((pt,i)=>[a.L+a.pw*pt.x/mx,a.T+a.ph-a.ph*pt.y/my*p,pt]);
+  pos=pts.map((pt,i)=>{const r=d.design==='Dots'?4:pt.r;return[Math.max(a.L+r,Math.min(w-a.R-r,a.L+a.pw*pt.x/mx)),Math.max(a.T+r,Math.min(a.T+a.ph-r,a.T+a.ph-a.ph*pt.y/my*p)),pt]});
   pos.forEach(([x,y,pt],i)=>{ctx.fillStyle=(d.pal||PAL)[i%10]+'bb';
    ctx.beginPath();ctx.arc(x,y,(d.design==='Dots'?4:pt.r)*p,0,7);if(d.design==='Glow'){ctx.shadowColor=(d.pal||PAL)[i%10];ctx.shadowBlur=16}if(d.design!=='Ring')ctx.fill();ctx.shadowBlur=0;
    ctx.strokeStyle=(d.pal||PAL)[i%10];ctx.stroke()})});
@@ -401,14 +407,14 @@ function ganttChart(el,d){
   for(let i=0;i<=4;i++){const x=L+(w-L-R)*i/4;
    ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,h-14);ctx.stroke();
    ctx.fillStyle=mut(d);ctx.font='10px "Segoe UI"';ctx.textAlign='center';
-   ctx.fillText('Q'+(i+1>4?'':i+1),x,12)}
+   ctx.textAlign=i===4?'right':'center';if(i<4)ctx.fillText('Q'+(i+1),x,12)}
   cats.forEach((c,i)=>{const y=T+i*bh+bh*.22,start=((i*23)%40)/100;
    const len=(0.35+((i*31)%45)/100)*p;
    ctx.fillStyle=ink(d);ctx.font='600 11px "Segoe UI"';ctx.textAlign='right';
    ctx.fillText(c[0],L-8,y+bh*.32);
    ctx.fillStyle=(d.pal||PAL)[i];ctx.beginPath();
    ctx.roundRect(L+(w-L-R)*start,y,(w-L-R)*len,bh*.5,6);ctx.fill();
-   const mx=L+(w-L-R)*(start+len);
+   const mx=Math.min(w-14,L+(w-L-R)*(start+len));
    ctx.save();ctx.translate(mx+10,y+bh*.25);ctx.rotate(Math.PI/4);
    ctx.fillStyle=(d.pal||PAL)[i];ctx.fillRect(-4,-4,8,8);ctx.restore()})});
 }
@@ -476,8 +482,10 @@ function sankeyChart(el,d){
    ctx.beginPath();ctx.moveTo(L,cy[i]);
    ctx.bezierCurveTo(w*.45,cy[i],w*.6,dy[j],R,dy[j]);ctx.stroke()}));
   ctx.font='600 11px "Segoe UI"';
+  let lastLy=-99;
   cats.forEach((c,i)=>{ctx.fillStyle=(d.pal||PAL)[i];ctx.fillRect(L-8,cy[i]-14,8,28);
-   ctx.fillStyle=ink(d);ctx.textAlign='right';ctx.fillText(c[0],L-14,cy[i]+4)});
+   const ly=Math.max(cy[i]+4,lastLy+17);lastLy=ly;
+   ctx.fillStyle=ink(d);ctx.textAlign='right';ctx.fillText(c[0],L-14,Math.min(h-6,ly))});
   dests.forEach((ds,j)=>{ctx.fillStyle=(d.pal||PAL)[j];ctx.fillRect(R,dy[j]-12,8,24);
    ctx.fillStyle=ink(d);ctx.textAlign='left';ctx.fillText(ds[0],R+14,dy[j]+4)})});
 }
@@ -502,10 +510,11 @@ function choropleth(el,d){
  const {ctx,size,cv,showTip,hideTip}=setup(el),vals=destMap(d);
  const max=Math.max(...Object.values(vals),1);let feats=[];
  const draw=p=>{const[w,h]=size();ctx.clearRect(0,0,w,h);
-  const proj=([lon,lat])=>[(lon+180)/360*w,(90-lat)/180*h];
+  const mw=Math.min(w,h*2),mh=mw/2,ox=(w-mw)/2,oy=(h-mh)/2;
+  const proj=([lon,lat])=>[ox+(lon+180)/360*mw,oy+(90-lat)/180*mh];
   feats.forEach(f=>{const v=vals[f.code];
    ctx.fillStyle=v?`rgba(17,141,255,${0.25+0.75*Math.pow(v/max,.3)*p})`
-    :(dark()?'#27272a':'#e6edf3');
+    :(dark()?'#2e2e33':'#cfdde8');
    ctx.strokeStyle=dark()?'#101014':'#fff';ctx.lineWidth=.5;
    f.polys.forEach(poly=>poly.forEach(ring=>{ctx.beginPath();
     ring.forEach((c,i)=>{const[x,y]=proj(c);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
@@ -947,7 +956,8 @@ function globeBklit(el,d){
 const EFFECTS=[
  ['particle','Particle Line'],['fx-lightband','Light Band'],
  ['fx-aurora','Aurora Strands'],['fx-glitch','Glitch Bars'],
- ['fx-glyph','Glyph Rain'],['fx-sparks','Slice Sparks'],['fx-glow','Warm Glow']];
+ ['fx-glyph','Glyph Rain'],['fx-sparks','Slice Sparks'],
+ ['fx-glow','Warm Glow']];
 function fxBase(el,d){const o=setup(el),ms=monthsOf(d),rev=ms.map(m=>m[1]);
  return {...o,ms,rev,max:Math.max(...rev,1)}}
 function fxPts(ctx,w,h,ms,rev,max){const a=axes(ctx,w,h,max,ms.map(m=>String(m[0]).slice(2)));
@@ -974,7 +984,7 @@ function fxAurora(el,d){const{ctx,size,ms,rev,max}=fxBase(el,d);let t=0;
  const draw=()=>{const[w,h]=size();ctx.clearRect(0,0,w,h);
   const{a,pts}=fxPts(ctx,w,h,ms,rev,max);
   cols.forEach((c,k)=>{ctx.beginPath();
-   pts.forEach((p,i)=>{const y=p[1]+Math.sin(t*0.0016+i*.55+k*1.7)*(7+k*4);
+   pts.forEach((p,i)=>{const y=Math.max(a.T+3,Math.min(a.T+a.ph-3,p[1]+Math.sin(t*0.0016+i*.55+k*1.7)*(7+k*4)));
     i?ctx.lineTo(p[0],y):ctx.moveTo(p[0],y)});
    ctx.strokeStyle=c;ctx.globalAlpha=.75;ctx.lineWidth=2.4;
    ctx.shadowColor=c;ctx.shadowBlur=13;ctx.stroke()});
@@ -1039,18 +1049,35 @@ function fxSparks(el,d){const{ctx,size}=setup(el),cats=catsOf(d);
  if(reduced()){draw();return}
  const step=ts=>{t=ts;draw();track(el,requestAnimationFrame(step))};
  track(el,requestAnimationFrame(step))}
-function fxGlow(el,d){const{ctx,size}=setup(el),cats=catsOf(d);
- const pts=cats.map((c,i)=>({n:c[0],x:c[1],y:c[1]*(0.2+((i*53)%70)/100),r:6+((i*29)%14)}));
- const mx=Math.max(...pts.map(p=>p.x),1),my=Math.max(...pts.map(p=>p.y),1);let t=0;
+function fxGlow(el,d){
+ /* bklit Fig.07 Aurora - Radar (Ember): warm glow spreads from centre
+    to each radar point. Shader showcase, not a registry component. */
+ const {ctx,size}=setup(el),cats=catsOf(d).slice(0,6);
+ const max=Math.max(...cats.map(c=>c[1]),1);let t=0;
  const draw=()=>{const[w,h]=size();ctx.clearRect(0,0,w,h);
-  const a=axes(ctx,w,h,my,null);
-  const pulse=1+Math.sin(t*0.002)*.18;
-  pts.forEach((pt,i)=>{const x=a.L+a.pw*pt.x/mx,y=a.T+a.ph-a.ph*pt.y/my;
-   const g=ctx.createRadialGradient(x,y,0,x,y,pt.r*4.2*pulse);
-   g.addColorStop(0,'rgba(251,191,36,.75)');g.addColorStop(.5,'rgba(249,115,22,.28)');
-   g.addColorStop(1,'rgba(249,115,22,0)');
-   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,pt.r*4.2*pulse,0,7);ctx.fill();
-   ctx.fillStyle=(d.pal||PAL)[i%10];ctx.beginPath();ctx.arc(x,y,pt.r*.62,0,7);ctx.fill()})};
+  const cx=w/2,cy=h/2,R=Math.min(w,h)/2-42;
+  const pt=(i,f)=>{const a=-Math.PI/2+i/cats.length*Math.PI*2;
+   return[cx+Math.cos(a)*R*f,cy+Math.sin(a)*R*f]};
+  const pulse=1+Math.sin(t*0.002)*.15;
+  const g0=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.05*pulse);
+  g0.addColorStop(0,'rgba(251,191,36,.5)');g0.addColorStop(.55,'rgba(249,115,22,.18)');
+  g0.addColorStop(1,'rgba(249,115,22,0)');
+  ctx.fillStyle=g0;ctx.beginPath();ctx.arc(cx,cy,R*1.05*pulse,0,7);ctx.fill();
+  [.33,.66,1].forEach(f=>{ctx.beginPath();
+   cats.forEach((c,i)=>{const[x,y]=pt(i,f);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+   ctx.closePath();ctx.strokeStyle=gridC();ctx.stroke()});
+  ctx.beginPath();
+  cats.forEach((c,i)=>{const[x,y]=pt(i,.25+.75*c[1]/max);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+  ctx.closePath();ctx.fillStyle='rgba(249,115,22,.28)';ctx.fill();
+  ctx.strokeStyle='#f97316';ctx.lineWidth=2.5;ctx.shadowColor='#f59e0b';
+  ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
+  cats.forEach((c,i)=>{const[x,y]=pt(i,.25+.75*c[1]/max);
+   const g=ctx.createRadialGradient(x,y,0,x,y,26*pulse);
+   g.addColorStop(0,'rgba(251,191,36,.85)');g.addColorStop(1,'rgba(249,115,22,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,26*pulse,0,7);ctx.fill();
+   ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();
+   const[lx,ly]=pt(i,1.16);ctx.fillStyle=mut(d);ctx.font='11px "Segoe UI"';
+   ctx.textAlign='center';ctx.fillText(c[0],lx,ly+4)})};
  if(reduced()){draw();return}
  const step=ts=>{t=ts;draw();track(el,requestAnimationFrame(step))};
  track(el,requestAnimationFrame(step))}
@@ -1070,6 +1097,21 @@ const RENDER={
 window.PowerBACatalog={TYPES,EFFECTS,VARIANTS:VARIANTS.map(v=>v[0]),DESIGNS,designsFor,
  render(el,type,data,variant,design){const fn=RENDER[type];if(!fn||!el)return;
   const v=VARIANTS.find(x=>x[0]===variant);
+  /* Real bklit components (registry source in bklit-src/) take over every
+     catalog chart except the PowerBA globe and the effects. Theme variant
+     drives the --chart-* CSS variables the components read. */
+  if(type!=='globe'&&!type.startsWith('fx-')&&window.PowerBABklit&&
+     PowerBABklit.renderCatalog){
+   cleanup(el);
+   const pal=v?v[1]:PAL;
+   pal.slice(0,5).forEach((c,i)=>el.style.setProperty('--chart-'+(i+1),c));
+   if(variant==='Neon'){el.style.setProperty('--chart-foreground','#fafafa');
+    el.style.setProperty('--chart-label','#d4d4d8');
+    el.style.setProperty('--chart-grid','rgba(255,255,255,.14)')}
+   else{el.style.removeProperty('--chart-foreground');
+    el.style.removeProperty('--chart-label');el.style.removeProperty('--chart-grid')}
+   if(PowerBABklit.renderCatalog(el,type,data,design||designsFor(type)[0]))return;
+  }
   let pal=v?v[1]:(data&&data.pal);
   if(design==='Mono')pal=['#18181b','#3f3f46','#52525b','#71717a','#a1a1aa','#27272a','#404040','#737373','#d4d4d8','#171717'];
   if(design==='Teal')pal=['#0d9488','#14b8a6','#2dd4bf','#0f766e','#5eead4','#115e59','#99f6e4','#0d9488','#14b8a6','#2dd4bf'];
