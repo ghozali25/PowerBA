@@ -67,6 +67,13 @@ Without `--format=iife` the bundle leaks top-level names and breaks `fmcg.html`.
 
 ### Example dashboards
 
+Uploaded through the Upload .pbix button, parsed in the browser. Layout, pages, visuals, and fields render and edit. Model data values are not read in the browser yet.
+
+- FMCG Export — king's own .pbix
+- [City Sustainability Scorecard](https://github.com/gusbavia/city-sustainability-scorecard) — Gus Bavia, MIT. 6 pages, 396 visuals
+- [Construction Project Performance](https://github.com/vincenzomaltese/Construction-Project-Performance-Dashboard) — Vincenzo Maltese, MIT. 2 pages, 18 visuals
+- [Healthcare Executive Analytics](https://github.com/MautikPatel/Healthcare-Executive-Analytics-Dashboard) — Mautik Patel, MIT. 5 pages, 169 visuals
+
 
 ### Limits
 
@@ -136,6 +143,13 @@ bun build bklit-entry.tsx --minify --format=iife --define 'process.env.NODE_ENV=
 Tanpa `--format=iife` bundle membocorkan nama top-level dan merusak `fmcg.html`.
 
 ### Contoh dashboard
+
+Diupload lewat tombol Upload .pbix, diparse di browser. Layout, page, visual, dan field tampil dan bisa diedit. Nilai data model belum terbaca di browser.
+
+- FMCG Export — .pbix king sendiri
+- [City Sustainability Scorecard](https://github.com/gusbavia/city-sustainability-scorecard) — Gus Bavia, MIT. 6 page, 396 visual
+- [Construction Project Performance](https://github.com/vincenzomaltese/Construction-Project-Performance-Dashboard) — Vincenzo Maltese, MIT. 2 page, 18 visual
+- [Healthcare Executive Analytics](https://github.com/MautikPatel/Healthcare-Executive-Analytics-Dashboard) — Mautik Patel, MIT. 5 page, 169 visual
 
 
 ### Batasan

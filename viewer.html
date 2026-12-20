@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230e7490'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
 <title>PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1620"></script>
-<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1620"><link rel="stylesheet" href="css/example.css?v=20261220-1620">
+<script src="js/echarts.min.js?v=20261220-1630"></script>
+<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1630"><link rel="stylesheet" href="css/example.css?v=20261220-1630">
 <style>
 #pageTabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 28px 0}
 #pageTabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:600 12px "Segoe UI",system-ui,sans-serif;color:#173f5f}
@@ -29,8 +29,9 @@ const q=new URLSearchParams(location.search),slug=q.get('d')||'';
 document.body.dataset.slug=slug;
 let spec=null;try{spec=JSON.parse(localStorage.getItem('powerba-upload-'+slug))}catch(e){}
 const $=id=>document.getElementById(id);
-if(!spec){$('canvasWrap').innerHTML='<div class="empty">Dashboard not found in this browser. Upload the .pbix from Dashboards first.</div>'}
-else{
+async function boot(){
+ if(!spec&&/^[a-z0-9-]+$/.test(slug)){try{const r=await fetch('assets/'+slug+'.json');if(r.ok)spec=await r.json()}catch(e){}}
+ if(!spec){$('canvasWrap').innerHTML='<div class="empty">Dashboard not found in this browser. Upload the .pbix from Dashboards first.</div>';return}
  document.title=spec.name+' | PowerBA';$('titleText').textContent=spec.name;
  $('sub').textContent=spec.source+' · '+spec.pages.length+' pages · '+spec.pages.reduce((n,p)=>n+p.visuals.length,0)+' visuals · uploaded .pbix, parsed in browser';
  let cur=Math.min(spec.pages.length-1,Math.max(0,+(q.get('page')||0)));const charts=[];
@@ -55,8 +56,9 @@ else{
    if(s.title)c.querySelector('h3').textContent=s.title});
  }
  render();let lastW=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;render()}});
+ const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1630';document.body.appendChild(s);
 }
+boot();
 </script>
-<script src="js/powerba-ui.js?v=20261220-1620"></script>
-<script src="js/example-editor.js?v=20261220-1620"></script>
+<script src="js/powerba-ui.js?v=20261220-1630"></script>
 </body></html>
