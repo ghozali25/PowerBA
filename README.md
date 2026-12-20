@@ -23,10 +23,6 @@ Local CSS/JS links carry a cache-bust `?v=YYYYMMDD-HHMM`. Bump it on every relea
 
 - `index.html` — dashboard list, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
 - `fmcg.html` — FMCG Export report, `?edit=1` for the editor, `?public=1` for clean embed
-- `sales-returns.html` — Sales & Returns, Microsoft sample: 18 pages, 166 visuals, 58 DAX measures, parsed to `assets/sales-returns-spec.json`
-- `human-resources.html` — Human Resources, Microsoft sample: 5 pages, 36 visuals, 30 DAX measures
-- `life-expectancy.html` — Life Expectancy, Microsoft sample: 8 pages, 128 visuals, 44 DAX measures
-- `supply-chain.html` — Supply Chain, Microsoft sample: 4 pages, 23 visuals, 4 DAX measures
 - `visuals.html` — visual gallery
 - `designs.html` — design variants per chart
 
@@ -71,8 +67,6 @@ Without `--format=iife` the bundle leaks top-level names and breaks `fmcg.html`.
 
 ### Example dashboards
 
-- Sales & Returns: `Sample Reports/Sales & Returns Sample v201912.pbix` from [microsoft/powerbi-desktop-samples](https://github.com/microsoft/powerbi-desktop-samples), MIT license, copyright Microsoft Corporation. Net Sales $1,248,013, Returns $464,007, Return Rate 27.1%.
-- Human Resources, Life Expectancy, Supply Chain: same repo and MIT license. Each page is editable with `?edit=1`: drag, resize, canvas title, format panel. Specs in `assets/*-spec.json`.
 
 ### Limits
 
@@ -99,10 +93,6 @@ Link CSS/JS lokal memakai cache-bust `?v=YYYYMMDD-HHMM`. Naikkan tiap rilis supa
 
 - `index.html` — daftar dashboard, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
 - `fmcg.html` — report FMCG Export, `?edit=1` untuk editor, `?public=1` untuk embed bersih
-- `sales-returns.html` — Sales & Returns, sample Microsoft: 18 halaman, 166 visual, 58 measure DAX, hasil parse di `assets/sales-returns-spec.json`
-- `human-resources.html` — Human Resources, sample Microsoft: 5 halaman, 36 visual, 30 measure DAX
-- `life-expectancy.html` — Life Expectancy, sample Microsoft: 8 halaman, 128 visual, 44 measure DAX
-- `supply-chain.html` — Supply Chain, sample Microsoft: 4 halaman, 23 visual, 4 measure DAX
 - `visuals.html` — galeri visual
 - `designs.html` — varian design tiap chart
 
@@ -147,7 +137,6 @@ Tanpa `--format=iife` bundle membocorkan nama top-level dan merusak `fmcg.html`.
 
 ### Contoh dashboard
 
-- Sales & Returns: `Sample Reports/Sales & Returns Sample v201912.pbix` dari [microsoft/powerbi-desktop-samples](https://github.com/microsoft/powerbi-desktop-samples), lisensi MIT, copyright Microsoft Corporation. Net Sales $1,248,013, Returns $464,007, Return Rate 27.1%.
 
 ### Batasan
 

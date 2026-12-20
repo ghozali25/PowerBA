@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>PowerBA</title>
 <script src="js/sweetalert2.min.js?v=20261220-1600"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="js/jszip.min.js?v=20261220-1620"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff;color:#09090b;font-size:14px}
@@ -124,15 +124,11 @@ html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#f
 const KEY='powerba-dashboards-v1';
 const seed=[
  {id:'fmcg-export',name:'FMCG Export',source:'FMCG_Export_2.pbix',pages:1,visuals:9,url:'fmcg.html',updated:'2026-12-20',lastSync:'-'},
- {id:'sales-returns',name:'Sales & Returns',source:'Sales & Returns Sample v201912.pbix',pages:18,visuals:166,url:'sales-returns.html',updated:'2026-12-20',lastSync:'-'},
- {id:'human-resources',name:'Human Resources',source:'Human Resources Sample PBIX.pbix',pages:5,visuals:36,url:'human-resources.html',updated:'2026-12-20',lastSync:'-'},
- {id:'life-expectancy',name:'Life Expectancy',source:'Life expectancy v202009.pbix',pages:8,visuals:128,url:'life-expectancy.html',updated:'2026-12-20',lastSync:'-'},
- {id:'supply-chain',name:'Supply Chain',source:'Supply Chain Sample.pbix',pages:4,visuals:23,url:'supply-chain.html',updated:'2026-12-20',lastSync:'-'}
 ];
 let rows;
 try{rows=JSON.parse(localStorage.getItem(KEY))||seed}catch{rows=seed}
 /* Visuals/Designs are sidebar pages, not dashboards */
-rows=rows.filter(r=>!['visuals','designs'].includes(r.id)&&!['visuals.html','designs.html'].includes(r.file||r.url));
+rows=rows.filter(r=>!['visuals','designs','sales-returns','human-resources','life-expectancy','supply-chain'].includes(r.id)&&!['visuals.html','designs.html','sales-returns.html','human-resources.html','life-expectancy.html','supply-chain.html'].includes(r.file||r.url));
 try{const del=JSON.parse(localStorage.getItem('powerba-deleted-builtins')||'[]');
  seed.forEach(sd=>{if(!del.includes(sd.id)&&!rows.some(r=>r.id===sd.id||r.url===sd.url))rows.push(sd)})}catch(e){}
 rows.forEach(r=>{if(!r.file)r.file=r.url});
@@ -165,9 +161,9 @@ function render(){
   <td><div class="urlcell"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(absUrl(r.url))}</a><button class="iconbtn" data-copy="${esc(absUrl(r.url))}" title="Copy URL" aria-label="Copy URL"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div></td>
   <td>${esc(r.updated)}</td><td>${esc(r.lastSync||"-")}</td>
   <td><div class="actions">
-    <a class="iconbtn" href="${esc(r.url)}" target="_blank" rel="noopener" title="Open" aria-label="Open"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
+    <a class="iconbtn" href="${esc(r.file||r.url)}" target="_blank" rel="noopener" title="Open" aria-label="Open"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
     <button class="iconbtn" data-rename="${esc(r.id)}" title="Rename report" aria-label="Rename report"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M12 4v16"/><path d="M9 20h6"/></svg></button>
-    <a class="iconbtn" href="${esc(editUrl(r.url))}" target="_blank" rel="noopener" title="Edit" aria-label="Edit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></a>
+    <a class="iconbtn" href="${esc(editUrl(r.file||r.url))}" target="_blank" rel="noopener" title="Edit" aria-label="Edit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></a>
     <button class="iconbtn" data-source="${esc(r.id)}" title="Source" aria-label="Source"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg></button>
     <button class="iconbtn danger" data-del="${esc(r.id)}" title="Delete" aria-label="Delete"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
   </div></td></tr>`).join('');
@@ -407,10 +403,18 @@ $('uploadPbix').addEventListener('change',async e=>{
   const buf=await layoutFile.async('arraybuffer');
   const text=new TextDecoder('utf-16le').decode(buf);
   const layout=JSON.parse(text);
-  const pages=layout.sections||[];
-  const visuals=pages.reduce((n,p)=>n+((p.visualContainers||[]).length),0);
+  const sections=layout.sections||[];
+  const pages=sections.map(sec=>({name:sec.displayName||sec.name,width:sec.width||1280,height:sec.height||720,
+   visuals:(sec.visualContainers||[]).map(vc=>{let cfg={};try{cfg=JSON.parse(vc.config||'{}')}catch(e){}
+    const sv=cfg.singleVisual||{};let title='';
+    try{title=sv.vcObjects.title[0].properties.text.expr.Literal.Value.replace(/^'|'$/g,'')}catch(e){}
+    const fields=((sv.prototypeQuery||{}).Select||[]).map(s=>s.Name).filter(Boolean);
+    return{type:sv.visualType||'visual',title,x:vc.x||0,y:vc.y||0,width:vc.width||200,height:vc.height||120,fields}})}));
+  const visuals=pages.reduce((n,p)=>n+p.visuals.length,0);
   const slug=slugify(file.name);
-  const row={id:slug,name:file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' '),source:file.name,pages:pages.length||1,visuals,url:slug+'.html',updated:new Date().toISOString().slice(0,10),lastSync:'-'};
+  const name=file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' ');
+  localStorage.setItem('powerba-upload-'+slug,JSON.stringify({name,source:file.name,pages}));
+  const row={id:slug,name,source:file.name,pages:pages.length||1,visuals,url:slug+'.html',file:'viewer.html?d='+slug,updated:new Date().toISOString().slice(0,10),lastSync:'-'};
   rows=[row,...rows.filter(r=>r.id!==slug)];function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'success',title:m,showConfirmButton:false,timer:2200,timerProgressBar:true})}
 $('openUpload').onclick=()=>$('uploadDialog').showModal();
 $('closeUpload').onclick=()=>$('uploadDialog').close();

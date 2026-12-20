@@ -10,7 +10,7 @@ if(savedTitle&&title)title.textContent=savedTitle;
 let state={};try{state=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const undoStack=[];
 const cards=[...document.querySelectorAll('.editable')];
-cards.forEach((c,i)=>{c.dataset.eid=c.dataset.eid||('card'+i);
+cards.forEach((c,i)=>{c.dataset.eid=c.dataset.eid||('card'+i);c.dataset.ow=c.style.width;c.dataset.oh=c.style.height;
  const s=state[c.dataset.eid];if(!s)return;
  if(s.transform)c.style.transform=s.transform;
  if(s.width)c.style.width=s.width;if(s.minHeight)c.style.minHeight=s.minHeight;
@@ -19,10 +19,9 @@ cards.forEach((c,i)=>{c.dataset.eid=c.dataset.eid||('card'+i);
  if(s.hidden)c.style.display='none';
 });
 function snapshot(){undoStack.push(JSON.stringify(state));if(undoStack.length>40)undoStack.shift()}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));
- window.dispatchEvent(new Event('resize'))}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
 function applyState(){cards.forEach(c=>{const s=state[c.dataset.eid]||{};
- c.style.transform=s.transform||'';c.style.width=s.width||'';c.style.minHeight=s.minHeight||'';
+ c.style.transform=s.transform||'';c.style.width=s.width||c.dataset.ow||'';c.style.height=s.minHeight||c.dataset.oh||'';c.style.minHeight=s.minHeight||'';
  c.style.display=s.hidden?'none':'';
  const h=c.querySelector('h3');if(h){if(s.title)h.textContent=s.title;h.style.fontSize=s.fontSize?s.fontSize+'px':''}});save()}
 const bar=document.createElement('div');bar.id='editBar';

@@ -6,7 +6,8 @@
  var rows=JSON.parse(localStorage.getItem('powerba-dashboards-v1')||'[]');
  var r=rows.find(function(x){return x.id===slug});
  if(r&&(r.file||r.url)&&slug+'.html'!==(r.file||r.url)){
-  location.replace(new URL((r.file||r.url)+location.search+location.hash,
+  var dest=(r.file||r.url);dest+=(dest.includes('?')?'&':'?')+location.search.replace(/^\?/,'');
+  location.replace(new URL(dest+location.hash,
    location.href.replace(/[^/]*$/,'')).href);return}
 }catch(e){}
 location.replace(new URL('index.html',location.href.replace(/[^/]*$/,'')).href);
