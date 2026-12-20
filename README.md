@@ -12,6 +12,8 @@ python3 -m http.server 8765
 
 Buka `http://localhost:8765`.
 
+Semua CSS/JS lokal di HTML memakai cache-bust `?v=YYYYMMDD-HHMM`. Naikkan versi itu di semua halaman tiap rilis, supaya HP tidak memakai file lama dari cache.
+
 ## Halaman
 
 - `index.html` | daftar dashboard, upload .pbix, URL, Open/Edit/Delete
