@@ -28,7 +28,18 @@ const TYPES=[['bar','Column','M4 20V10M10 20V4M16 20v-8M22 20H2'],['hbar','Bar',
  ['funnel','Funnel','M4 5h16l-6 7v6l-4 2v-8z'],['treemap','Treemap','M4 4h9v9H4zM13 4h7v6h-7zM13 10h7v10h-7zM4 13h9v7H4z'],
  ['radar','Radar','M12 3l8 6-3 9H7L4 9zM12 8l4 3-1.5 5h-5L8 11z'],['heatmap','Heatmap','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z']];
 const WELLS=[['x','X-axis'],['y','Y-axis'],['legend','Legend'],['values','Values'],['tooltip','Tooltip'],['slicer','Slicer']];
-const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,smooth:true});
+const FONTS=['Segoe UI','Inter','Arial','Georgia','Times New Roman','Verdana','Tahoma','Courier New'];
+const fontDef=(size,bold)=>({family:'Segoe UI',size,bold:!!bold,italic:false,underline:false,color:'',align:'left'});
+const fontsDef=()=>({title:fontDef(13,true),label:fontDef(10),axis:fontDef(10),text:fontDef(18,true)});
+const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,smooth:true,fonts:fontsDef()});
+function fontsOf(f){if(!f.fonts)f.fonts=fontsDef();const d=fontsDef();
+ Object.keys(d).forEach(k=>{f.fonts[k]=Object.assign(d[k],f.fonts[k]||{})});return f.fonts}
+const ts=(fn,defColor)=>({fontFamily:fn.family,fontSize:+fn.size||10,
+ fontWeight:fn.bold?'bold':'normal',fontStyle:fn.italic?'italic':'normal',
+ color:fn.color||defColor,align:fn.align||'left'});
+const cssFont=(fn,defColor)=>`font-family:${fn.family};font-size:${+fn.size||13}px;`
+ +`font-weight:${fn.bold?700:400};font-style:${fn.italic?'italic':'normal'};`
+ +`text-decoration:${fn.underline?'underline':'none'};color:${fn.color||defColor};text-align:${fn.align||'left'}`;
 const spec=(type,title,wells)=>({type,title,wells:Object.assign({x:[],y:[],legend:[],values:[],tooltip:[],slicer:[]},wells),format:Object.assign(fmtDef(),{title}),filters:{field:'',values:[]}});
 let specs={
  combo:spec('combo','Total Revenue',{x:['Month'],y:[{f:'Total Price',agg:'sum'}],values:[{f:'Invoice Number',agg:'sum'}]}),
@@ -91,10 +102,10 @@ function container(el){let c=el.querySelector('.ed-chart');
 function legendOpt(f){return f.legend==='hide'?{show:false}:{show:true,[f.legend]:f.legend==='left'||f.legend==='right'?undefined:0,
  orient:f.legend==='left'||f.legend==='right'?'vertical':'horizontal',
  left:f.legend==='left'?0:f.legend==='right'?'right':'center',top:f.legend==='top'?0:f.legend==='bottom'?'bottom':'middle',
- icon:'roundRect',itemWidth:14,itemHeight:8,textStyle:{fontSize:10,color:'#52616d'}}}
+ icon:'roundRect',itemWidth:14,itemHeight:8,textStyle:ts(fontsOf(f).label,'#52616d')}}
 function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),sp=specs[id];
  if(!el||!sp||deleted.has(id))return;
- const h=el.querySelector('h3');if(h)h.textContent=sp.format.title||sp.title;
+ const h=el.querySelector('h3');if(h){h.textContent=sp.format.title||sp.title;h.style.cssText=cssFont(fontsOf(sp.format).title,'#173f5f')}
  const c=container(el),pal=THEMES[theme].pal,f=sp.format;
  if(edCharts[id]){edCharts[id].dispose();delete edCharts[id]}
  const q=query(sp),cats=q.entries.map(([k])=>label(q.x,k));
@@ -103,10 +114,10 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
  const base={animationDuration:600,color:f.color?[f.color,...pal.slice(1)]:pal,tooltip:{...P.TT,trigger:'axis'},
   legend:legendOpt(f),grid:{left:56,right:24,top:f.legend==='top'?30:14,bottom:f.legend==='bottom'?30:24,containLabel:false}};
  const axisCat={type:'category',data:cats,axisTick:{show:false},axisLine:{lineStyle:{color:'#d7e1ea'}},
-  axisLabel:{show:f.axis,color:'#64748b',fontSize:10,interval:0,rotate:cats.length>8?28:0}};
+  axisLabel:{show:f.axis,...ts(fontsOf(f).axis,'#64748b'),interval:0,rotate:cats.length>8?28:0}};
  const axisVal={type:'value',splitLine:{show:f.gridline,lineStyle:{color:'#e8eef4',type:'dashed'}},
-  axisLabel:{show:f.axis,formatter:P.compact,color:'#64748b',fontSize:10}};
- const lbl={show:f.label,position:'top',fontSize:10,formatter:p=>P.compact(p.value)};
+  axisLabel:{show:f.axis,formatter:P.compact,...ts(fontsOf(f).axis,'#64748b')}};
+ const lbl={show:f.label,position:'top',...ts(fontsOf(f).label,'#334155'),formatter:p=>P.compact(p.value)};
  let opt=null;
  const mkSeries=(type)=>{const out=[];
   if(q.leg&&q.measures.length){q.legVals.forEach(lv=>out.push({name:String(lv),type,stack:type==='bar'?'total':undefined,
@@ -117,7 +128,7 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
    itemStyle:type==='bar'||type==='combo'&&i===0?{borderRadius:[5,5,0,0]}:undefined,
    areaStyle:type==='area'?{opacity:.28}:undefined,lineStyle:{width:3}}));
   return out};
- if(sp.type==='textbox'){c.innerHTML=`<div class="textbox-v" contenteditable="${document.body.classList.contains('editing')}">${esc(sp.text||'Text')}</div>`;
+ if(sp.type==='textbox'){c.innerHTML=`<div class="textbox-v" style="${cssFont(fontsOf(f).text,'#173f5f')}" contenteditable="${document.body.classList.contains('editing')}">${esc(sp.text||'Text')}</div>`;
   c.firstChild.oninput=e=>{sp.text=e.target.textContent;save()};return}
  if(sp.type==='slicer'){const fld=sp.wells.slicer[0]||sp.wells.x[0]||'Category';
   const vals=[...new Set(P.DATA.map(r=>String(val(r,fld))))].sort();
@@ -130,7 +141,7 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
   q.entries.forEach(([k,rows])=>{if(q.leg){q.legVals.forEach(lv=>{const sub=rows.filter(r=>val(r,q.leg)===lv);
     if(sub.length)body+=`<tr><td>${esc(label(q.x,k))}</td><td style="text-align:left">${esc(lv)}</td>${q.measures.map(m=>`<td>${P.compact(agg(sub,m))}</td>`).join('')}</tr>`})}
    else body+=`<tr><td>${esc(label(q.x,k))}</td>${q.measures.map(m=>`<td>${P.compact(agg(rows,m))}</td>`).join('')}</tr>`});
-  c.innerHTML=`<table><tr>${cols.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${body}
+  c.innerHTML=`<table style="${cssFont(fontsOf(f).label,'#252423')}"><tr>${cols.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${body}
    <tr><td colspan="${cols.length-q.measures.length}"><b>Total</b></td>${q.measures.map(m=>`<td><b>${P.compact(agg(q.rows,m))}</b></td>`).join('')}</tr></table>`;return}
  if(sp.type==='card'){c.innerHTML=q.measures.map((m,i)=>`<div style="padding:8px 4px">
    <div style="font-size:30px;font-weight:800;color:${pal[i%pal.length]}">${P.compact(agg(q.rows,m))}</div>
@@ -141,7 +152,7 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
    series:[{type:'pie',radius:sp.type==='donut'?['42%','68%']:'68%',center:['50%','46%'],
     data:q.entries.map(([k,rows])=>({name:label(q.x,k),value:agg(rows,m)})),
     itemStyle:{borderColor:'#fff',borderWidth:3,borderRadius:6},
-    label:{show:f.label,formatter:'{b} {d}%',fontSize:11}}]}}
+    label:{show:f.label,formatter:'{b} {d}%',...ts(fontsOf(f).label,'#334155')}}]}}
  else if(sp.type==='scatter'){const mx=q.measures[0]||{f:'QTY',agg:'sum'},my=q.measures[1]||{f:'Total Price',agg:'sum'};
   opt={...base,xAxis:{...axisVal,name:mName(mx)},yAxis:axisVal,
    series:[{type:'scatter',symbolSize:12,data:q.entries.map(([k,rows])=>({name:label(q.x,k),value:[agg(rows,mx),agg(rows,my)]}))}]}}
@@ -150,23 +161,23 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
    detail:{formatter:P.compact,fontSize:24},data:[{value:v,name:mName(m)}],max:Math.max(v*1.4,1)}]}}
  else if(sp.type==='funnel'){const m=q.measures[0]||{f:'QTY',agg:'sum'};
   opt={...base,tooltip:{...P.TT},series:[{type:'funnel',left:'12%',width:'76%',sort:'descending',
-   label:{show:true,position:'inside',formatter:'{b}'},
+   label:{show:true,position:'inside',formatter:'{b}',...ts(fontsOf(f).label,'#fff')},
    data:q.entries.map(([k,rows])=>({name:label(q.x,k),value:agg(rows,m)}))}]}}
  else if(sp.type==='treemap'){const m=q.measures[0]||{f:'QTY',agg:'sum'};
   opt={tooltip:{...P.TT},series:[{type:'treemap',roam:false,breadcrumb:{show:false},
    label:{formatter:p=>p.name+'\n'+P.compact(p.value)},
    data:q.entries.map(([k,rows])=>({name:label(q.x,k),value:agg(rows,m)}))}]}}
  else if(sp.type==='radar'){const max=Math.max(...q.measures.flatMap(m=>seriesData(m)),1);
-  opt={...base,radar:{indicator:cats.map(n=>({name:n,max})),axisName:{color:'#52616d',fontSize:10}},
+  opt={...base,radar:{indicator:cats.map(n=>({name:n,max})),axisName:ts(fontsOf(f).axis,'#52616d')},
    series:[{type:'radar',areaStyle:{opacity:.2},data:q.measures.map(m=>({name:mName(m),value:seriesData(m)}))}]}}
  else if(sp.type==='heatmap'){const m=q.measures[0]||{f:'QTY',agg:'sum'};
   const legVals=q.leg?q.legVals:['Value'];let mx=1;const data=[];
   q.entries.forEach(([k,rows],xi)=>legVals.forEach((lv,yi)=>{const v=agg(q.leg?rows.filter(r=>val(r,q.leg)===lv):rows,m);
    mx=Math.max(mx,v);data.push([xi,yi,v])}));
   opt={...base,tooltip:{...P.TT,formatter:p=>`${esc(cats[p.value[0]])} | ${esc(legVals[p.value[1]])}<br><b>${P.compact(p.value[2])}</b>`},
-   xAxis:axisCat,yAxis:{type:'category',data:legVals,axisLabel:{color:'#64748b',fontSize:10}},
+   xAxis:axisCat,yAxis:{type:'category',data:legVals,axisLabel:ts(fontsOf(f).axis,'#64748b')},
    visualMap:{min:0,max:mx,calculable:false,orient:'horizontal',left:'center',bottom:0,inRange:{color:['#e6f4ff','#118dff','#0b2f6b']}},
-   series:[{type:'heatmap',data,label:{show:f.label,formatter:p=>P.compact(p.value[2]),fontSize:9}}]}}
+   series:[{type:'heatmap',data,label:{show:f.label,formatter:p=>P.compact(p.value[2]),...ts(fontsOf(f).label,'#334155')}}]}}
  else if(sp.type==='map'){const m=q.measures[0]||{f:'Invoice Number',agg:'sum'};
   const data=q.entries.map(([k,rows])=>({name:k==='UAE'?'ARE':k,real:agg(rows,m),value:Math.log10(agg(rows,m)+1)}));
   opt={tooltip:{...P.TT,formatter:p=>p.data?`<b>${esc(P.DEMO[p.data.name]||p.name)}</b><br>${esc(mName(m))}: <b>${P.fmt(p.data.real)}</b>`:'No data'},
@@ -339,14 +350,33 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
      `<option ${o===f.sort?'selected':''}>${o}</option>`).join('')}</select></div>
    <div class="fmt-row"><span>Top N</span><input type="text" id="fTopN" value="${f.topN}"></div>
    <div class="fmt-row"><span>Dashboard theme</span><select id="fTheme">${Object.keys(THEMES).map(o=>
-     `<option ${o===theme?'selected':''}>${o}</option>`).join('')}</select></div>`;
+     `<option ${o===theme?'selected':''}>${o}</option>`).join('')}</select></div>
+   ${[['title','Title font'],['label','Label font'],['axis','Axis font'],['text','Text box font']].map(([k,l])=>{const fn=fontsOf(f)[k];return `
+   <h4>${l}</h4>
+   <div class="font-grid">
+    <select data-font="${k}:family" aria-label="${l} family">${FONTS.map(o=>`<option ${o===fn.family?'selected':''}>${o}</option>`).join('')}</select>
+    <input type="number" min="8" max="72" data-font="${k}:size" value="${fn.size}" aria-label="${l} size">
+    <input type="color" data-font="${k}:color" value="${fn.color||'#173f5f'}" aria-label="${l} color">
+    <span class="font-toggles">
+     <button type="button" data-fonttoggle="${k}:bold" class="${fn.bold?'on':''}" title="Bold" aria-label="Bold"><b>B</b></button>
+     <button type="button" data-fonttoggle="${k}:italic" class="${fn.italic?'on':''}" title="Italic" aria-label="Italic"><i>I</i></button>
+     <button type="button" data-fonttoggle="${k}:underline" class="${fn.underline?'on':''}" title="Underline" aria-label="Underline"><u>U</u></button>
+    </span>
+    <select data-font="${k}:align" aria-label="${l} align">${['left','center','right'].map(o=>`<option ${o===fn.align?'selected':''}>${o}</option>`).join('')}</select>
+   </div>`}).join('')}`;
   const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onchange=()=>{pushUndo();fn(el);markDirty(selected);drawProps()}};
   bind('fTitle',el=>{f.title=el.value;sp.title=el.value});
   bind('fColor',el=>f.color=el.value);bind('fLabel',el=>f.label=el.checked);
   bind('fLegend',el=>f.legend=el.value);bind('fGrid',el=>f.gridline=el.checked);
   bind('fAxis',el=>f.axis=el.checked);bind('fSmooth',el=>f.smooth=el.checked);
   bind('fSort',el=>f.sort=el.value);bind('fTopN',el=>f.topN=Math.max(1,+el.value||15));
-  bind('fTheme',el=>{theme=el.value;applyTheme();dirty.forEach(x=>{if(x!==selected)renderVisual(x)})})}
+  bind('fTheme',el=>{theme=el.value;applyTheme();dirty.forEach(x=>{if(x!==selected)renderVisual(x)})});
+  body.querySelectorAll('[data-font]').forEach(el=>el.onchange=()=>{pushUndo();
+   const [k,prop]=el.dataset.font.split(':');fontsOf(f)[k][prop]=prop==='size'?Math.min(72,Math.max(8,+el.value||10)):el.value;
+   markDirty(selected);drawProps()});
+  body.querySelectorAll('[data-fonttoggle]').forEach(el=>el.onclick=()=>{pushUndo();
+   const [k,prop]=el.dataset.fonttoggle.split(':');fontsOf(f)[k][prop]=!fontsOf(f)[k][prop];
+   markDirty(selected);drawProps()})}
  else{const years=[...new Set(P.DATA.map(r=>r[0]))].sort();
   const countries=[...new Set(P.DATA.map(r=>P.DEMO[r[5]]||r[5]))].sort();
   const vf=sp.filters.field,vals=vf?[...new Set(P.DATA.map(r=>String(val(r,vf))))].sort().slice(0,60):[];
