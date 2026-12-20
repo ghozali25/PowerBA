@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PBIX Viewer (prototype)</title>
+<title>PowerBA</title>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -20,7 +20,7 @@ button.primary{background:#0f766e;color:#fff;border-color:#0f766e}
 td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 #status{padding:8px 20px;color:#374151;font-size:13px}.wide{grid-column:1/-1}
 </style></head><body>
-<header><h1>PBIX Viewer — prototype</h1><div>Sample dashboard · live data · slicer recalculates in browser</div></header>
+<header><h1>PowerBA</h1><div>Sample dashboard · live data · slicer recalculates in browser</div></header>
 <div class="bar">
   <input id="url" type="url" placeholder="Google Sheets link / CSV URL / Excel-SharePoint download link (.xlsx)">
   <button class="primary" onclick="loadUrl()">Load live data</button>
@@ -97,4 +97,4 @@ $('pbix').onchange=async e=>{const f=e.target.files[0];if(!f)return;
    p.visuals.map(v=>v.type).join(', ')+')').join(' · ');
  if(!rows.length)loadSample()};
 loadSample().catch(()=>{$('status').textContent='Serve over http (python3 -m http.server) to load sample CSV.'});
-</script></body></html>
+</script><nav style="position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:99"><a href="fmcg.html">FMCG Dashboard</a><a href="visuals.html">Visuals</a><a href="designs.html">Designs</a></nav></body></html>
