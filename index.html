@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PowerBA — Dashboards</title>
+<title>PowerBA</title>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#f1f5f9;color:#0f172a}
@@ -12,7 +12,6 @@ aside{width:240px;flex:0 0 240px;background:#0b1220;color:#cbd5e1;padding:20px 1
 .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#14b8a6,#2563eb);display:grid;place-items:center;font-size:18px}
 .nav a{display:flex;gap:10px;align-items:center;color:#cbd5e1;padding:10px 12px;border-radius:9px;font-size:14px;margin:2px 0}
 .nav a:hover{background:#1e293b;text-decoration:none}.nav a.active{background:#0f766e;color:#fff}
-.sidefoot{margin-top:28px;padding:12px;border:1px solid #1e293b;border-radius:12px;font-size:12px;line-height:1.5;color:#94a3b8}
 main{flex:1;min-width:0;padding:24px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
 h1{margin:0;font-size:24px}.sub{color:#64748b;font-size:13px;margin-top:4px}
@@ -25,7 +24,7 @@ h1{margin:0;font-size:24px}.sub{color:#64748b;font-size:13px;margin-top:4px}
 th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#64748b;background:#f8fafc;padding:12px 16px;border-bottom:1px solid #e2e8f0}
 td{padding:14px 16px;border-bottom:1px solid #eef2f7;vertical-align:middle}tr:hover td{background:#f8fafc}
 .name{font-weight:700}.muted{color:#64748b;font-size:12px;margin-top:2px}
-.badge{display:inline-block;background:#ccfbf1;color:#115e59;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700}
+.count{color:#64748b;font-size:13px}
 .urlcell{display:flex;align-items:center;gap:8px;max-width:340px}.urlcell a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace;font-size:12px}
 .iconbtn{border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:6px 9px;cursor:pointer;font-size:12px;font-weight:600;color:#334155}
 .iconbtn:hover{background:#f1f5f9}.actions{display:flex;gap:6px;white-space:nowrap}.danger{color:#b91c1c}
@@ -34,24 +33,23 @@ td{padding:14px 16px;border-bottom:1px solid #eef2f7;vertical-align:middle}tr:ho
 </style></head><body>
 <div class="layout">
 <aside>
-  <div class="brand"><span class="logo">▦</span> PowerBA</div>
+  <div class="brand">PowerBA</div>
   <nav class="nav">
-    <a class="active" href="index.html">▦ Dashboards</a>
-    <a href="visuals.html">◧ Visuals Gallery</a>
-    <a href="designs.html">✦ Designs Gallery</a>
-    <a href="fmcg.html">▤ FMCG Export</a>
+    <a class="active" href="index.html">Dashboards</a>
+    <a href="visuals.html">Visuals</a>
+    <a href="designs.html">Designs</a>
+    <a href="fmcg.html">FMCG Export</a>
   </nav>
-  <div class="sidefoot">Power BI duplicate buatan sendiri.<br>Upload .pbix, dashboard tampil sebagai baris tabel dengan URL dan action edit.</div>
 </aside>
 <main>
-  <div class="topbar"><div><h1>Dashboards</h1><div class="sub">Uploaded .pbix dashboards, URLs and actions</div></div>
-  <span class="badge" id="count"></span></div>
+  <div class="topbar"><h1>Dashboards</h1>
+  <span class="count" id="count"></span></div>
   <section class="card">
     <div class="toolbar">
-      <input class="search" id="search" type="search" placeholder="Search dashboards...">
+      <input class="search" id="search" type="search" placeholder="Search">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" id="resetBtn" type="button">Reset list</button>
-        <label class="btn primary" for="uploadPbix">⬆ Upload .pbix</label>
+        <label class="btn primary" for="uploadPbix">Upload .pbix</label>
         <input id="uploadPbix" type="file" accept=".pbix" hidden>
       </div>
     </div>
@@ -59,15 +57,15 @@ td{padding:14px 16px;border-bottom:1px solid #eef2f7;vertical-align:middle}tr:ho
       <thead><tr><th>Name</th><th>Source .pbix</th><th>Pages / Visuals</th><th>URL</th><th>Updated</th><th>Actions</th></tr></thead>
       <tbody id="rows"></tbody>
     </table><div class="empty" id="empty" hidden>No dashboards found.</div></div>
-    <div class="status" id="status">Ready.</div>
+    <div class="status" id="status"></div>
   </section>
 </main></div>
 <script>
 const KEY='powerba-dashboards-v1';
 const seed=[
  {id:'fmcg-export',name:'FMCG Export',source:'FMCG_Export_2.pbix',pages:1,visuals:9,url:'fmcg.html',updated:'2026-12-20'},
- {id:'visuals',name:'Visuals Gallery',source:'—',pages:1,visuals:28,url:'visuals.html',updated:'2026-12-20'},
- {id:'designs',name:'Designs Gallery',source:'—',pages:1,visuals:5,url:'designs.html',updated:'2026-12-20'}
+ {id:'visuals',name:'Visuals',source:'-',pages:1,visuals:28,url:'visuals.html',updated:'2026-12-20'},
+ {id:'designs',name:'Designs',source:'-',pages:1,visuals:5,url:'designs.html',updated:'2026-12-20'}
 ];
 let rows;
 try{rows=JSON.parse(localStorage.getItem(KEY))||seed}catch{rows=seed}
@@ -85,7 +83,7 @@ function render(){
  $('rows').innerHTML=list.map(r=>`<tr>
   <td><div class="name">${esc(r.name)}</div><div class="muted">/${esc(r.id)}/</div></td>
   <td>${esc(r.source)}</td>
-  <td><span class="badge">${r.pages} page${r.pages==1?'':'s'} · ${r.visuals} visuals</span></td>
+  <td>${r.pages} page${r.pages==1?'':'s'} · ${r.visuals} visuals</td>
   <td><div class="urlcell"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(absUrl(r.url))}</a><button class="iconbtn" data-copy="${esc(absUrl(r.url))}" title="Copy URL">Copy</button></div></td>
   <td>${esc(r.updated)}</td>
   <td><div class="actions">
@@ -94,17 +92,17 @@ function render(){
     <button class="iconbtn danger" data-del="${esc(r.id)}">Delete</button>
   </div></td></tr>`).join('');
  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch{b.textContent='Copy failed'}setTimeout(()=>b.textContent='Copy',1400)});
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.id===b.dataset.del);if(confirm('Delete "'+r.name+'" from list?')){rows=rows.filter(x=>x.id!==r.id);save();render();$('status').textContent='Deleted '+r.name+'.'}});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.id===b.dataset.del);if(confirm('Delete "'+r.name+'" from list?')){rows=rows.filter(x=>x.id!==r.id);save();render();$('status').textContent=''}});
 }
 $('search').addEventListener('input',render);
-$('resetBtn').onclick=()=>{rows=seed;save();render();$('status').textContent='List reset.'};
+$('resetBtn').onclick=()=>{rows=seed;save();render();$('status').textContent=''};
 $('uploadPbix').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
- $('status').textContent='Parsing '+file.name+' ...';
+ $('status').textContent='Parsing '+file.name;
  try{
   const zip=await JSZip.loadAsync(file);
   const layoutFile=zip.file('Report/Layout');
-  if(!layoutFile)throw new Error('Report/Layout tidak ditemukan');
+  if(!layoutFile)throw new Error('Report/Layout not found');
   const buf=await layoutFile.async('arraybuffer');
   const text=new TextDecoder('utf-16le').decode(buf);
   const layout=JSON.parse(text);
@@ -113,8 +111,8 @@ $('uploadPbix').addEventListener('change',async e=>{
   const slug=slugify(file.name);
   const row={id:slug,name:file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' '),source:file.name,pages:pages.length||1,visuals,url:slug+'.html',updated:new Date().toISOString().slice(0,10)};
   rows=[row,...rows.filter(r=>r.id!==slug)];save();render();
-  $('status').textContent='Uploaded '+file.name+': '+row.pages+' page(s), '+visuals+' visual(s). URL: '+absUrl(row.url);
- }catch(err){$('status').textContent='Upload gagal: '+err.message}
+  $('status').textContent=file.name+' added.';
+ }catch(err){$('status').textContent='Upload failed: '+err.message}
  e.target.value='';
 });
 save();render();

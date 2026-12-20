@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Design Variants — PBIX Viewer</title><script src="echarts.min.js"></script>
+<title>Designs | PowerBA</title><script src="echarts.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(135deg,#dbe7f3,#eef6f5);color:#173f5f}
 header{padding:28px 36px 6px}h1{margin:0;font-size:30px;letter-spacing:-.02em}.sub{color:#5b7186;margin-top:6px}
@@ -52,17 +52,16 @@ main{padding:18px 36px 40px;display:grid;gap:22px}.card{background:#fff;border:1
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:10px}.dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:6px}
 @media(max-width:800px){main{padding:14px}.panel{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<header><h1>Design Variants</h1><div class="sub">Original PBIX Viewer designs · FMCG Export data · <span id="meta"></span> · pick a design, the visual updates live</div></header>
+<header><h1>Designs</h1></header>
 <main>
-<section class="card"><h2>KPI Card — 12 templates</h2><p>Light, dark, navy, mint and more, with sparkline / bar / donut / bullet / IBCS layers.</p><div class="sel" id="kpiSel"></div><div class="stage" id="kpiStage"></div></section>
-<section class="card"><h2>Date Picker — 6 themes</h2><p>Cream, dark-yellow, white, teal, pop-up canvas and preset sidebar. September 2022, the last month in the data.</p><div class="sel" id="dpSel"></div><div class="stage" id="dpStage"></div></section>
-<section class="card"><h2>Activity Gauge</h2><p>Revenue share of the top 5 categories. Full, 270° and semi arcs, with pattern fill.</p><div class="sel" id="agSel"></div><div class="stage" id="agStage"></div></section>
-<section class="card"><h2>Slicer Panel — 4 templates, 9 slicer types</h2><p>Dropdown, checkbox list, radio, buttons, range slider, date range, search, toggle switch and hierarchy tree in one panel.</p><div class="sel" id="spSel"></div><div class="stage" id="spStage"></div></section>
-<section class="card"><h2>Linear Gauge</h2><p>Linear, bar-in-bar, cylinder and thermometer, horizontal and vertical. Progress to a revenue target.</p><div class="sel" id="lgSel"></div><div class="stage" id="lgStage"></div></section>
+<section class="card"><h2>KPI Card</h2><div class="sel" id="kpiSel"></div><div class="stage" id="kpiStage"></div></section>
+<section class="card"><h2>Date Picker</h2><div class="sel" id="dpSel"></div><div class="stage" id="dpStage"></div></section>
+<section class="card"><h2>Activity Gauge</h2><div class="sel" id="agSel"></div><div class="stage" id="agStage"></div></section>
+<section class="card"><h2>Slicer Panel</h2><div class="sel" id="spSel"></div><div class="stage" id="spStage"></div></section>
+<section class="card"><h2>Linear Gauge</h2><div class="sel" id="lgSel"></div><div class="stage" id="lgStage"></div></section>
 </main>
 <script>
 const D={"rev": 1564812898287.0, "qty": 2842573.0, "months": [["2019-04", 686730251.0], ["2019-05", 829573480.0], ["2019-06", 440303622.0], ["2019-07", 2705606163.0], ["2019-08", 2305747732.0], ["2019-09", 28449778.0], ["2019-10", 1876494852.0], ["2019-11", 3101688949.0], ["2019-12", 5868161154.0], ["2020-01", 7006714548.0], ["2020-02", 5853809444.0], ["2020-03", 41115832.0], ["2020-04", 43528278.0], ["2020-05", 167063180.0], ["2020-06", 1204275899.0], ["2020-07", 605196605.0], ["2020-08", 1875417632.0], ["2020-09", 8368002544.0], ["2020-10", 3927354550.0], ["2020-11", 2784572058.0], ["2020-12", 2599374152.0], ["2021-01", 5749696132.0], ["2021-02", 42531866659.0], ["2021-03", 88048054397.0], ["2021-04", 28259621414.0], ["2021-05", 51098364108.0], ["2021-06", 69489026667.0], ["2021-07", 16596962319.0], ["2021-08", 92407343634.0], ["2021-09", 66986594818.0], ["2021-10", 136579958888.0], ["2021-11", 100171280532.0], ["2021-12", 207881120944.0], ["2022-01", 247646069747.0], ["2022-02", 127099348014.0], ["2022-03", 217174899799.0], ["2022-04", 1271449052.0], ["2022-05", 2107909827.0], ["2022-06", 4363056622.0], ["2022-07", 4292927419.0], ["2022-08", 899405328.0], ["2022-09", 1838761264.0]], "cats": [["Category4", 627548043032.0], ["Category7", 518018821489.0], ["Category8", 139657454091.0], ["Category2", 116276913418.0], ["Category6", 86345597677.0], ["Category5", 65011989645.0], ["Category3", 9979107418.0], ["Category9", 1678457592.0], ["Category1", 284553276.0], ["Category10", 11960649.0]], "dests": [["IRQ", 836898370465.0], ["AFG", 201005874548.0], ["AZE", 199478418230.0], ["PAK", 104658754776.0], ["BHR", 83444357979.0], ["ROU", 34077814586.0], ["KWT", 31381835052.0], ["UAE", 26177845155.0]], "rows": 7701},fmt=v=>v>=1e12?(v/1e12).toFixed(2)+'T':v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':Math.round(v).toLocaleString();
-document.getElementById('meta').textContent=D.rows.toLocaleString()+' rows · revenue '+fmt(D.rev);
 const last12=D.months.slice(-12),prev12=D.months.slice(-24,-12);
 const sum=a=>a.reduce((s,x)=>s+x[1],0),rev12=sum(last12),revPrev=sum(prev12),delta=(rev12/revPrev-1)*100,target=rev12/0.87,pct=Math.round(rev12/target*100);
 function selector(id,items,fn){const el=document.getElementById(id);items.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(!i)b.className='on';b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(n)};el.appendChild(b)});fn(items[0])}
@@ -81,7 +80,7 @@ selector('kpiSel',kpiThemes,t=>{
  if(layer==='bullet')extra=`<div class="bullet"><i style="width:${pct}%"></i><b style="left:100%"></b></div><div style="font-size:12px;margin-top:5px">Actual vs target (red tick)</div>`;
  if(layer==='donut')extra=`<div class="donut-wrap"><div class="donut"><span>${pct}%</span></div><div>Target<br><b>${fmt(target)}</b></div></div>`;
  document.getElementById('kpiStage').innerHTML=`<div class="kpi ${kpiClass[t]}"><div class="lab">Total Revenue · last 12 months</div><div class="val">${fmt(rev12)}</div>
- <span class="delta" style="color:${delta>=0?'#16a34a':'#e5484d'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toFixed(1)}%</span> <span style="opacity:.75">vs previous 12 months (${fmt(revPrev)})</span>${extra}</div>`;
+ <span class="delta" style="color:${delta>=0?'#16a34a':'#e5484d'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toFixed(1)}%</span> <span style="opacity:.75">vs prev. 12 months (${fmt(revPrev)})</span>${extra}</div>`;
  const cv=document.getElementById('kcv');if(cv)spark(cv,t==='Neon'?'#22d3ee':'#14b8a6');
 });
 /* Date picker */
@@ -92,7 +91,7 @@ function calendar(){let h='<div class="cal"><b>Su</b><b>Mo</b><b>Tu</b><b>We</b>
 const dpThemes=['Cream','Dark Yellow','White','Teal','Pop-up','Preset Sidebar'];
 selector('dpSel',dpThemes,t=>{
  const st=document.getElementById('dpStage');
- if(t==='Pop-up'){st.innerHTML=`<div class="dp-popup-wrap"><button class="bigbtn" id="popBtn">📅 12 Sep 2022 – 19 Sep 2022</button><div id="popBox" style="display:none;margin-top:14px"><div class="dp dp-white"><h3><span>‹</span> September 2022 <span>›</span></h3>${calendar()}</div></div></div>`;
+ if(t==='Pop-up'){st.innerHTML=`<div class="dp-popup-wrap"><button class="bigbtn" id="popBtn">12 Sep 2022 – 19 Sep 2022</button><div id="popBox" style="display:none;margin-top:14px"><div class="dp dp-white"><h3><span>‹</span> September 2022 <span>›</span></h3>${calendar()}</div></div></div>`;
   document.getElementById('popBtn').onclick=()=>{const b=document.getElementById('popBox');b.style.display=b.style.display==='none'?'block':'none'};return}
  if(t==='Preset Sidebar'){st.innerHTML=`<div class="dp dp-white dp-preset"><aside>${['All time','Last 12 months','Last 6 months','Last 3 months','Year to date','Custom'].map((x,i)=>`<button class="${i===1?'on':''}">${x}</button>`).join('')}</aside><div class="inner"><h3><span>‹</span> September 2022 <span>›</span></h3>${calendar()}</div></div>`;
   st.querySelectorAll('aside button').forEach(b=>b.onclick=()=>{st.querySelectorAll('aside button').forEach(x=>x.classList.remove('on'));b.classList.add('on')});return}
