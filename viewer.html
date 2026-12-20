@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230e7490'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
 <title>PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1845"></script><link rel="stylesheet" href="css/bklit.css?v=20261220-1845"><script src="js/bklit-charts.js?v=20261220-1845"></script>
-<script src="js/dax.js?v=20261220-1845"></script>
-<script src="js/pbix-data.js?v=20261220-1845"></script><script src="js/pbix-format.js?v=20261220-1845"></script>
-<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1845"><link rel="stylesheet" href="css/example.css?v=20261220-1845">
+<script src="js/echarts.min.js?v=20261220-1820"></script><link rel="stylesheet" href="css/bklit.css?v=20261220-1820"><script src="js/bklit-charts.js?v=20261220-1820"></script>
+<script src="js/dax.js?v=20261220-1820"></script>
+<script src="js/pbix-data.js?v=20261220-1820"></script><script src="js/pbix-format.js?v=20261220-1820"></script>
+<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1820"><link rel="stylesheet" href="css/example.css?v=20261220-1820">
 <style>
 #pageTabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 28px 0}
 #pageTabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:600 12px "Segoe UI",system-ui,sans-serif;color:#173f5f}
@@ -427,9 +427,9 @@ async function boot(){
  }
  render();let lastW=innerWidth;addEventListener('resize',()=>{if(document.body.classList.contains('editing'))return;if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;render()}});
  document.addEventListener('powerba-visual-resize',()=>{(window.__pbaCharts||[]).forEach(c=>{try{c.resize()}catch(e){}})});
- const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1845';document.body.appendChild(s);
+ const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1820';document.body.appendChild(s);
 }
 boot();
 </script>
-<script src="js/powerba-ui.js?v=20261220-1845"></script>
+<script src="js/powerba-ui.js?v=20261220-1820"></script>
 </body></html>

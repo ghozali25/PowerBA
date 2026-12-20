@@ -294,7 +294,9 @@ function renderVisual(el: Element, d: VisualData): boolean {
     const pairs = topOther(labels, series[0].data.map((v) => v || 0));
     const total = pairs.reduce((a, p) => a + p[1], 0) || 1;
     const data = pairs.map(([label, value], i) => ({ label, value, color: VPAL[i % VPAL.length] }));
-    const size = Math.max(120, Math.min(el.clientWidth || 300, (el.clientHeight || 260) - 44));
+    const perRow = Math.max(2, Math.floor((el.clientWidth || 300) / 140));
+    const legendH = Math.ceil(data.length / perRow) * 16 + 10;
+    const size = Math.max(120, Math.min(el.clientWidth || 300, (el.clientHeight || 260) - legendH));
     mount(el, wrap(
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", height: "100%" }}>
         <PieChart data={data} size={size} innerRadius={/pie/i.test(type) && !/donut/i.test(type) ? 0 : size * 0.31}
