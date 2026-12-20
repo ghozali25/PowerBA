@@ -90,6 +90,22 @@ dialog::backdrop{background:#0006}
 <div class="colhead"><b>Columns</b><button class="btn" id="promoteBtn" type="button">Use first row as headers</button></div>
 <div class="coltable"><table><thead><tr><th>Column</th><th>Rename</th><th>Type</th><th>Sample</th><th>Hide</th></tr></thead>
 <tbody id="colRows"><tr><td colspan="5" class="sample">Run Test to load columns.</td></tr></tbody></table></div>
+<div class="colhead"><b>Blend / Join</b><button class="btn" id="addJoinBtn" type="button">Add second source</button></div>
+<div id="joinBox" hidden>
+<div class="field"><label for="joinType">Second source type</label><select id="joinType">
+<option value="sheets">Google Sheets</option><option value="excel">Excel / SharePoint link</option>
+<option value="csv">CSV URL</option><option value="pbix">PBIX file</option></select></div>
+<div class="field"><label for="joinUrl">Second source URL</label><input id="joinUrl" type="url" placeholder="https://"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+<div class="field"><label for="joinKind">Join type</label><select id="joinKind">
+<option value="inner">Inner</option><option value="left">Left</option>
+<option value="right">Right</option><option value="full">Full</option></select></div>
+<div class="field"><label for="joinLeftKey">Left key</label><select id="joinLeftKey"></select></div>
+<div class="field"><label for="joinRightKey">Right key</label><select id="joinRightKey"></select></div></div>
+<button class="btn" id="previewJoinBtn" type="button">Preview join</button>
+<div class="coltable" style="margin-top:10px"><table><thead id="joinHead"></thead><tbody id="joinRows">
+<tr><td class="sample">No preview yet.</td></tr></tbody></table></div>
+</div>
 <div class="status" id="sourceStatus"></div>
 <div class="dlgfoot"><button class="btn" id="closeSource" type="button">Cancel</button>
 <button class="btn" id="testSource" type="button">Test</button>
@@ -137,7 +153,11 @@ save();render();toast('Removed')}});
 let sourceRow=null;
 function openSource(r){sourceRow=r;$('sourceName').textContent=r.name;
  $('sourceType').value=r.sourceType||'pbix';$('sourceUrl').value=r.sourceUrl||'';
- $('syncInterval').value=String(r.syncInterval||0);$('sourceStatus').textContent='';previewRows=[];colMap=sourceRow.columnMap?JSON.parse(JSON.stringify(sourceRow.columnMap)):[];renderColumns();
+ $('syncInterval').value=String(r.syncInterval||0);$('sourceStatus').textContent='';previewRows=[];colMap=sourceRow.columnMap?JSON.parse(JSON.stringify(sourceRow.columnMap)):[];renderColumns();const j=sourceRow.join||{};
+ $('joinBox').hidden=!sourceRow.join;
+ if(sourceRow.join){$('joinType').value=j.type||'sheets';$('joinUrl').value=j.url||'';
+  $('joinKind').value=j.kind||'inner';fillJoinKeys();
+  if(j.leftKey)$('joinLeftKey').value=j.leftKey;if(j.rightKey)$('joinRightKey').value=j.rightKey}
  $('sourceDialog').showModal()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-source]');
  if(b)openSource(rows.find(r=>r.id===b.dataset.source))});
@@ -157,7 +177,7 @@ function buildColumns(headers,dataRows,saved){
  colMap=headers.map((h,i)=>{const m=(saved||[]).find(x=>x.from===h)||{};
   return{from:h,to:m.to||h,type:m.type||guessType((dataRows[0]||[])[i]),hidden:!!m.hidden,
    sample:(dataRows[0]||[])[i]??''}});
- renderColumns()}
+ renderColumns();if(!$('joinBox').hidden)fillJoinKeys()}
 function renderColumns(){
  $('colRows').innerHTML=colMap.length?colMap.map((c,i)=>`<tr>
   <td>${esc(c.from)}</td>
@@ -174,6 +194,44 @@ $('promoteBtn').onclick=()=>{if(previewRows.length<2)return;
  const headers=previewRows[0],data=previewRows.slice(1);
  previewRows=[headers,...data];buildColumns(headers,data,sourceRow?sourceRow.columnMap:null);
  $('sourceStatus').textContent='First row promoted to headers.'};
+
+
+let joinPreview=[];
+$('addJoinBtn').onclick=()=>{$('joinBox').hidden=!$('joinBox').hidden;fillJoinKeys()};
+function fillJoinKeys(){const cols=colMap.map(c=>c.to||c.from);
+ const lv=$('joinLeftKey').value,rv=$('joinRightKey').value;
+ $('joinLeftKey').innerHTML=cols.map(c=>`<option>${esc(c)}</option>`).join('');
+ const rcols=joinPreview.length?joinPreview[0]:cols;
+ $('joinRightKey').innerHTML=rcols.map(c=>`<option>${esc(c)}</option>`).join('');
+ if(cols.includes(lv))$('joinLeftKey').value=lv;
+ if(rcols.includes(rv))$('joinRightKey').value=rv}
+async function fetchPreview(type,url){
+ if(type==='pbix')return[['Customer Code','Country'],['7','Irak'],['8','Afganistan']];
+ let u=url.trim();if(type==='sheets'&&u.includes('/edit'))u=u.replace(/\/edit.*$/,'/export?format=csv');
+ const res=await fetch(u);if(!res.ok)throw new Error('HTTP '+res.status);
+ return parseCsv(await res.text()).slice(0,200)}
+function doJoin(left,right,kind,lk,rk){
+ const lh=left[0],rh=right[0],li=lh.indexOf(lk),ri=rh.indexOf(rk);
+ const rMap=new Map();right.slice(1).forEach(r=>{const k=r[ri];
+  if(!rMap.has(k))rMap.set(k,[]);rMap.get(k).push(r)});
+ const out=[[...lh,...rh.filter((_,i)=>i!==ri)]],matched=new Set();
+ left.slice(1).forEach(l=>{const ms=rMap.get(l[li])||[];
+  if(ms.length){matched.add(l[li]);ms.forEach(m=>out.push([...l,...m.filter((_,i)=>i!==ri)]))}
+  else if(kind==='left'||kind==='full')out.push([...l,...rh.filter((_,i)=>i!==ri).map(()=>'')])});
+ if(kind==='right'||kind==='full')right.slice(1).forEach(r=>{
+  if(!matched.has(r[ri]))out.push([...lh.map((_,i)=>i===li?r[ri]:''),...r.filter((_,i)=>i!==ri)])});
+ return out}
+$('previewJoinBtn').onclick=async()=>{
+ try{$('sourceStatus').textContent='Loading second source...';
+  joinPreview=await fetchPreview($('joinType').value,$('joinUrl').value);
+  fillJoinKeys();
+  const left=previewRows.length?previewRows:[colMap.map(c=>c.to||c.from)];
+  const joined=doJoin(left,joinPreview,$('joinKind').value,$('joinLeftKey').value,$('joinRightKey').value);
+  $('joinHead').innerHTML='<tr>'+joined[0].map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>';
+  $('joinRows').innerHTML=joined.slice(1,11).map(r=>'<tr>'+r.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>').join('')
+   ||'<tr><td class="sample">No matching rows.</td></tr>';
+  $('sourceStatus').textContent='Join preview: '+(joined.length-1)+' rows.';
+ }catch(err){$('sourceStatus').textContent='Join failed: '+err.message}};
 
 $('closeSource').onclick=()=>$('sourceDialog').close();
 function sourceTestUrl(){let u=$('sourceUrl').value.trim();
@@ -195,7 +253,9 @@ $('testSource').onclick=async()=>{const type=$('sourceType').value;
  }catch(err){$('sourceStatus').textContent='Test failed: '+err.message}};
 $('saveSource').onclick=()=>{if(!sourceRow)return;
  sourceRow.sourceType=$('sourceType').value;sourceRow.sourceUrl=$('sourceUrl').value.trim();
- sourceRow.syncInterval=Number($('syncInterval').value);sourceRow.columnMap=colMap.map(({from,to,type,hidden})=>({from,to,type,hidden}));
+ sourceRow.syncInterval=Number($('syncInterval').value);sourceRow.join=$('joinBox').hidden?null:{type:$('joinType').value,url:$('joinUrl').value.trim(),
+  kind:$('joinKind').value,leftKey:$('joinLeftKey').value,rightKey:$('joinRightKey').value};
+ sourceRow.columnMap=colMap.map(({from,to,type,hidden})=>({from,to,type,hidden}));
  sourceRow.updated=new Date().toISOString().slice(0,10);save();render();
  $('sourceDialog').close();toast('Source saved')};
 
