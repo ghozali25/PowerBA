@@ -71,20 +71,20 @@ body.editing{padding-left:calc(var(--pba-nav) + 260px);padding-right:300px}body.
 html[data-theme=dark] #fieldsPanel,html[data-theme=dark] #propsPanel{background:#101012;border-color:#27272a;color:#fafafa}
 html[data-theme=dark] .field-item,html[data-theme=dark] .prop-tabs button{background:#101012;border-color:#27272a;color:#fafafa}
 @media(max-width:1100px){#fieldsPanel,#propsPanel{display:none!important}body.editing{padding-right:0}}
-</style><link rel="stylesheet" href="powerba-ui.css"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body><div id="wrap"><div id="page">
+</style><link rel="stylesheet" href="powerba-ui.css"><link rel="stylesheet" href="editor.css"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body><div id="wrap"><div id="page">
 <div id="title">FMCG Export</div>
 <div class="slicer" id="sYear" style="left:857px;width:151px"></div>
 <div class="slicer" id="sCountry" style="left:1008px;width:265px"></div>
-<div class="v" id="kpis"></div>
-<div class="v" style="left:0;top:159px;width:979px;height:148px"><h3>Total Revenue</h3><div class="chart" id="combo"></div></div>
-<div class="v" style="left:1015px;top:159px;width:251px;height:148px"><h3>By Year</h3><div class="scroll" id="tblYear"></div></div>
-<div class="v" style="left:0;top:316px;width:417px;height:404px"><h3>Destination | Sum of Invoice Number</h3>
+<div class="v" id="kpis" data-vid="kpis"></div>
+<div class="v" data-vid="combo" style="left:0;top:159px;width:979px;height:148px"><h3>Total Revenue</h3><div class="chart" id="combo"></div></div>
+<div class="v" data-vid="tblYear" style="left:1015px;top:159px;width:251px;height:148px"><h3>By Year</h3><div class="scroll" id="tblYear"></div></div>
+<div class="v" data-vid="dest" style="left:0;top:316px;width:417px;height:404px"><h3>Destination | Sum of Invoice Number</h3>
 <div class="map-tools"><div class="seg" role="group" aria-label="Map mode"><button type="button" id="modeFilled" class="on">Filled</button><button type="button" id="modeBubble">Bubble</button></div>
 <select id="mapFocus" aria-label="Focus map"><option value="world">World</option><optgroup label="Region"><option value="region:Asia">Asia</option><option value="region:Middle East">Middle East</option><option value="region:Europe">Europe</option><option value="region:Africa">Africa</option><option value="region:Americas">Americas</option></optgroup><optgroup label="Country" id="focusCountries"></optgroup></select>
 <button type="button" class="reset" id="mapReset">Reset</button></div>
 <div class="chart" id="dest"></div></div>
-<div class="v" style="left:417px;top:316px;width:370px;height:404px"><h3>Category Product</h3><div class="chart" id="donut"></div></div>
-<div class="v" style="left:788px;top:308px;width:492px;height:412px"><h3>Destination × Country | Sum of Total Price</h3><div class="scroll" id="pivot"></div></div>
+<div class="v" data-vid="donut" style="left:417px;top:316px;width:370px;height:404px"><h3>Category Product</h3><div class="chart" id="donut"></div></div>
+<div class="v" data-vid="pivot" style="left:788px;top:308px;width:492px;height:412px"><h3>Destination × Country | Sum of Total Price</h3><div class="scroll" id="pivot"></div></div>
 </div></div>
 <aside id="fieldsPanel"><h4>Sources</h4><div class="field-item">Sales<small>7,701 rows</small></div><div class="field-item">Demographic<small>246 rows</small></div><h4>Fields</h4><div id="fieldList"></div></aside>
 <aside id="propsPanel"><div class="prop-tabs"><button type="button" data-tab="build" class="on">Build</button><button type="button" data-tab="format">Format</button><button type="button" data-tab="filters">Filters</button></div><div id="propBody"></div></aside>
@@ -260,6 +260,7 @@ function fit(){const nav=innerWidth>820?(document.body.classList.contains('pba-c
  const w=document.getElementById('wrap');w.style.width=1280*s+'px';w.style.height=720*s+'px';
  Object.values(charts).forEach(c=>c.resize())}
 addEventListener('resize',fit);render();fit();
+window.PBA={get DATA(){return DATA},get DEMO(){return DEMO},sel,render,filtered,charts,chart,fmt,compact,PALETTE,TT,grad,dropdown,fit,get mapReady(){return mapReady}};
 
 // ---- Edit mode: drag + resize visuals like Power BI (snap 8px, localStorage, export/import JSON) ----
 (function(){
@@ -329,31 +330,4 @@ addEventListener('resize',fit);render();fit();
  if(new URLSearchParams(location.search).get('edit')==='1')setEdit(true);
 })();
 </script><script src="powerba-ui.js"></script>
-<script>
-(function(){
- const q=new URLSearchParams(location.search);
- if(q.get('edit')==='1'||q.get('admin')==='1')document.body.classList.add('admin');
- if(q.get('public')==='1'||window.self!==window.top)document.body.classList.add('pba-public');
- const fields=[['Date','date'],['Category','text'],['Invoice Number','number'],['Product Code','text'],['Customer Code','text'],['Destenation','text'],['QTY','number'],['Total Price','number'],['Country','text']];
- document.getElementById('fieldList').innerHTML=fields.map(f=>'<button type="button" class="field-item" data-field="'+f[0]+'">'+f[0]+'<small>'+f[1]+'</small></button>').join('');
- let tab='build',wellField='';
- const body=document.getElementById('propBody');
- function selected(){return document.querySelector('.editable.sel')}
- function titleOf(el){return el?(el.querySelector('h3')?.textContent||el.textContent.trim().slice(0,40)||el.dataset.eid):''}
- function draw(){
-  const el=selected(),name=titleOf(el);
-  if(tab==='build')body.innerHTML='<h4>'+name+'</h4>'+['X-axis','Y-axis','Legend','Values','Tooltip'].map(w=>'<div class="well"><b>'+w+'</b>'+(wellField||'Drop field')+'</div>').join('');
-  else if(tab==='format')body.innerHTML='<h4>Format</h4><label>Title<input type="text" id="propTitle" value="'+name.replace(/"/g,'&quot;')+'"></label><label>Accent<input type="color" id="propColor" value="#118dff" style="width:100%;height:34px"></label>';
-  else body.innerHTML='<h4>Filters</h4><div class="well"><b>Year</b>All</div><div class="well"><b>Country</b>All</div>';
-  const ti=document.getElementById('propTitle');
-  if(ti)ti.oninput=()=>{const h=el&&el.querySelector('h3');if(h)h.textContent=ti.value;else if(el&&el.id==='title')el.textContent=ti.value};
-  const co=document.getElementById('propColor');
-  if(co)co.oninput=()=>{if(el)el.style.borderColor=co.value};
- }
- document.querySelectorAll('.prop-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('.prop-tabs button').forEach(x=>x.classList.toggle('on',x===b));draw()});
- document.querySelectorAll('[data-field]').forEach(b=>b.onclick=()=>{wellField=b.dataset.field;tab='build';draw()});
- document.addEventListener('pointerdown',e=>{if(e.target.closest('.editable'))setTimeout(draw,30)},true);
- new MutationObserver(()=>{if(document.body.classList.contains('editing')){draw();fit()}}).observe(document.body,{attributes:true,attributeFilter:['class']});
- draw();if(document.body.classList.contains('editing'))fit();
-})();
-</script></body></html>
+<script>(function(){const q=new URLSearchParams(location.search);if(q.get('edit')==='1'||q.get('admin')==='1')document.body.classList.add('admin');if(q.get('public')==='1'||window.self!==window.top)document.body.classList.add('pba-public')})();</script><script src="editor.js"></script></body></html>
