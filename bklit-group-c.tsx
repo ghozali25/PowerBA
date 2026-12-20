@@ -36,6 +36,7 @@ import {
   GanttLabel,
   GanttLabelDescription,
   GanttLabels,
+  GanttToday,
   GanttTooltip,
 } from "./bklit-src/charts/gantt";
 import {
@@ -318,7 +319,7 @@ function HeatmapView({ d, design }: { d: Data; design: string }) {
   const chartH = Math.max(90, (h || 250) - 28); // legend strip below
   const cellByH = Math.min(34, Math.max(10, (chartH - 30) / 7));
   const weeks = Math.max(13, Math.min(model.columns.length,
-    Math.round((width - 44) / cellByH)));
+    Math.round((width - 52) / cellByH)));
   const shown = model.columns.slice(-weeks);
   // Quantiles over the shown window so levels keep their contrast.
   const values = shown.flatMap((c) => c.bins.map((b: any) => b.value))
@@ -333,7 +334,7 @@ function HeatmapView({ d, design }: { d: Data; design: string }) {
         ? 0 : 1 + thresholds.filter((t) => b.value > t).length,
     })),
   }));
-  const cell = Math.min((width - 44) / weeks, (chartH - 30) / 7);
+  const cell = Math.min((width - 52) / weeks, (chartH - 30) / 7);
   const marginTop = Math.max(24, Math.round((chartH - 7 * cell) / 2) + 10);
 
   const mono = design === "Mono";
@@ -354,14 +355,14 @@ function HeatmapView({ d, design }: { d: Data; design: string }) {
               data={columns}
               layout="fill"
               className="h-full"
-              margin={{ top: marginTop, right: 8, bottom: 2, left: 36 }}
+              margin={{ top: marginTop, right: 8, bottom: 2, left: 42 }}
               gap={design === "Dots" ? 3 : 2}
               levelStyles={levelStyles}
               weekStartDay={1}
             >
               <HeatmapCells cornerRadius={radius} rowOpacity={weekendFade} />
               <HeatmapXAxis />
-              <HeatmapYAxis tickFilter="odd" labelFormat="initial" rowOpacity={weekendFade} />
+              <HeatmapYAxis tickFilter="odd" labelFormat="full" rowOpacity={weekendFade} />
               <HeatmapTooltip
                 formatLabel={(_count: number, date: Date) => {
                   const v = model.daily.get(date.toDateString());
@@ -389,16 +390,7 @@ function HeatmapView({ d, design }: { d: Data; design: string }) {
    viewport is today..today+28d (month scale); defaultRevealed widens it to
    the previous month, so `today` = anchor + 1 month shows ~8 weeks. */
 function GanttView({ d, design }: { d: Data; design: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setHeight(el.clientHeight));
-    ro.observe(el);
-    setHeight(el.clientHeight);
-    return () => ro.disconnect();
-  }, []);
+  const { ref, w, h: height } = useBox<HTMLDivElement>();
 
   const cats = [...(d.cats || [])].sort((a, b) => b[1] - a[1]).slice(0, 7);
   const model = useMemo(() => {
@@ -412,7 +404,7 @@ function GanttView({ d, design }: { d: Data; design: string }) {
     const rows = cats.map(([name, value], i) => {
       const share = value / total;
       const startOff = Math.round(i * 3.2);
-      const dur = Math.max(10, Math.round(12 + 40 * Math.sqrt(share)));
+      const dur = Math.max(9, Math.round(10 + 32 * Math.sqrt(share)));
       const start = addDays(anchor, startOff);
       const end = addDays(start, dur);
       const kind = `cat${i}`;
@@ -436,7 +428,7 @@ function GanttView({ d, design }: { d: Data; design: string }) {
       };
     });
     const today = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1);
-    const deadline = addDays(anchor, 49);
+    const deadline = addDays(anchor, 42);
     return { rows, config, today, deadline, addDays };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, design]);
@@ -460,7 +452,7 @@ function GanttView({ d, design }: { d: Data; design: string }) {
         bodyHeight={rowHeight * n}
         style={{ height: "100%" }}
       >
-        <GanttLabels title="Category" width={118}>
+        <GanttLabels title="Category" width={!w || w < 520 ? 82 : 118}>
           {(row: any) => (
             <>
               <GanttLabel>{row.name}</GanttLabel>
@@ -470,6 +462,7 @@ function GanttView({ d, design }: { d: Data; design: string }) {
             </>
           )}
         </GanttLabels>
+        <GanttToday />
         <GanttAxis position="top" />
         <GanttGrid horizontal />
         {(design === "Progress" || design === "Milestone") && (
@@ -535,9 +528,9 @@ function useWorld() {
 }
 
 const RAMPS: Record<string, string[]> = {
-  blue: ["#bfdbfe", "#93c5fd", "#60a5fa", "#2563eb", "#1e40af"],
-  teal: ["#99f6e4", "#5eead4", "#2dd4bf", "#0d9488", "#115e59"],
-  mono: ["#d4d4d8", "#a1a1aa", "#737373", "#52525b", "#27272a"],
+  blue: ["#93c5fd", "#60a5fa", "#3b82f6", "#1d4ed8", "#172554"],
+  teal: ["#5eead4", "#2dd4bf", "#14b8a6", "#0f766e", "#042f2e"],
+  mono: ["#a1a1aa", "#71717a", "#52525b", "#3f3f46", "#09090b"],
   glow: ["#7dd3fc", "#38bdf8", "#0ea5e9", "#2563eb", "#7c3aed"],
 };
 
@@ -636,7 +629,7 @@ function QuantileLegend({ ramp, thresholds, hatch, inline }: {
           width: 12, height: 9, borderRadius: 2, display: "inline-block", flex: "none",
           background: hatch
             ? "repeating-linear-gradient(45deg, var(--muted-foreground) 0 1px, transparent 1px 4px)"
-            : NO_DATA,
+            : "color-mix(in oklch, var(--chart-label) 30%, var(--background))",
         }} />
         No data
       </span>
@@ -687,11 +680,13 @@ function ChoroplethView({ d, design }: { d: Data; design: string }) {
         <ChoroplethGraticule step={[20, 20]} />
         <ChoroplethFeatureComponent
           stroke="var(--background)"
-          strokeWidth={0.5}
-          fadedOpacity={0.45}
+          strokeWidth={0.6}
+          fadedOpacity={0.85}
           getFeatureColor={(f: any) => {
             const v = vals[featureCode(f)];
-            return v === undefined ? NO_DATA : colorOf(v);
+            return v === undefined
+              ? "color-mix(in oklch, var(--chart-label) 30%, var(--background))"
+              : colorOf(v);
           }}
           patterns={hatch
             ? <PatternPreset id="choropleth-nodata" preset="diagonal-up" color="var(--muted-foreground)" tileBackground={NO_DATA} opacity={0.55} />
@@ -705,8 +700,8 @@ function ChoroplethView({ d, design }: { d: Data; design: string }) {
             key={m.code}
             coordinates={m.coordinates}
             label={m.label}
-            shape="pin"
-            size={i === 0 ? 11 : 9}
+            shape={i === 0 ? "pin" : "circle"}
+            size={i === 0 ? 11 : 7}
             color={INK}
             stroke="var(--background)"
             pulse={i === 0 ? "always" : "hover"}

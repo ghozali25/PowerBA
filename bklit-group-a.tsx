@@ -672,7 +672,7 @@ function renderLive(d: Data, design: string): React.ReactNode {
         paused
         style={FILL}
         /* badge sits right of the live dot: ~12 + text width, needs ~96 */
-        margin={{ top: 16, right: 96, bottom: 28, left: 58 }}
+        margin={{ top: 16, right: 112, bottom: 32, left: 52 }}
         exaggerate={has("exaggerate", "tight")}
       >
       <LiveLine
@@ -692,7 +692,7 @@ function renderLive(d: Data, design: string): React.ReactNode {
           : {})}
       />
         <ChartTooltip showDatePill={false} />
-        <LiveXAxis numTicks={5} formatTime={labelAt} />
+        <LiveXAxis numTicks={4} formatTime={labelAt} />
         {!minimal && <LiveYAxis position="left" formatValue={compact} />}
       </LiveLineChart>
     </div>

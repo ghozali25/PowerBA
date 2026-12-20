@@ -208,15 +208,17 @@ function RingView({ d, design }: { d: Data; design: string }) {
   const data = rows.map(([label, value], i) => ({
     label: label.replace(/^category\s*/i,"Cat "), value, maxValue: max, color: label === "Other" ? "#94a3b8" : col(i),
   }));
-  const stroke = design === "Thin" ? 6 : design === "Thick" ? 22 : 14;
-  const gap = design === "Thick" ? 5 : 7;
+  const wanted = design === "Thin" ? 6 : design === "Thick" ? 22 : 14;
   return (
     <SquareLegend legend={<SideLegend progress items={data} />}>
       {(size) => {
         /* Rings grow outward from baseInnerRadius: solve it so the outermost
            ring lands inside the square (padding 8) at any stroke width. */
         const outer = size / 2 - 10;
-        const baseInner = Math.max(24, outer - data.length * (stroke + gap) + gap);
+        const gap = design === "Thick" ? 4 : 5;
+        const hole = Math.max(34, size * 0.2);
+        const stroke = Math.max(5, Math.min(wanted, (outer - hole) / data.length - gap));
+        const baseInner = Math.max(hole, outer - data.length * (stroke + gap) + gap);
         return (
           <div style={design === "Glow" ? { filter: "drop-shadow(0 0 12px color-mix(in oklch, var(--chart-2) 50%, transparent))" } : undefined}>
             <RingChart data={data as any} size={size} strokeWidth={stroke} ringGap={gap} baseInnerRadius={baseInner} padding={10}>
@@ -266,9 +268,9 @@ function Radial({ d, design }: { d: Data; design: string }) {
               angleType="band"
               maxValue={design === "Lines" ? maxSingle : maxStack}
               maxWidth={Math.min(w, h - 28)}
-              layout={{ bandOuter: 0.78, axisLabel: 0.9 } as any}
+              layout={{ bandOuter: 0.7, axisLabel: 0.84 } as any}
             >
-              <RadialAxis labelOrientation="tangential" />
+              <RadialAxis labelOrientation="horizontal" />
               {design === "Dots" ? <RadialDotBar rows={12} /> : null}
               {design === "Bars" || design === "Glow" ? <RadialBar cornerRadius={3} stackGap={1} /> : null}
               {design === "Lines" ? (
@@ -296,8 +298,8 @@ function Radar({ d, design }: { d: Data; design: string }) {
   const maxRev = Math.max(...buckets.map((m) => m[1]), 1);
   const maxInv = Math.max(...buckets.map((m) => m[2]), 1);
   const data = [
-    { label: "Revenue", color: "var(--chart-1)", values: Object.fromEntries(buckets.map(([, r], i) => [`b${i}`, (r / maxRev) * 100])) },
-    { label: "Invoice", color: "var(--chart-3)", values: Object.fromEntries(buckets.map(([, , v], i) => [`b${i}`, (v / maxInv) * 100])) },
+    { label: "Revenue", color: "var(--chart-1)", values: Object.fromEntries(buckets.map(([, r], i) => [`b${i}`, Math.sqrt(r / maxRev) * 88])) },
+    { label: "Invoice", color: "var(--chart-3)", values: Object.fromEntries(buckets.map(([, , v], i) => [`b${i}`, Math.sqrt(v / maxInv) * 88])) },
   ];
   /* RadarArea has no fillOpacity prop (fill is fixed at 0.15); Outline/Dots
      lower the polygon fill via a scoped style on the area paths only. */
@@ -309,10 +311,10 @@ function Radar({ d, design }: { d: Data; design: string }) {
           {cls ? (
             <style>{`.${cls} svg path{fill-opacity:${design === "Outline" ? 0 : 0.04} !important}`}</style>
           ) : null}
-          <RadarChart data={data as any} metrics={metrics as any} size={size} levels={4} margin={48}>
+          <RadarChart data={data as any} metrics={metrics as any} size={size} levels={4} margin={62}>
             <RadarGrid showLabels={false} />
             <RadarAxis />
-            <RadarLabels offset={14} fontSize={11} />
+            <RadarLabels offset={10} fontSize={10} />
             {data.map((x, i) => (
               <RadarArea
                 key={x.label}
@@ -335,7 +337,7 @@ function Funnel({ d, design }: { d: Data; design: string }) {
      for its label. */
   const rows = topN(d.cats, 4);
   const data = rows.map(([label, value], i) => ({
-    label: trunc(label, 16),
+    label: trunc(label.replace(/^category\s*/i, "Cat "), 12),
     value,
     color: label === "Other" ? "#94a3b8" : col(i),
     /* Outline: upstream has no stroke-only mode; a near-transparent gradient
@@ -353,7 +355,7 @@ function Funnel({ d, design }: { d: Data; design: string }) {
         data={data as any}
         orientation="vertical"
         edges={design === "Rounded" ? "curved" : "straight"}
-        layers={design === "Sharp" ? 1 : 2}
+        layers={1}
         gap={design === "Trapezoid" ? 0 : 6}
         showPercentage
         /* Value line dropped: label + % badge (2 lines) fits the narrow
@@ -362,7 +364,7 @@ function Funnel({ d, design }: { d: Data; design: string }) {
         showLabels
         formatValue={compact}
         labelLayout="grouped"
-        labelOrientation="vertical"
+        labelOrientation="horizontal"
         labelAlign="center"
         style={{ height: "100%", aspectRatio: "auto" } as any}
       />
@@ -482,21 +484,21 @@ function GaugeView({ d, design }: { d: Data; design: string }) {
 
 /* ------------------------------------------------------------- Sunburst */
 function Sunburst({ d, design }: { d: Data; design: string }) {
-  const cats = topN(d.cats, 5);
-  const dests = topN(d.dests, 5);
+  const cats = topN(d.cats, 4);
+  const dests = topN(d.dests, 4);
   const destTotal = dests.reduce((a, r) => a + r[1], 0) || 1;
   /* No cat×dest cross-tab in Data: each category ring is split across
      destinations by their overall share (same approximation as Sankey). */
   const data: any = {
     name: "Revenue",
     children: cats.map(([label, value], i) => ({
-      name: trunc(label, 18),
+      name: trunc(label.replace(/^category\s*/i, "Cat "), 10),
       color: label === "Other" ? "#94a3b8" : col(i),
       ...(design === "One Ring"
         ? { value }
         : {
             children: dests.map(([code, dv]) => ({
-              name: trunc(destLabel(d, code), 14),
+              name: trunc(destLabel(d, code), 10),
               value: (value * dv) / destTotal,
             })),
           }),
@@ -519,7 +521,7 @@ function Sunburst({ d, design }: { d: Data; design: string }) {
               <SunburstSegment key={arc.id} index={arc.arcIndex} />
             ))}
             <SunburstCenter />
-            <SunburstLabels fontSize={10} />
+            <SunburstLabels fontSize={9} />
           </SunburstChart>
         </div>
       )}
