@@ -9,7 +9,7 @@ const TYPES=[
  ['area','Area Chart'],['bar','Bar Chart'],['boxplot','Box Plot Chart'],
  ['candlestick','Candlestick Chart'],['choropleth','Choropleth Chart'],
  ['composed','Composed Chart'],['funnel','Funnel Chart'],['gantt','Gantt Chart'],
- ['gauge','Gauge'],['globe','Globe Chart'],['heatmap','Heatmap Chart'],
+ ['gauge','Gauge'],['globe','Globe Chart PowerBA'],['globebklit','Globe Chart Bklit'],['heatmap','Heatmap Chart'],
  ['line','Line Chart'],['live','Live Line Chart'],['particle','Particle Line'],
  ['pie','Pie Chart'],['profitloss','Profit/Loss Line'],['radar','Radar Chart'],
  ['radial','Radial Chart'],['ring','Ring Chart'],['sankey','Sankey Chart'],
@@ -416,6 +416,109 @@ function choropleth(el,d){
 }
 function globe(el,d){
  const {ctx,size,cv,showTip,hideTip}=setup(el),vals=destMap(d);
+ const max=Math.max(...Object.values(vals),1);
+ let feats=[],rot=[-55,-18],flat=0,flatTarget=0,drag=null,hover=false,prog=0;
+ /* segmented Globe | Map toggle, like bklit GlobeViewToggle */
+ const bar=document.createElement('div');
+ bar.style.cssText='position:absolute;top:8px;left:8px;display:flex;z-index:6;'+
+  'background:'+(dark()?'rgba(24,24,27,.92)':'rgba(255,255,255,.92)')+
+  ';border:1px solid '+(dark()?'#3f3f46':'#d7e1ea')+';border-radius:999px;padding:3px;'+
+  'box-shadow:0 4px 14px rgba(16,24,40,.14)';
+ const segBtns={};
+ ['Globe','Map'].forEach(name=>{const b=document.createElement('button');b.type='button';
+  b.textContent=name;b.setAttribute('aria-pressed',name==='Globe'?'true':'false');
+  b.style.cssText='border:0;background:transparent;border-radius:999px;padding:5px 14px;'+
+   'font:600 12px "Segoe UI";cursor:pointer;color:'+(dark()?'#a1a1aa':'#64748b');
+  b.onclick=()=>setView(name==='Map'?1:0);
+  bar.appendChild(b);segBtns[name]=b});
+ function setView(f){flatTarget=f;
+  segBtns.Globe.style.background=f?'transparent':(dark()?'#3f3f46':'#e8eef4');
+  segBtns.Map.style.background=f?(dark()?'#3f3f46':'#e8eef4'):'transparent';
+  segBtns.Globe.style.color=!f?(dark()?'#fafafa':'#173f5f'):(dark()?'#a1a1aa':'#64748b');
+  segBtns.Map.style.color=f?(dark()?'#fafafa':'#173f5f'):(dark()?'#a1a1aa':'#64748b');
+  segBtns.Globe.setAttribute('aria-pressed',f?'false':'true');
+  segBtns.Map.setAttribute('aria-pressed',f?'true':'false')}
+ el.appendChild(bar);setView(0);
+ const D2R=Math.PI/180;
+ function project(lon,lat,w,h){
+  const R=Math.min(w,h)/2-16,cx=w/2,cy=h/2;
+  const lam=(lon+rot[0])*D2R,phi=lat*D2R,phi0=-rot[1]*D2R;
+  const cosc=Math.sin(phi0)*Math.sin(phi)+Math.cos(phi0)*Math.cos(phi)*Math.cos(lam);
+  const gx=cx+R*Math.cos(phi)*Math.sin(lam);
+  const gy=cy-R*(Math.cos(phi0)*Math.sin(phi)-Math.sin(phi0)*Math.cos(phi)*Math.cos(lam));
+  const fx=(lon+180)/360*w,fy=(90-lat)/180*h;
+  return[fx*flat+gx*(1-flat),fy*flat+gy*(1-flat),cosc];
+ }
+ function draw(){
+  const[w,h]=size();ctx.clearRect(0,0,w,h);
+  const R=Math.min(w,h)/2-16,cx=w/2,cy=h/2;
+  if(flat<1){const g=ctx.createRadialGradient(cx-R*.4,cy-R*.4,R*.1,cx,cy,R);
+   g.addColorStop(0,dark()?'#164e63':'#dbeafe');
+   g.addColorStop(1,dark()?'#0c1a2e':'#93c5fd');
+   ctx.globalAlpha=(1-flat)*prog;ctx.fillStyle=g;
+   ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();ctx.globalAlpha=1;
+   /* graticule */
+   ctx.strokeStyle=dark()?'rgba(125,211,252,.18)':'rgba(14,116,144,.18)';ctx.lineWidth=1;
+   for(let lon=-150;lon<180;lon+=30){ctx.beginPath();let started=false;
+    for(let lat=-80;lat<=80;lat+=4){const[x,y,z]=project(lon,lat,w,h);
+     if(z>0&&flat<.5){started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}else started=false}
+    ctx.stroke()}
+   for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();let started=false;
+    for(let lon=-180;lon<=180;lon+=4){const[x,y,z]=project(lon,lat,w,h);
+     if(z>0&&flat<.5){started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}else started=false}
+    ctx.stroke()}}
+  feats.forEach(f=>{const v=vals[f.code];
+   ctx.fillStyle=v?`rgba(17,141,255,${0.35+0.65*Math.pow(v/max,.3)})`
+    :(dark()?'rgba(63,63,70,.85)':'rgba(226,232,240,.95)');
+   ctx.strokeStyle=dark()?'rgba(16,16,20,.7)':'rgba(255,255,255,.85)';ctx.lineWidth=.5;
+   f.polys.forEach(poly=>poly.forEach(ring=>{
+    ctx.beginPath();let started=false;
+    ring.forEach(c=>{const[x,y,z]=project(c[0],c[1],w,h);
+     if(flat>.5||z>-0.02){started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}
+     else started=false});
+    ctx.closePath();ctx.globalAlpha=prog;ctx.fill();ctx.stroke();ctx.globalAlpha=1}))});
+  /* destination bars + markers */
+  feats.filter(f=>vals[f.code]).forEach(f=>{
+   const[x,y,z]=project(f.c[0],f.c[1],w,h);
+   if(flat<.5&&z<=0.05)return;
+   const len=(10+Math.pow(vals[f.code]/max,.4)*46)*prog*(1-flat*.55);
+   const dx=x-cx,dy=y-cy,dist=Math.hypot(dx,dy)||1;
+   const ex=flat>.5?x:x+dx/dist*len,ey=flat>.5?y-len:y+dy/dist*len;
+   ctx.strokeStyle=PAL[2];ctx.lineWidth=2.4;ctx.lineCap='round';
+   ctx.shadowColor=PAL[2]+'88';ctx.shadowBlur=7;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();ctx.shadowBlur=0;
+   ctx.fillStyle=PAL[2];ctx.beginPath();
+   ctx.arc(ex,ey,3+Math.pow(vals[f.code]/max,.5)*4,0,7);ctx.fill();
+   ctx.strokeStyle=dark()?'#101014':'#fff';ctx.lineWidth=1.6;ctx.stroke()});
+ }
+ let last=performance.now();
+ const loop=t=>{const dt=Math.min(50,t-last);last=t;
+  prog=Math.min(1,prog+dt/800);
+  flat+=(flatTarget-flat)*Math.min(1,dt/260);
+  if(!drag&&!hover&&flat<.1&&!reduced())rot[0]+=dt*0.008;
+  draw();track(el,requestAnimationFrame(loop))};
+ world().then(f=>{feats=f;track(el,requestAnimationFrame(loop))});
+ cv.style.cursor='grab';cv.style.touchAction='none';
+ cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,rot:[...rot]};
+  cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
+ cv.onpointermove=e=>{const r=cv.getBoundingClientRect();
+  if(drag){rot[0]=drag.rot[0]+(e.clientX-drag.x)*.45;
+   rot[1]=Math.max(-70,Math.min(70,drag.rot[1]+(e.clientY-drag.y)*.35));hideTip();return}
+  const x=e.clientX-r.left,y=e.clientY-r.top;
+  let best=null,bd=26;
+  feats.filter(f=>vals[f.code]).forEach(f=>{
+   const[px,py,z]=project(f.c[0],f.c[1],r.width,r.height);
+   if(flat<.5&&z<=0.05)return;
+   const dd=Math.hypot(px-x,py-y);if(dd<bd){bd=dd;best=f}});
+  best?showTip(x,y,`${(d.destNames||{})[best.code]||best.label} · <b>${compact(vals[best.code])}</b>`)
+   :hideTip()};
+ cv.onpointerup=()=>{drag=null;cv.style.cursor='grab'};
+ cv.onmouseenter=()=>hover=true;
+ cv.onmouseleave=()=>{hover=false;hideTip()};
+}
+
+function globeBklit(el,d){
+ const {ctx,size,cv,showTip,hideTip}=setup(el),vals=destMap(d);
  /* 5 quantile buckets over destination values (bklit Analytics scale) */
  const sorted=Object.values(vals).sort((a,b)=>a-b);
  const q=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor(p*sorted.length))]:0;
@@ -734,7 +837,7 @@ const RENDER={
  line:(el,d)=>tsChart(el,d,'line'),composed:(el,d)=>tsChart(el,d,'composed'),
  sparkline:(el,d)=>tsChart(el,d,'sparkline'),
  boxplot:boxPlot,candlestick,choropleth,funnel:funnelChart,gantt:ganttChart,
- gauge:gaugeChart,globe,heatmap:heatmapChart,live:liveLine,particle:particleLine,
+ gauge:gaugeChart,globe,globebklit:globeBklit,heatmap:heatmapChart,live:liveLine,particle:particleLine,
  pie:(el,d)=>pieLike(el,d),profitloss:profitLoss,radar:radarChart,
  radial:radialChart,ring:ringChart,sankey:sankeyChart,scatter:scatterChart,
  sunburst:sunburstChart,waterfall:waterfallChart,

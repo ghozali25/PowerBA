@@ -27,7 +27,8 @@ const TYPES=[['bar','Column','M4 20V10M10 20V4M16 20v-8M22 20H2'],['hbar','Bar',
  ['textbox','Text','M5 6V4h14v2M12 4v16M9 20h6'],['gauge','Gauge','M4 15a8 8 0 1116 0M12 15l4-5'],
  ['funnel','Funnel','M4 5h16l-6 7v6l-4 2v-8z'],['treemap','Treemap','M4 4h9v9H4zM13 4h7v6h-7zM13 10h7v10h-7zM4 13h9v7H4z'],
  ['radar','Radar','M12 3l8 6-3 9H7L4 9zM12 8l4 3-1.5 5h-5L8 11z'],['heatmap','Heatmap','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
- ['globe','Globe','M12 3a9 9 0 109 9 9 9 0 00-9-9zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
+ ['globe','Globe PowerBA','M12 3a9 9 0 109 9 9 9 0 00-9-9zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
+ ['globebklit','Globe Bklit','M12 3a9 9 0 109 9 9 9 0 00-9-9zM3 12h18M12 3c3 3 3 15 0 18'],
  ['choropleth','Choropleth','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14'],
  ['ring','Ring','M12 3a9 9 0 109 9 9 9 0 00-9-9zm0 4a5 5 0 105 5 5 5 0 00-5-5z'],
  ['radial','Radial','M12 12V4M12 12l6-6M12 12h8M12 12l6 6M12 12v8M12 12l-6 6M12 12H4M12 12L6 6'],
@@ -188,7 +189,7 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
    <div style="font-size:30px;font-weight:800;color:${pal[i%pal.length]}">${P.compact(agg(q.rows,m))}</div>
    <div style="font-size:11px;color:#64748b;text-transform:uppercase">${esc(mName(m))}</div></div>`).join('');return}
  if(window.PowerBACatalog&&PowerBACatalog.has(sp.type)&&
-  ['globe','choropleth','ring','radial','live','particle','waterfall','boxplot',
+  ['globe','globebklit','choropleth','ring','radial','live','particle','waterfall','boxplot',
    'candlestick','sankey','sunburst','gantt','profitloss','fx-lightband','fx-aurora','fx-glitch','fx-glyph','fx-sparks','fx-glow'].includes(sp.type)){
   const m=q.measures[0]||{f:'Total Price',agg:'sum'};
   const dests=q.entries.map(([k,rows])=>[String(k),agg(rows,m)]);
@@ -294,7 +295,7 @@ function bindDrag(el){el.addEventListener('pointerdown',e=>{
  if(!document.body.classList.contains('editing'))return;
  select(el.dataset.vid);
  const dir=e.target.classList.contains('rh')?e.target.dataset.d:null;
- if(!dir&&e.target.closest('button,select,input,a,.dd-panel,.map-tools,[contenteditable]'))return;
+ if(!dir&&e.target.closest('button,select,input,a,.dd-panel,.map-tools,[contenteditable],#titleText'))return;
  e.preventDefault();e.stopPropagation();pushUndo();
  const page=$('#page'),scale=page.getBoundingClientRect().width/1280||1,snap=v=>Math.round(v/8)*8;
  const st={x:e.clientX,y:e.clientY,l:el.offsetLeft,t:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight};
@@ -318,7 +319,8 @@ function insertVisual(type){pushUndo();const id='v'+(++seq);
   card:spec('card','Card',{values:[{f:'Total Price',agg:'sum'}]}),
   table:spec('table','Table',{x:['Category'],values:[{f:'QTY',agg:'sum'}]}),
   map:spec('map','Map',{x:['Destenation'],values:[{f:'Invoice Number',agg:'sum'}]}),
-  globe:spec('globe','Globe Chart',{x:['Destenation'],values:[{f:'Total Price',agg:'sum'}]})};
+  globe:spec('globe','Globe Chart PowerBA',{x:['Destenation'],values:[{f:'Total Price',agg:'sum'}]}),
+  globebklit:spec('globebklit','Globe Chart Bklit',{x:['Destenation'],values:[{f:'Total Price',agg:'sum'}]})};
  specs[id]=defs[type]||defs.bar;if(type==='textbox')specs[id].text='Text';
  extras[id]={l:440,t:220,w:type==='textbox'?260:400,h:type==='textbox'?80:type==='slicer'?110:280};
  visualPage[id]=curPage;createVisualEl(id,extras[id]);markDirty(id);select(id);save()}
@@ -337,8 +339,8 @@ const RIBBON={Home:[
  {g:'Visual',b:[['dup','Duplicate','M8 8h12v12H8zM4 16V4h12'],['del','Delete','M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13']]},
  {g:'Data',b:[['refresh','Refresh','M21 12a9 9 0 11-2.6-6.4M21 3v6h-6'],['export','Export','M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3']]}],
  Insert:[{g:'Visuals',b:[['ins-bar','Chart','M4 20V10M10 20V4M16 20v-8M22 20H2'],['ins-table','Table','M3 5h18M3 12h18M3 19h18M9 5v14'],
-   ['ins-card','Card','M4 6h16v12H4zM8 15h5'],['ins-map','Map','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z'],['ins-globe','Globe','M12 3a9 9 0 109 9 9 9 0 00-9-9zM3 12h18M12 3c3 3 3 15 0 18']]},
-  {g:'Elements',b:[['ins-slicer','Slicer','M5 7h14M5 12h14M5 17h9'],['ins-textbox','Text box','M5 6V4h14v2M12 4v16M9 20h6'],
+   ['ins-card','Card','M4 6h16v12H4zM8 15h5'],['ins-map','Map','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z'],['ins-globe','Globe PowerBA','M12 3a9 9 0 109 9 9 9 0 00-9-9zM3 12h18M12 3c3 3 3 15 0 18']]},
+  {g:'Elements',b:[['ins-globebklit','Globe Bklit','M12 3a9 9 0 109 9 9 0 00-9-9zM3 12h18'],['ins-slicer','Slicer','M5 7h14M5 12h14M5 17h9'],['ins-textbox','Text box','M5 6V4h14v2M12 4v16M9 20h6'],
    ['page','New page','M6 3h9l5 5v13H6zM14 3v6h6']]}],
  Format:[{g:'Theme',sel:['themeSel','Dashboard theme',Object.keys(THEMES)]},
   {g:'Canvas',b:[['zoomout','Zoom out','M11 5a6 6 0 104.2 10.2L21 21M8 11h6'],['zoomin','Zoom in','M11 5a6 6 0 104.2 10.2L21 21M8 11h6M11 8v6'],

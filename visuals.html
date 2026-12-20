@@ -17,7 +17,7 @@ const D={"cat": [["Category4", 627548043032.0], ["Category7", 518018821489.0], [
 const PAL=['#118dff','#12b5a5','#ff8a3d','#7c5cff','#e5488c','#f5b301','#22a06b','#4cc3ff','#8d6e63','#90a4ae'];
 const fmt=v=>v>=1e12?(v/1e12).toFixed(2)+'T':v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v);
 const cards=[
-['Globe Chart','Destination revenue, drag to rotate','globe'],
+['Globe Chart PowerBA','Destination revenue, drag to rotate','globe'],['Globe Chart Bklit','Quantile buckets, hatch, fly to country','globebklit'],
 ['Choropleth Chart','Destination revenue by country','choropleth'],
 ['Live Line Chart','Monthly revenue, streaming','live'],
 ['Particle Line','Monthly revenue, particles','particle'],
@@ -161,9 +161,9 @@ const catData={months:D.ym.map(x=>[x[0],x[1][0],x[1][2]||0,x[1][1]||0]),cats:D.c
  destNames:{IRQ:'Irak',AFG:'Afganistan',AZE:'Azerbaijan',PAK:'Pakistan',BHR:'Bahrain',
  ROU:'Rumania',KWT:'Kuwait',ARE:'Uni Emirat Arab',UAE:'Uni Emirat Arab',AUS:'Australia',
  OMN:'Oman',FIN:'Finlandia',DJI:'Djibouti'}};
-['globe','choropleth','live','particle','ring','radial','profitloss','fx-lightband','fx-aurora','fx-glitch','fx-glyph','fx-sparks','fx-glow'].forEach(t=>{
+['globe','globebklit','choropleth','live','particle','ring','radial','profitloss','fx-lightband','fx-aurora','fx-glitch','fx-glyph','fx-sparks','fx-glow'].forEach(t=>{
  const el=document.getElementById(t);if(el)PowerBACatalog.render(el,t,catData)});
-addEventListener('powerba:replay',()=>['globe','choropleth','live','particle','ring','radial','profitloss','fx-lightband','fx-aurora','fx-glitch','fx-glyph','fx-sparks','fx-glow']
+addEventListener('powerba:replay',()=>['globe','globebklit','choropleth','live','particle','ring','radial','profitloss','fx-lightband','fx-aurora','fx-glitch','fx-glyph','fx-sparks','fx-glow']
  .forEach(t=>{const el=document.getElementById(t);if(el)PowerBACatalog.render(el,t,catData)}));
 
 addEventListener('resize',()=>document.querySelectorAll('.chart').forEach(el=>{const i=echarts.getInstanceByDom(el);i&&i.resize();}));

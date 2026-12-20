@@ -7,6 +7,7 @@ body{margin:0;background:linear-gradient(135deg,#dbe7f3,#eef6f5);font-family:"Se
 #page{width:1280px;height:720px;position:absolute;left:0;top:0;transform-origin:0 0;background:linear-gradient(180deg,#f7fafc,#eef3f7);overflow:hidden}
 .v{position:absolute;background:rgba(255,255,255,.96);border:1px solid #dbe4ec;border-radius:12px;box-shadow:0 8px 24px rgba(15,76,92,.08);box-sizing:border-box;padding:10px 12px}
 .v h3{margin:0 0 4px;font-size:13px;font-weight:700;color:#173f5f;letter-spacing:.01em}
+#titleText{outline:none;border-radius:6px;padding:2px 6px;margin-left:-6px}#titleText[contenteditable="true"]{box-shadow:0 0 0 2px #118dff;background:rgba(17,141,255,.08);cursor:text}body.editing #titleText{cursor:text}
 #title{position:absolute;left:10px;top:0;width:420px;height:62px;font-size:28px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;color:#0f4c5c}
 .slicer{position:absolute;top:0;height:69px;background:rgba(255,255,255,.96);border:1px solid #dbe4ec;border-radius:12px;box-shadow:0 8px 24px rgba(15,76,92,.08);padding:6px;box-sizing:border-box;z-index:60}
 .slicer b{display:block;font-size:11px;text-transform:uppercase;color:#605e5c;margin-bottom:4px}
@@ -78,7 +79,7 @@ html[data-theme=dark] #fieldsPanel,html[data-theme=dark] #propsPanel{background:
 html[data-theme=dark] .field-item,html[data-theme=dark] .prop-tabs button{background:#101012;border-color:#27272a;color:#fafafa}
 @media(max-width:1100px){#fieldsPanel,#propsPanel{display:none!important}body.editing{padding-right:0}}
 </style><link rel="stylesheet" href="powerba-ui.css"><link rel="stylesheet" href="editor.css"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body><div id="wrap"><div id="page">
-<div id="title">FMCG Export</div>
+<div id="title"><span id="titleText" title="Double-click to rename report">FMCG Export</span></div>
 <div class="slicer" id="sYear" style="left:857px;width:151px"></div>
 <div class="slicer" id="sCountry" style="left:1008px;width:265px"></div>
 <div class="v" id="kpis" data-vid="kpis"></div>
@@ -246,6 +247,31 @@ addEventListener('resize',fit);render();fit();
 addEventListener('powerba:replay',()=>render());
 window.PBA={get DATA(){return DATA},get DEMO(){return DEMO},sel,render,filtered,charts,chart,fmt,compact,PALETTE,TT,grad,dropdown,fit,get mapReady(){return mapReady}};
 
+// ---- Report title: rename in editor, saved ----
+(function(){const TKEY='powerba-report-title-fmcg-export',el=document.getElementById('titleText');
+ const apply=t=>{t=(t||'').trim();if(!t)return false;el.textContent=t;document.title=t+' | PowerBA';return true};
+ try{apply(localStorage.getItem(TKEY))}catch(e){}
+ const saveTitle=()=>{const t=el.textContent.trim();if(!apply(t)){apply(localStorage.getItem(TKEY)||'FMCG Export');return}
+  try{localStorage.setItem(TKEY,t);
+   const rows=JSON.parse(localStorage.getItem('powerba-dashboards-v1')||'null');
+   if(Array.isArray(rows)){const r=rows.find(x=>x.id==='fmcg-export');if(r){r.name=t;r.updated=new Date().toISOString().slice(0,10);localStorage.setItem('powerba-dashboards-v1',JSON.stringify(rows))}}
+  }catch(e){}};
+ el.addEventListener('dblclick',e=>{
+  e.preventDefault();e.stopPropagation();el.contentEditable='true';el.focus();
+  const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)});
+ el.addEventListener('blur',()=>{if(el.isContentEditable){el.contentEditable='false';saveTitle()}});
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el.blur()}
+  if(e.key==='Escape'){el.textContent=localStorage.getItem(TKEY)||'FMCG Export';el.blur()}
+  e.stopPropagation()});
+ let lastDown=0;
+ el.addEventListener('pointerdown',e=>{if(el.isContentEditable){e.stopPropagation();return}
+  const now=Date.now();
+  if(now-lastDown<700){e.preventDefault();e.stopPropagation();el.contentEditable='true';el.focus();
+   const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}
+  lastDown=now},true);
+ window.PBA.renameReport=t=>{if(apply(t))saveTitle()};
+})();
+
 // ---- Edit mode: drag + resize visuals like Power BI (snap 8px, localStorage, export/import JSON) ----
 (function(){
  const KEY='fmcg-layout-v1',SNAP=8,page=document.getElementById('page');
@@ -285,7 +311,7 @@ window.PBA={get DATA(){return DATA},get DEMO(){return DEMO},sel,render,filtered,
    if(!editing)return;
    select(el);
    const dir=e.target.classList.contains('rh')?e.target.dataset.d:null;
-   if(!dir&&e.target.closest('button,select,input,a,.dd-panel,.map-tools'))return;
+   if(!dir&&e.target.closest('button,select,input,a,.dd-panel,.map-tools,#titleText'))return;
    e.preventDefault();e.stopPropagation();
    const scale=page.getBoundingClientRect().width/1280||1;
    const start={x:e.clientX,y:e.clientY,...geom(el)};

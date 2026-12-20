@@ -130,6 +130,8 @@ const seed=[
 ];
 let rows;
 try{rows=JSON.parse(localStorage.getItem(KEY))||seed}catch{rows=seed}
+rows.forEach(r=>{if(!r.file)r.file=r.url});
+try{const t=localStorage.getItem('powerba-report-title-fmcg-export');const fr=rows.find(r=>r.file==='fmcg.html');if(t&&fr)fr.name=t}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slugify=s=>s.toLowerCase().replace(/\.pbix$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'dashboard';
@@ -158,11 +160,31 @@ function render(){
   <td>${esc(r.updated)}</td><td>${esc(r.lastSync||"-")}</td>
   <td><div class="actions">
     <a class="iconbtn" href="${esc(r.url)}" target="_blank" rel="noopener" title="Open" aria-label="Open"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
+    <button class="iconbtn" data-rename="${esc(r.id)}" title="Rename report" aria-label="Rename report"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M12 4v16"/><path d="M9 20h6"/></svg></button>
     <a class="iconbtn" href="${esc(editUrl(r.url))}" target="_blank" rel="noopener" title="Edit" aria-label="Edit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></a>
     <button class="iconbtn" data-source="${esc(r.id)}" title="Source" aria-label="Source"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg></button>
     <button class="iconbtn danger" data-del="${esc(r.id)}" title="Delete" aria-label="Delete"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
   </div></td></tr>`).join('');
  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';b.title='Copied'}catch{b.title='Copy failed'}setTimeout(()=>{b.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';b.title='Copy URL'},1400)});
+ document.querySelectorAll('[data-rename]').forEach(b=>b.onclick=async()=>{const r=rows.find(x=>x.id===b.dataset.rename);
+  const res=await Swal.fire({title:'Rename report',
+   html:'<label style="display:block;text-align:left;font-size:12px;font-weight:600;margin:4px 0">Report title</label>'+
+    '<input id="renameTitle" class="swal2-input" style="margin:0;width:100%" value="'+esc(r.name)+'">'+
+    '<label style="display:block;text-align:left;font-size:12px;font-weight:600;margin:14px 0 4px">Link / slug URL</label>'+
+    '<input id="renameSlug" class="swal2-input" style="margin:0;width:100%" value="'+esc(r.id)+'">'+
+    '<div style="text-align:left;font-size:12px;color:#71717a;margin-top:6px" id="renamePreview"></div>',
+   showCancelButton:true,confirmButtonText:'Save',focusConfirm:false,
+   didOpen:()=>{const slug=document.getElementById('renameSlug'),prev=document.getElementById('renamePreview');
+    const upd=()=>prev.textContent=absUrl(slugify(slug.value)+'.html');slug.oninput=upd;upd()},
+   preConfirm:()=>{const name=document.getElementById('renameTitle').value.trim();
+    const slug=slugify(document.getElementById('renameSlug').value);
+    if(!name){Swal.showValidationMessage('Title is required');return false}
+    if(rows.some(x=>x!==r&&x.id===slug)){Swal.showValidationMessage('Slug already used');return false}
+    return{name,slug}}});
+  if(res.isConfirmed){r.name=res.value.name;r.id=res.value.slug;r.url=res.value.slug+'.html';
+   r.updated=new Date().toISOString().slice(0,10);
+   if(r.file==='fmcg.html')try{localStorage.setItem('powerba-report-title-fmcg-export',r.name)}catch(e){}
+   save();render();Swal.fire({toast:true,position:'bottom-end',icon:'success',title:'Report renamed',showConfirmButton:false,timer:2200,timerProgressBar:true})}});
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const r=rows.find(x=>x.id===b.dataset.del);const res=await Swal.fire({title:'Delete dashboard?',text:r.name,icon:'warning',showCancelButton:true,confirmButtonText:'Delete',confirmButtonColor:'#dc2626'});if(res.isConfirmed){rows=rows.filter(x=>x.id!==r.id);function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'success',title:m,showConfirmButton:false,timer:2200,timerProgressBar:true})}
 $('openUpload').onclick=()=>$('uploadDialog').showModal();
 $('closeUpload').onclick=()=>$('uploadDialog').close();
