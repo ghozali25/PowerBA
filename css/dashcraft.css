@@ -1,0 +1,182 @@
+/* PowerBA viewer shell, layout after DashCraft / Power BI Desktop:
+   title bar, ribbon, view rail, gray canvas, right panes, page tabs,
+   status bar. Original CSS, no DashCraft code. Charts stay bklit. */
+body.dc{padding-left:0!important;background:#e6e6e6;color:#242424;
+ font-family:"Segoe UI",Selawik,system-ui,-apple-system,sans-serif}
+body.dc .pba-topbar,body.dc .pba-drawer,body.dc .pba-overlay{display:none!important}
+html[data-theme=dark] body.dc{background:#1b1b1b;color:#f3f3f3}
+
+/* Title bar */
+.dc-titlebar{height:42px;display:flex;align-items:center;gap:10px;padding:0 12px;
+ background:#f3f3f3;border-bottom:1px solid #e1e1e1;position:sticky;top:0;z-index:120}
+html[data-theme=dark] .dc-titlebar{background:#252525;border-color:#3b3b3b}
+.dc-tile{flex:0 0 26px;width:26px;height:26px;border-radius:5px;background:#0e7490;
+ display:flex;align-items:flex-end;justify-content:center;gap:2.5px;padding:6px 0 5px;box-sizing:border-box}
+.dc-tile i{display:block;width:3.5px;background:#fff;border-radius:1px}
+.dc-tile i:nth-child(1){height:7px}.dc-tile i:nth-child(2){height:12px}.dc-tile i:nth-child(3){height:9px}
+.dc-titlebar .dc-file{flex:1;text-align:center;font-size:13px;font-weight:600;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-titlebar .dc-file span{font-weight:400;color:#605e5c}
+html[data-theme=dark] .dc-titlebar .dc-file span{color:#a19f9d}
+.dc-search{display:flex;align-items:center;gap:7px;height:30px;width:min(340px,32vw);
+ padding:0 10px;background:#fff;border:1px solid #d2d0ce;border-radius:4px;color:#605e5c}
+html[data-theme=dark] .dc-search{background:#1b1b1b;border-color:#484644;color:#a19f9d}
+.dc-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;
+ color:inherit;font:13px "Segoe UI",system-ui,sans-serif}
+.dc-iconbtn{flex:0 0 auto;width:30px;height:30px;border:0;border-radius:4px;background:transparent;
+ color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.dc-iconbtn:hover{background:#eaeaea}html[data-theme=dark] .dc-iconbtn:hover{background:#3b3b3b}
+.dc-iconbtn svg{display:block}
+
+/* Ribbon */
+.dc-ribbon{background:#fbfbfb;border-bottom:1px solid #e1e1e1;position:sticky;top:42px;z-index:119}
+html[data-theme=dark] .dc-ribbon{background:#252525;border-color:#3b3b3b}
+.dc-tabs{display:flex;gap:2px;padding:0 10px;overflow-x:auto;scrollbar-width:none}
+.dc-tabs button{border:0;background:transparent;color:inherit;cursor:pointer;
+ padding:8px 13px 7px;font:400 14px "Segoe UI",system-ui,sans-serif;
+ border-bottom:3px solid transparent;white-space:nowrap}
+.dc-tabs button:hover{background:#f3f3f3}html[data-theme=dark] .dc-tabs button:hover{background:#323232}
+.dc-tabs button.on{font-weight:600;border-bottom-color:#14532d}
+html[data-theme=dark] .dc-tabs button.on{border-bottom-color:#4ade80}
+.dc-commands{display:flex;align-items:stretch;gap:0;padding:4px 8px 0;min-height:86px;
+ overflow-x:auto;scrollbar-width:none;border-top:1px solid #f0f0f0}
+html[data-theme=dark] .dc-commands{border-color:#323232}
+.dc-group{display:flex;flex-direction:column;border-right:1px solid #e8e8e8;padding:0 6px}
+html[data-theme=dark] .dc-group{border-color:#3b3b3b}
+.dc-group .dc-cmds{display:flex;gap:2px;flex:1}
+.dc-group .dc-glabel{text-align:center;font-size:11px;color:#605e5c;padding:3px 0 5px}
+html[data-theme=dark] .dc-group .dc-glabel{color:#a19f9d}
+.dc-cmd{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;
+ min-width:58px;max-width:82px;padding:7px 6px 4px;border:0;border-radius:4px;background:transparent;
+ color:inherit;cursor:pointer;font:12px/1.25 "Segoe UI",system-ui,sans-serif;text-align:center}
+.dc-cmd:hover:not(:disabled){background:#f0f0f0}html[data-theme=dark] .dc-cmd:hover:not(:disabled){background:#323232}
+.dc-cmd:disabled{color:#a19f9d;cursor:default}
+.dc-cmd svg{width:26px;height:26px;flex:0 0 26px}
+.dc-cmd small{font-size:11px;color:#605e5c}html[data-theme=dark] .dc-cmd small{color:#a19f9d}
+
+/* Main row: rail + canvas + panes */
+.dc-main{display:flex;align-items:stretch;min-height:calc(100dvh - 42px - 128px - 84px)}
+.dc-rail{flex:0 0 52px;display:flex;flex-direction:column;align-items:center;gap:4px;
+ padding:10px 6px;background:#f3f3f3;border-right:1px solid #e1e1e1}
+html[data-theme=dark] .dc-rail{background:#252525;border-color:#3b3b3b}
+.dc-rail button{width:40px;height:40px;border:0;border-radius:6px;background:transparent;
+ color:#424242;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ font:600 8px "Segoe UI",system-ui,sans-serif;border-left:3px solid transparent}
+html[data-theme=dark] .dc-rail button{color:#d2d0ce}
+.dc-rail button:hover{background:#eaeaea}html[data-theme=dark] .dc-rail button:hover{background:#323232}
+.dc-rail button.on{background:#fff;border-left-color:#14532d;box-shadow:0 1px 4px #0002}
+html[data-theme=dark] .dc-rail button.on{background:#1b1b1b;border-left-color:#4ade80}
+.dc-rail svg{width:20px;height:20px}
+.dc-canvascol{flex:1;min-width:0;display:flex;flex-direction:column;background:#e6e6e6}
+html[data-theme=dark] .dc-canvascol{background:#1b1b1b}
+body.dc header{display:none}
+body.dc #canvasWrap{flex:1;padding:20px 22px 26px;overflow:auto}
+body.dc #canvas{background:#fff;border:1px solid #d6d6d6;border-radius:2px;
+ box-shadow:0 2px 14px rgba(0,0,0,.14)}
+html[data-theme=dark] body.dc #canvas{background:#101012;border-color:#3b3b3b}
+body.dc .visual{border-color:#e7e7e7;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+html[data-theme=dark] body.dc .visual{border-color:#2c2c2c}
+body.dc #canvas.stacked{background:transparent;border:0;box-shadow:none}
+body.dc #selBar{margin:10px 22px 0;border-radius:4px;border-color:#d6d6d6}
+body.dc #addPanel{margin:10px 22px 0;border-radius:4px}
+
+/* Right panes */
+.dc-panes{flex:0 0 auto;display:flex;background:#fbfbfb;border-left:1px solid #e1e1e1}
+html[data-theme=dark] .dc-panes{background:#252525;border-color:#3b3b3b}
+.dc-pane-tabs{display:flex;flex-direction:column;border-right:1px solid #e8e8e8}
+html[data-theme=dark] .dc-pane-tabs{border-color:#3b3b3b}
+.dc-pane-tabs button{writing-mode:vertical-rl;transform:rotate(180deg);border:0;background:transparent;
+ color:#424242;cursor:pointer;padding:16px 9px;font:600 13px "Segoe UI",system-ui,sans-serif;
+ border-left:3px solid transparent;display:flex;align-items:center;gap:8px}
+html[data-theme=dark] .dc-pane-tabs button{color:#d2d0ce}
+.dc-pane-tabs button.on{background:#fff;border-left-color:#14532d}
+html[data-theme=dark] .dc-pane-tabs button.on{background:#1b1b1b;border-left-color:#4ade80}
+.dc-pane{width:300px;max-height:calc(100dvh - 254px);overflow:auto;padding:14px 16px;box-sizing:border-box}
+.dc-pane h2{margin:0 0 12px;font-size:17px;font-weight:600}
+.dc-pane .dc-search{width:auto;margin-bottom:12px}
+.dc-table{border-bottom:1px solid #f0f0f0}
+html[data-theme=dark] .dc-table{border-color:#323232}
+.dc-table>button{width:100%;display:flex;align-items:center;gap:8px;border:0;background:transparent;
+ color:inherit;cursor:pointer;padding:8px 2px;font:600 13.5px "Segoe UI",system-ui,sans-serif;text-align:left}
+.dc-table>button .dc-chev{color:#8a8886;font-weight:400;transition:transform .12s}
+.dc-table.open>button .dc-chev{transform:rotate(90deg)}
+.dc-count{margin-left:auto;background:#e6f4ea;color:#137333;border-radius:999px;
+ padding:1px 8px;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+html[data-theme=dark] .dc-count{background:#14301d;color:#7ee2a0}
+.dc-cols{display:none;padding:2px 0 10px 28px}
+.dc-table.open .dc-cols{display:block}
+.dc-cols div{padding:3px 0;font-size:12.5px;color:#424242;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme=dark] .dc-cols div{color:#d2d0ce}
+.dc-cols .dc-measure{color:#0e7490;font-weight:600}
+.dc-pane .dc-empty{color:#605e5c;font-size:13px;line-height:1.5}
+.dc-vizlist button,.dc-filterlist button{width:100%;display:flex;align-items:center;gap:9px;
+ border:0;border-bottom:1px solid #f0f0f0;background:transparent;color:inherit;cursor:pointer;
+ padding:9px 2px;font:13px "Segoe UI",system-ui,sans-serif;text-align:left}
+html[data-theme=dark] .dc-vizlist button,html[data-theme=dark] .dc-filterlist button{border-color:#323232}
+.dc-vizlist button:hover,.dc-filterlist button:hover{background:#f3f3f3}
+html[data-theme=dark] .dc-vizlist button:hover,html[data-theme=dark] .dc-filterlist button:hover{background:#323232}
+.dc-vizlist svg,.dc-filterlist svg{width:18px;height:18px;flex:0 0 18px;color:#605e5c}
+.dc-vizlist small,.dc-filterlist small{margin-left:auto;color:#8a8886;font-size:11px;white-space:nowrap}
+
+/* Measures bar + page tabs + status bar */
+.dc-measures{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 16px;
+ background:#fbfbfb;border-top:1px solid #e1e1e1;font-size:12.5px;min-height:20px}
+html[data-theme=dark] .dc-measures{background:#252525;border-color:#3b3b3b}
+.dc-measures b{font-weight:600}
+.dc-measures .dc-chip{border:1px solid #d2d0ce;border-radius:999px;padding:2px 10px;
+ font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#fff}
+html[data-theme=dark] .dc-measures .dc-chip{background:#1b1b1b;border-color:#484644}
+.dc-pagetabs{display:flex;align-items:stretch;gap:0;padding:0 10px;background:#f3f3f3;
+ border-top:1px solid #e1e1e1;overflow-x:auto;scrollbar-width:none}
+html[data-theme=dark] .dc-pagetabs{background:#252525;border-color:#3b3b3b}
+body.dc #pageTabs{display:flex;gap:0;padding:0;flex-wrap:nowrap}
+body.dc #pageTabs button{border:0;border-right:1px solid #e1e1e1;background:transparent;border-radius:0;
+ padding:10px 18px;font:400 13.5px "Segoe UI",system-ui,sans-serif;color:#242424;white-space:nowrap;
+ border-bottom:3px solid transparent}
+html[data-theme=dark] body.dc #pageTabs button{color:#f3f3f3;border-right-color:#3b3b3b}
+body.dc #pageTabs button:hover{background:#eaeaea}html[data-theme=dark] body.dc #pageTabs button:hover{background:#323232}
+body.dc #pageTabs button.on{background:#fff;font-weight:600;border-bottom-color:#14532d;color:#242424}
+html[data-theme=dark] body.dc #pageTabs button.on{background:#1b1b1b;color:#f3f3f3;border-bottom-color:#4ade80}
+.dc-reportname{display:flex;align-items:center;gap:8px;padding:0 14px 0 4px;font-size:13px;
+ font-weight:600;white-space:nowrap;border-right:1px solid #e1e1e1;margin-right:4px}
+html[data-theme=dark] .dc-reportname{border-color:#3b3b3b}
+.dc-status{display:flex;align-items:center;gap:16px;padding:5px 14px;background:#f3f3f3;
+ border-top:1px solid #e1e1e1;font-size:12px;color:#424242;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+html[data-theme=dark] .dc-status{background:#252525;border-color:#3b3b3b;color:#d2d0ce}
+.dc-status .dc-sub{overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.dc-status .dc-spacer{flex:1}
+.dc-loaded{display:inline-flex;align-items:center;gap:6px}
+.dc-loaded i{width:8px;height:8px;border-radius:50%;background:#16a34a;display:block}
+.dc-zoom{display:inline-flex;align-items:center;gap:8px}
+.dc-zoom input[type=range]{width:110px;accent-color:#424242}
+.dc-zoom button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:15px;padding:0 2px}
+
+@media(max-width:1180px){.dc-pane{width:252px}}
+@media(max-width:900px){
+ .dc-pane{display:none}.dc-panes.dc-open .dc-pane{display:block;position:fixed;right:38px;top:170px;bottom:90px;
+  z-index:130;background:#fbfbfb;border:1px solid #d6d6d6;box-shadow:0 10px 34px #0003;max-height:none}
+ html[data-theme=dark] .dc-panes.dc-open .dc-pane{background:#252525;border-color:#3b3b3b}
+}
+@media(max-width:760px){
+ .dc-rail{display:none}.dc-search{display:none}
+ .dc-titlebar .dc-file{text-align:left}
+ .dc-ribbon{top:42px}.dc-commands{min-height:74px}
+ body.dc #canvasWrap{padding:12px}
+ body.dc #selBar,body.dc #addPanel{margin-left:12px;margin-right:12px}
+ .dc-status .dc-sub{display:none}.dc-reportname{display:none}
+}
+body.dc aside.dc-panes{display:flex!important}
+.dc-search svg{width:15px;height:15px;flex:0 0 15px}
+.dc-table>button svg{width:16px;height:16px;flex:0 0 16px;color:#605e5c}
+/* App frame: ribbon/panes/page tabs stay, canvas scrolls inside */
+@media(min-width:761px){
+ body.dc{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ .dc-titlebar,.dc-ribbon{flex:0 0 auto;position:static}
+ .dc-main{flex:1;min-height:0}
+ .dc-canvascol{min-height:0}
+ .dc-pane{max-height:none;height:100%}
+ .dc-measures,.dc-pagetabs,.dc-status{flex:0 0 auto}
+}
+.dc-table>button>span:nth-child(3){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dc-status{padding-right:78px}
+@media(max-width:900px){.dc-pane{width:min(300px,78vw)}}
