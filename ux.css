@@ -46,3 +46,17 @@ body.editing #uxBtn{display:block}
 .ux-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ux-fields label{min-width:0;overflow:hidden}.ux-body{min-width:0}.ux-recs button{min-width:0}
 
 .ux-head,.ux-tabs{flex:none}
+html[data-theme=dark] #uxPanel{background:#101012;border-color:#27272a;color:#fafafa}
+html[data-theme=dark] .ux-tabs{border-color:#27272a}
+html[data-theme=dark] .ux-tabs button,html[data-theme=dark] .ux-recs button,html[data-theme=dark] .ux-tpl,
+html[data-theme=dark] .ux-row button,html[data-theme=dark] .ux-btnrow button,html[data-theme=dark] .ux-row select,
+html[data-theme=dark] .ux-body textarea{background:#101012;border-color:#27272a;color:#fafafa}
+html[data-theme=dark] .ux-tabs button.on,html[data-theme=dark] .ux-seg button.on{background:#fafafa;color:#09090b;border-color:#fafafa}
+html[data-theme=dark] .ux-fields label{border-color:#27272a}
+html[data-theme=dark] .ux-note,html[data-theme=dark] .ux-recs span,html[data-theme=dark] .ux-tpl span{color:#a1a1aa}
+html[data-theme=dark] .ux-primary{background:#fafafa;color:#09090b}
+html[data-theme=dark] #uxTabs{background:#101012;border-color:#27272a}
+html[data-theme=dark] #uxTabs button{color:#a1a1aa}
+html[data-theme=dark] #uxTabs button.on{background:#fafafa;color:#09090b}
+html[data-theme=dark] .ux-small figure{border-color:#27272a}
+html[data-theme=dark] .ux-small figcaption{color:#a1a1aa}

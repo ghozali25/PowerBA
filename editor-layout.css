@@ -34,7 +34,9 @@ html[data-theme=dark] body.editing{background:#17181c}
  body.editing{--ed-l:var(--ed-rail);--ed-r:0px}
  body.editing #uxTabs{left:calc(var(--ed-rail) + (100vw - var(--ed-rail))/2);max-width:calc(100vw - var(--ed-rail) - 16px)}
  body.editing #uxBtn{right:12px}
- body.editing #editBar{left:calc(var(--ed-rail) + 8px);right:8px;bottom:calc(var(--ed-bottom) + 52px);justify-content:flex-end;overflow-x:auto}
+ body.editing #editBar{left:calc(var(--ed-rail) + 8px);right:8px;bottom:calc(var(--ed-bottom) + 52px);justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ body.editing #editBar>*{flex:0 0 auto}
+ body.editing #uxBtn{bottom:calc(var(--ed-bottom) + 116px)}
  body.editing #uxToast{left:calc(var(--ed-rail) + (100vw - var(--ed-rail))/2)}
  body.editing #fieldsPanel,body.editing #propsPanel{display:block!important;transition:transform .18s;box-shadow:0 0 32px #0003}
  body.editing #fieldsPanel{left:var(--ed-rail);width:min(280px,calc(100vw - var(--ed-rail)));transform:translateX(calc(-100% - var(--ed-rail)));z-index:480}

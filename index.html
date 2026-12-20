@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PowerBA</title>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>PowerBA</title>
+<script src="sweetalert2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
@@ -28,14 +28,14 @@ td{padding:12px 16px;border-bottom:1px solid #f4f4f5;vertical-align:middle}tr:ho
 .name{font-weight:500}.muted{color:#71717a;font-size:12px;margin-top:2px}
 .badge{display:inline-flex;white-space:nowrap;padding:2px 8px;border:1px solid #e4e4e7;border-radius:999px;font-size:12px;color:#3f3f46;background:#fafafa}
 .count{color:#71717a;font-size:13px}
-.urlcell{display:flex;align-items:center;gap:8px;max-width:340px}.urlcell a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace;font-size:12px;color:#3f3f46}
+.urlcell{display:flex;align-items:center;gap:8px;max-width:340px}.urlcell a{padding:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace;font-size:12px;color:#3f3f46}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;flex:0 0 32px;border:1px solid #e4e4e7;background:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;color:#09090b}
 .iconbtn:hover{background:#f4f4f5}.actions{display:flex;gap:6px;white-space:nowrap}.danger{color:#dc2626}
 .pagination{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:12px 16px;border-top:1px solid #e4e4e7}.pagination .pagebtn{min-width:32px;height:32px;padding:0 8px;border:1px solid #e4e4e7;background:#fff;border-radius:6px;cursor:pointer;font-size:13px}.pagination .pagebtn:hover{background:#f4f4f5}.pagination .pagebtn.active{background:#18181b;color:#fafafa;border-color:#18181b}.pagination .pagebtn:disabled{opacity:.4;cursor:default}.pagination .pageinfo{color:#71717a;font-size:13px;margin-right:auto}.empty{padding:32px;text-align:center;color:#71717a}
 dialog{border:1px solid #e4e4e7;border-radius:8px;padding:0;width:min(440px,92vw)}#sourceDialog{width:min(1120px,96vw);max-height:92vh;overflow:auto;box-shadow:0 10px 30px #0002}
 dialog::backdrop{background:#0006}
 .dlg{padding:20px}.dlg h2{margin:0 0 6px;font-size:16px;font-weight:600}.dlg p{margin:0 0 16px;color:#71717a;font-size:13px}
-.drop{border:1px dashed #d4d4d8;border-radius:8px;padding:28px;text-align:center;color:#52525b;cursor:pointer}
+.drop{display:block;border:1px dashed #d4d4d8;border-radius:8px;padding:28px;text-align:center;color:#52525b;cursor:pointer}
 .drop:hover{background:#fafafa}.field{margin-bottom:12px}.field label{display:block;font-size:13px;font-weight:500;margin-bottom:6px}.field select,.field input{width:100%;height:36px;padding:0 10px;border:1px solid #e4e4e7;border-radius:6px;font-size:14px;background:#fff}.field input:focus,.field select:focus{outline:none;border-color:#a1a1aa;box-shadow:0 0 0 3px #e4e4e7}.status{font-size:13px;color:#71717a;min-height:18px}
 .colhead{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px}
 .colhead b{font-size:13px;font-weight:500}

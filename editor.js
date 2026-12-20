@@ -492,7 +492,7 @@ $$('#page [data-vid]').forEach(el=>{if(deleted.has(el.dataset.vid))el.style.disp
 document.querySelectorAll('.prop-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;
  document.querySelectorAll('.prop-tabs button').forEach(x=>x.classList.toggle('on',x===b));drawProps()});
 document.addEventListener('keydown',e=>{if(!document.body.classList.contains('editing'))return;
- if(e.target.matches('input,textarea,select,[contenteditable]'))return;
+ if(e.target&&e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]'))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'){e.preventDefault();duplicateVisual()}

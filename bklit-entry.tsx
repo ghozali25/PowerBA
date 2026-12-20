@@ -75,7 +75,7 @@ export interface DonutSlice { label: string; value: number; color: string }
 function renderDonut(el: Element, data: DonutSlice[]) {
   if (unchanged(el, JSON.stringify(data) + ':' + el.clientWidth + 'x' + el.clientHeight)) return;
   const total = data.reduce((a, d) => a + d.value, 0) || 1;
-  const size = Math.max(180, Math.min(el.clientWidth || 320, (el.clientHeight || 320) - 72));
+  const size = Math.max(180, Math.min(el.clientWidth || 320, (el.clientHeight || 320) - 96));
   mount(el, (
     <div key={"donut-" + replayKey} style={{ display: "flex", flexDirection: "column", alignItems: "center", height: "100%" }}>
       <PieChart data={data} size={size} innerRadius={size * 0.31} padAngle={0.012} cornerRadius={5}>
@@ -84,7 +84,7 @@ function renderDonut(el: Element, data: DonutSlice[]) {
         ))}
         <PieCenter defaultLabel="QTY" />
       </PieChart>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", justifyContent: "center", fontSize: 11, color: "var(--chart-label)", paddingTop: 2 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "3px 10px", justifyContent: "center", fontSize: 10.5, lineHeight: 1.35, color: "var(--chart-label)", paddingTop: 2 }}>
         {data.map((d) => (
           <span key={d.label} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
             <span style={{ width: 9, height: 9, borderRadius: "50%", background: d.color, display: "inline-block" }} />

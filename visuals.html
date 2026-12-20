@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Visuals | PowerBA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>Visuals | PowerBA</title>
 <script src="echarts.min.js"></script><script src="powerba-anim.js"></script>
 <style>
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(135deg,#dbe7f3,#eef6f5);color:#173f5f}
 header{padding:28px 32px 6px}h1{margin:0;font-size:30px;letter-spacing:-.02em}header p{color:#4a6b7c;max-width:900px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:18px;padding:20px 32px 40px}
-.card{background:rgba(255,255,255,.97);border:1px solid #dbe4ec;border-radius:16px;box-shadow:0 10px 28px rgba(15,76,92,.09);padding:16px}
+.card{background:rgba(255,255,255,.97);border:1px solid var(--pba-border,#dbe4ec);border-radius:16px;box-shadow:0 10px 28px rgba(15,76,92,.09);padding:16px}
 .card h3{margin:0 0 2px;font-size:16px}.card small{color:#6b8a99}.chart{height:320px;margin-top:8px}
 .wc span{display:inline-block;margin:4px 8px;font-weight:700}
 .picto{display:flex;gap:6px}.picto i{width:24px;height:24px;border-radius:4px;background:#e2e8f0}.picto i.on{background:#118dff}
@@ -54,11 +54,11 @@ const tip={trigger:'item',backgroundColor:'#173f5f',textStyle:{color:'#fff'}};
 (()=>{const nodes=[...new Set(D.sankey.flatMap(x=>[x[0],x[1]]))].map(n=>({name:n}));
 C('sankey').setOption({tooltip:tip,series:[{type:'sankey',data:nodes,links:D.sankey.map(x=>({source:x[0],target:x[1],value:x[2]})),lineStyle:{color:'gradient',opacity:.45},label:{fontSize:11}}]});})();
 // chord as circular graph
-(()=>{const nodes=[...D.topcat.slice(0,6),...D.topdest.slice(0,6)].map((n,i)=>({name:n,symbolSize:26,itemStyle:{color:PAL[i%10]}}));
+(()=>{const narrow=innerWidth<640;const nodes=[...D.topcat.slice(0,6),...D.topdest.slice(0,6)].map((n,i)=>({name:n,symbolSize:narrow?18:26,itemStyle:{color:PAL[i%10]}}));
 const links=D.sankey.map(x=>({source:x[0],target:x[1],value:x[2]}));
-C('chord').setOption({tooltip:tip,series:[{type:'graph',layout:'circular',circular:{rotateLabel:true},data:nodes,links,roam:true,label:{show:true,fontSize:11},lineStyle:{color:'source',opacity:.35,curveness:.3}}]});})();
-C('sunburst').setOption({tooltip:tip,series:[{type:'sunburst',radius:[30,140],data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{fontSize:11}}]});
-C('treemap').setOption({tooltip:tip,series:[{type:'treemap',roam:false,data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{formatter:p=>p.name+'\n'+fmt(p.value)}}]});
+C('chord').setOption({tooltip:tip,series:[{type:'graph',layout:'circular',circular:{rotateLabel:true},left:44,right:44,top:30,bottom:30,data:nodes,links,roam:true,label:{show:true,fontSize:narrow?9:11},lineStyle:{color:'source',opacity:.35,curveness:.3}}]});})();
+C('sunburst').setOption({tooltip:tip,series:[{type:'sunburst',radius:[30,140],data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{fontSize:11,formatter:p=>p.value/D.cat.reduce((a,x)=>a+x[1],0)>0.025?p.name:''}}]});
+C('treemap').setOption({tooltip:tip,series:[{type:'treemap',roam:false,breadcrumb:{show:false},data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{formatter:p=>p.name+'\n'+fmt(p.value)}}]});
 (()=>{const share=D.cat[0][1]/D.cat.reduce((a,x)=>a+x[1],0)*100;
 C('gauge').setOption({series:[{type:'gauge',progress:{show:true,width:20,itemStyle:{color:PAL[0]}},axisLine:{lineStyle:{width:20}},detail:{formatter:'{value}%',fontSize:30,offsetCenter:[0,'65%']},title:{offsetCenter:[0,'90%']},data:[{value:+share.toFixed(1),name:D.cat[0][0]+' share'}]}]});})();
 C('funnel').setOption({tooltip:tip,series:[{type:'funnel',sort:'descending',gap:3,label:{formatter:p=>p.name+' '+fmt(p.value)},data:D.destq.slice(0,7).map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}}))}]});
@@ -73,7 +73,7 @@ C('bullet').setOption({tooltip:tip,yAxis:{type:'category',data:c.map(x=>x[0]).re
 (()=>{const keys=Object.keys(D.radar);const max=[0,1,2,3,4].map(i=>Math.max(...keys.map(k=>D.radar[k][i])));
 C('radar').setOption({legend:{bottom:0,textStyle:{fontSize:10}},radar:{indicator:['Revenue','QTY','Rows','Destinations','Avg price'].map(n=>({name:n,max:100}))},
 series:[{type:'radar',data:keys.map((k,i)=>({name:k,value:D.radar[k].map((v,j)=>+(v/max[j]*100).toFixed(1)),lineStyle:{color:PAL[i]},itemStyle:{color:PAL[i]},areaStyle:{opacity:.08}}))}]});})();
-C('heatmap').setOption({tooltip:tip,xAxis:{type:'category',data:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']},yAxis:{type:'category',data:D.topcat},visualMap:{min:0,max:Math.max(...D.heat.map(x=>x[2])),calculable:true,orient:'horizontal',left:'center',bottom:0,inRange:{color:['#e8f6ff','#4cc3ff','#118dff','#173f5f']}},series:[{type:'heatmap',data:D.heat.map(x=>[x[0]-1,D.topcat.indexOf(x[1]),x[2]]),label:{show:false}}]});
+C('heatmap').setOption({tooltip:tip,xAxis:{type:'category',data:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']},yAxis:{type:'category',data:D.topcat},visualMap:{min:0,max:Math.max(...D.heat.map(x=>x[2])),calculable:true,orient:'horizontal',left:'center',bottom:0,formatter:v=>fmt(v),textStyle:{fontSize:10},inRange:{color:['#e8f6ff','#4cc3ff','#118dff','#173f5f']}},series:[{type:'heatmap',data:D.heat.map(x=>[x[0]-1,D.topcat.indexOf(x[1]),x[2]]),label:{show:false}}]});
 C('calendar').setOption({tooltip:tip,visualMap:{min:0,max:Math.max(...D.cal.map(x=>x[1])),orient:'horizontal',left:'center',bottom:0,inRange:{color:['#e8f6ff','#12b5a5','#0f4c5c']}},calendar:{range:'2022',cellSize:['auto',15],top:30},series:[{type:'heatmap',coordinateSystem:'calendar',data:D.cal.filter(x=>x[0].startsWith('2022'))}]});
 // word cloud original HTML
 (()=>{const el=document.getElementById('wordcloud');el.className='chart wc';const mx=D.prod[0][1];
@@ -91,7 +91,7 @@ const data=Object.entries(D.box).map(([k,a])=>[q(a,0),q(a,.25),q(a,.5),q(a,.75),
 C('boxplot').setOption({tooltip:tip,xAxis:{type:'category',data:Object.keys(D.box),axisLabel:{rotate:25,fontSize:10}},yAxis:{axisLabel:{formatter:fmt}},series:[{type:'boxplot',data,itemStyle:{color:'#bfe3ff',borderColor:PAL[0]}}]});})();
 C('candle').setOption({tooltip:{trigger:'axis'},xAxis:{type:'category',data:D.candle.map(x=>x[0]),axisLabel:{rotate:40,fontSize:9}},yAxis:{axisLabel:{formatter:fmt}},series:[{type:'candlestick',data:D.candle.map(x=>[x[1],x[3],x[1],x[2]]),itemStyle:{color:PAL[1],color0:'#e5488c',borderColor:PAL[1],borderColor0:'#e5488c'}}]});
 C('parallel').setOption({parallelAxis:[{dim:0,name:'Revenue'},{dim:1,name:'QTY'},{dim:2,name:'Rank'}],series:[{type:'parallel',lineStyle:{width:2,opacity:.7},data:D.dest.slice(0,10).map((x,i)=>({name:x[0],value:[x[1],D.destq.find(d=>d[0]===x[0])?.[1]||0,10-i]}))}]});
-C('stream').setOption({tooltip:{trigger:'axis'},singleAxis:{type:'category',data:[...new Set(D.stream.map(x=>x[0]))],top:40,bottom:30},series:[{type:'themeRiver',data:D.stream,label:{show:true}}]});
+C('stream').setOption({tooltip:{trigger:'axis'},singleAxis:{type:'time',top:40,bottom:30,left:64,right:16},series:[{type:'themeRiver',data:D.stream.map(x=>[x[0]+'-06-01',x[2],x[1]]),label:{show:true,fontSize:11}}]});
 // pictogram
 (()=>{const el=document.getElementById('pictogram');const share=Math.round(D.dest[0][1]/D.dest.reduce((a,x)=>a+x[1],0)*10);
 el.innerHTML=`<div class="picto">${Array.from({length:10},(_,i)=>`<i class="${i<share?'on':''}"></i>`).join('')}</div><p><b>${D.dest[0][0]}</b> ${share}/10 (${fmt(D.dest[0][1])})</p>`;})();
@@ -118,8 +118,8 @@ series:[{type:'pie',roseType:'area',radius:['18%','72%'],center:['50%','46%'],it
 (()=>{const el=document.getElementById('linear');const rows=D.cat.slice(0,4);const mx=rows[0][1];
 el.innerHTML=rows.map((x,i)=>{const pc=Math.round(x[1]/mx*100);const kind=['Bar-in-bar','Cylinder','Thermometer','Progress'][i];
 const inner=i===1?`<div style="height:26px;border-radius:13px;background:linear-gradient(180deg,#e8eef4,#cfdde8);overflow:hidden"><div style="height:100%;width:${pc}%;background:linear-gradient(180deg,${PAL[i]},${PAL[i]}99);border-radius:13px"></div></div>`
-:i===2?`<div style="display:flex;align-items:center;gap:6px"><div style="width:26px;height:26px;border-radius:50%;background:${PAL[i]}"></div><div style="flex:1;height:12px;border-radius:6px;background:#e8eef4;overflow:hidden"><div style="height:100%;width:${pc}%;background:${PAL[i]}"></div></div></div>`
-:`<div style="position:relative;height:22px;background:#e8eef4;border-radius:6px"><div style="position:absolute;inset:0;width:100%;background:${PAL[i]}33;border-radius:6px"></div><div style="position:absolute;top:5px;bottom:5px;left:0;width:${pc}%;background:${PAL[i]};border-radius:4px"></div></div>`;
+:i===2?`<div style="display:flex;align-items:center;gap:6px"><div style="width:26px;height:26px;border-radius:50%;background:${PAL[i]}"></div><div style="flex:1;height:12px;border-radius:6px;background:var(--track,#e8eef4);overflow:hidden"><div style="height:100%;width:${pc}%;background:${PAL[i]}"></div></div></div>`
+:`<div style="position:relative;height:22px;background:var(--track,#e8eef4);border-radius:6px"><div style="position:absolute;inset:0;width:100%;background:${PAL[i]}33;border-radius:6px"></div><div style="position:absolute;top:5px;bottom:5px;left:0;width:${pc}%;background:${PAL[i]};border-radius:4px"></div></div>`;
 return `<div style="margin:14px 4px"><div style="display:flex;justify-content:space-between;font-size:12px"><b>${x[0]}</b><span>${kind} · ${fmt(x[1])} · ${pc}%</span></div>${inner}</div>`;}).join('');})();
 // Date picker slicer presets
 (()=>{const el=document.getElementById('datepicker');el.innerHTML='<div id="dpBtns" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"></div><div id="dpChart" style="height:260px"></div>';
@@ -127,10 +127,10 @@ const ch=echarts.init(document.getElementById('dpChart'));const presets=[['All',
 const draw=n=>{let d=D.ym;if(n===0){const y=D.ym[D.ym.length-1][0].slice(0,4);d=D.ym.filter(x=>x[0].startsWith(y));}else if(n<999)d=D.ym.slice(-n);
 ch.setOption({tooltip:{trigger:'axis',formatter:p=>p[0].name+'<br>'+fmt(p[0].value)},xAxis:{type:'category',data:d.map(x=>x[0]),axisLabel:{rotate:35,fontSize:9}},yAxis:{axisLabel:{formatter:fmt}},
 series:[{type:'bar',data:d.map(x=>x[1][0]),itemStyle:{color:PAL[0],borderRadius:[4,4,0,0]}}]},true);};
-const btns=document.getElementById('dpBtns');presets.forEach(([t,n],i)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:6px 12px;border-radius:999px;border:1px solid #c8d6e2;background:'+(i?'#fff':'#118dff')+';color:'+(i?'#173f5f':'#fff')+';cursor:pointer;font-weight:600';
-b.onclick=()=>{[...btns.children].forEach(x=>{x.style.background='#fff';x.style.color='#173f5f'});b.style.background='#118dff';b.style.color='#fff';draw(n);};btns.appendChild(b);});draw(999);})();
+const btns=document.getElementById('dpBtns');presets.forEach(([t,n],i)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:6px 12px;border-radius:999px;border:1px solid var(--pba-border,#c8d6e2);background:'+(i?'var(--pba-panel,#fff)':'#118dff')+';color:'+(i?'var(--pba-fg,#173f5f)':'#fff')+';cursor:pointer;font-weight:600';
+b.onclick=()=>{[...btns.children].forEach(x=>{x.style.background='var(--pba-panel,#fff)';x.style.color='var(--pba-fg,#173f5f)'});b.style.background='#118dff';b.style.color='#fff';draw(n);};btns.appendChild(b);});draw(999);})();
 // Slicer panel
-(()=>{const el=document.getElementById('slicerpanel');const mk=(title,items)=>`<div style="flex:1"><b style="font-size:12px;text-transform:uppercase;color:#6b8a99">${title}</b>${items.map((x,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:7px 10px;margin:5px 0;border:1px solid #dbe4ec;border-radius:10px;cursor:pointer"><input type="checkbox" checked><span style="width:10px;height:10px;border-radius:3px;background:${PAL[i%10]}"></span>${x[0]}<span style="margin-left:auto;color:#6b8a99">${fmt(x[1])}</span></label>`).join('')}</div>`;
+(()=>{const el=document.getElementById('slicerpanel');const mk=(title,items)=>`<div style="flex:1"><b style="font-size:12px;text-transform:uppercase;color:#6b8a99">${title}</b>${items.map((x,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:7px 10px;margin:5px 0;border:1px solid var(--pba-border,#dbe4ec);border-radius:10px;cursor:pointer"><input type="checkbox" checked><span style="width:10px;height:10px;border-radius:3px;background:${PAL[i%10]}"></span>${x[0]}<span style="margin-left:auto;color:#6b8a99">${fmt(x[1])}</span></label>`).join('')}</div>`;
 el.innerHTML=`<div style="display:flex;gap:16px">${mk('Category',D.cat.slice(0,5))}${mk('Destination',D.dest.slice(0,5))}</div>`;})();
 // KPI card pro
 (()=>{const el=document.getElementById('kpipro');const v=D.ym.map(x=>x[1][0]);const last12=v.slice(-12).reduce((a,b)=>a+b,0),prev12=v.slice(-24,-12).reduce((a,b)=>a+b,0);
@@ -139,7 +139,7 @@ el.innerHTML=`<div style="padding:6px 4px"><small style="color:#6b8a99;text-tran
 <div style="font-size:42px;font-weight:800;letter-spacing:-.02em">${fmt(last12)} <span style="font-size:16px;color:${delta>=0?'#12b5a5':'#e5488c'}">${delta>=0?'▲':'▼'} ${Math.abs(delta).toFixed(1)}%</span></div>
 <div id="kpiSpark" style="height:90px"></div>
 <div style="display:flex;justify-content:space-between;font-size:12px"><span>Target ${fmt(target)}</span><b>${pc}%</b></div>
-<div style="height:12px;background:#e8eef4;border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pc}%;background:linear-gradient(90deg,#118dff,#12b5a5);border-radius:6px"></div></div></div>`;
+<div style="height:12px;background:var(--track,#e8eef4);border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pc}%;background:linear-gradient(90deg,#118dff,#12b5a5);border-radius:6px"></div></div></div>`;
 echarts.init(document.getElementById('kpiSpark')).setOption({xAxis:{type:'category',show:false,data:D.ym.slice(-12).map(x=>x[0])},yAxis:{show:false},grid:{left:0,right:0,top:5,bottom:0},
 series:[{type:'line',smooth:true,symbol:'none',data:v.slice(-12),lineStyle:{color:'#118dff',width:3},areaStyle:{color:'rgba(17,141,255,.18)'}}]});})();
 
