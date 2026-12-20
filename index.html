@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>PowerBA</title>
-<script src="js/sweetalert2.min.js?v=20261220-1700"></script>
-<script src="js/jszip.min.js?v=20261220-1700"></script>
-<script src="js/dax.js?v=20261220-1700"></script>
-<script src="js/pbix-data.js?v=20261220-1700"></script>
-<script src="js/pbix-model.js?v=20261220-1700"></script>
+<script src="js/sweetalert2.min.js?v=20261220-1645"></script>
+<script src="js/jszip.min.js?v=20261220-1645"></script>
+<script src="js/dax.js?v=20261220-1645"></script>
+<script src="js/pbix-data.js?v=20261220-1645"></script>
+<script src="js/pbix-model.js?v=20261220-1645"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff;color:#09090b;font-size:14px}
@@ -58,7 +58,7 @@ dialog::backdrop{background:#0006}
 .src-item{display:block;width:100%;text-align:left;border:1px solid #e4e4e7;background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
 html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#fafafa}
 @media(max-width:900px){#sourceDialog .dlg{grid-template-columns:1fr}#srcLeft,#srcRight{border:0;padding:0}}
-</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1700"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
+</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1645"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <div class="layout">
 <aside>
   <div class="brand">PowerBA</div>
@@ -410,12 +410,28 @@ $('uploadPbix').addEventListener('change',async e=>{
   const text=new TextDecoder('utf-16le').decode(buf);
   const layout=JSON.parse(text);
   const sections=layout.sections||[];
-  const pages=sections.map(sec=>({name:sec.displayName||sec.name,width:sec.width||1280,height:sec.height||720,
-   visuals:(sec.visualContainers||[]).map(vc=>{let cfg={};try{cfg=JSON.parse(vc.config||'{}')}catch(e){}
+  const pages=await Promise.all(sections.map(async sec=>({name:sec.displayName||sec.name,width:sec.width||1280,height:sec.height||720,
+   visuals:await Promise.all((sec.visualContainers||[]).map(async vc=>{let cfg={};try{cfg=JSON.parse(vc.config||'{}')}catch(e){}
     const sv=cfg.singleVisual||{};let title='';
     try{title=sv.vcObjects.title[0].properties.text.expr.Literal.Value.replace(/^'|'$/g,'')}catch(e){}
     const fields=((sv.prototypeQuery||{}).Select||[]).map(s=>s.Name).filter(Boolean);
-    return{type:sv.visualType||'visual',title,x:vc.x||0,y:vc.y||0,width:vc.width||200,height:vc.height||120,fields}})}));
+    const lit=v=>{try{return v.expr.Literal.Value.replace(/^'|'$/g,'')}catch(e){return ''}};
+    let text='',textStyle={},image='',fill='';
+    ((sv.objects||{}).general||[]).forEach(g=>((g.properties||{}).paragraphs||[]).forEach(pg=>{
+      text+=(text?'\n':'')+(pg.textRuns||[]).map(r=>r.value||'').join('');
+      if(pg.textRuns&&pg.textRuns[0]&&!textStyle.fontSize)textStyle={...(pg.textRuns[0].textStyle||{}),align:pg.horizontalTextAlignment||''};}));
+    ((sv.objects||{}).text||[]).forEach(g=>{const t=lit((g.properties||{}).text);if(t&&!text){text=t;
+      try{textStyle={color:lit(g.properties.fontColor.solid.color),align:lit(g.properties.horizontalAlignment)}}catch(e){}}});
+    ((sv.objects||{}).fill||[]).forEach(g=>{try{fill=lit(g.properties.fillColor.solid.color)||fill}catch(e){}});
+    const walk=async o=>{if(image||!o||typeof o!=='object')return;
+      for(const k of['sourceUrl','imageUrl'])if(o[k]&&lit(o[k])){image=lit(o[k]);return}
+      const item=o.url&&o.url.expr&&o.url.expr.ResourcePackageItem;
+      if(item&&item.ItemName){const hit=Object.keys(zip.files).find(n=>n.endsWith('/'+item.ItemName));
+        if(hit){const blob=await zip.file(hit).async('blob');
+          if(blob.size<=400000)image=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});return}}
+      for(const v of Object.values(o))await walk(v);};
+    await walk(sv.objects||{});
+    return{type:sv.visualType||'visual',title,text,textStyle,image,fill,x:vc.x||0,y:vc.y||0,width:vc.width||200,height:vc.height||120,fields}}))})));
   const visuals=pages.reduce((n,p)=>n+p.visuals.length,0);
   const slug=slugify(file.name);
   const name=file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' ');
@@ -467,7 +483,7 @@ save();render();if(location.hash==='#source')openSource(rows[0]);
  const foot=dlg.querySelector('.dlgfoot');
  dlg.insertBefore(left,foot);dlg.insertBefore(center,foot);dlg.insertBefore(right,foot);
 })();
-</script><script src="js/powerba-ui.js?v=20261220-1700"></script>
+</script><script src="js/powerba-ui.js?v=20261220-1645"></script>
 <script>
 (function(){
  const dlg=document.getElementById('paletteDialog'),input=document.getElementById('paletteInput'),list=document.getElementById('paletteList');
