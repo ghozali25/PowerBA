@@ -51,7 +51,7 @@ main{padding:18px 36px 40px;display:grid;gap:22px}.card{background:#fff;border:1
 .cyl{width:110px;height:240px;border:3px solid #94a3b8;border-radius:50%/12%;position:relative;overflow:hidden;background:#f1f5f9}.cyl i{position:absolute;bottom:0;width:100%;background:linear-gradient(90deg,#0e7490,#22d3ee,#0e7490)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-top:10px}.dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:6px}
 @media(max-width:800px){main{padding:14px}.panel{grid-template-columns:1fr 1fr}}
-</style></head><body>
+</style><link rel="stylesheet" href="powerba-ui.css"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <header><h1>Designs</h1></header>
 <main>
 <section class="card"><h2>KPI Card</h2><div class="sel" id="kpiSel"></div><div class="stage" id="kpiStage"></div></section>
@@ -144,4 +144,4 @@ selector('lgSel',lgTypes,t=>{
  else if(t==='Linear Vertical')st.innerHTML=`<div style="text-align:center"><div class="vtrack" style="margin:auto"><div class="vfill" style="height:${pct}%"></div></div>${label}</div>`;
  else st.innerHTML=`<div class="lg-v"><div class="vtrack"><div class="vfill" style="height:100%;opacity:.28"></div><div class="vfill" style="height:${pct}%;left:7px;width:20px"></div></div><div>${label}</div></div>`;
 });
-</script></body></html>
+</script><script src="powerba-ui.js"></script></body></html>

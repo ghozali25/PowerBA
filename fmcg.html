@@ -50,7 +50,7 @@ body.editing .editable.sel .rh{display:block}
 .rh[data-d=nw]{left:-6px;top:-6px;cursor:nwse-resize}.rh[data-d=n]{left:calc(50% - 6px);top:-6px;cursor:ns-resize}.rh[data-d=ne]{right:-6px;top:-6px;cursor:nesw-resize}
 .rh[data-d=e]{right:-6px;top:calc(50% - 6px);cursor:ew-resize}.rh[data-d=se]{right:-6px;bottom:-6px;cursor:nwse-resize}
 .rh[data-d=s]{left:calc(50% - 6px);bottom:-6px;cursor:ns-resize}.rh[data-d=sw]{left:-6px;bottom:-6px;cursor:nesw-resize}.rh[data-d=w]{left:-6px;top:calc(50% - 6px);cursor:ew-resize}
-</style></head><body><div id="wrap"><div id="page">
+</style><link rel="stylesheet" href="powerba-ui.css"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body><div id="wrap"><div id="page">
 <div id="title">FMCG Export</div>
 <div class="slicer" id="sYear" style="left:857px;width:151px"></div>
 <div class="slicer" id="sCountry" style="left:1008px;width:265px"></div>
@@ -233,7 +233,7 @@ function render(){const rows=filtered();
 })();
 dropdown(document.getElementById('sYear'),'Year',[...new Set(DATA.map(r=>r[0]))].sort(),'year',false);
 dropdown(document.getElementById('sCountry'),'Country',[...new Set(DATA.map(r=>DEMO[r[5]]||r[5]))].sort(),'country',true);
-function fit(){const s=Math.min(1,innerWidth/1280);const p=document.getElementById('page');p.style.transform=`scale(${s})`;
+function fit(){const nav=innerWidth>820?(document.body.classList.contains('pba-collapsed')?64:240):0;const s=Math.min(1,(innerWidth-nav)/1280);const p=document.getElementById('page');p.style.transform=`scale(${s})`;
  const w=document.getElementById('wrap');w.style.width=1280*s+'px';w.style.height=720*s+'px';
  Object.values(charts).forEach(c=>c.resize())}
 addEventListener('resize',fit);render();fit();
@@ -305,4 +305,4 @@ addEventListener('resize',fit);render();fit();
  });
  if(new URLSearchParams(location.search).get('edit')==='1')setEdit(true);
 })();
-</script></body></html>
+</script><script src="powerba-ui.js"></script></body></html>
