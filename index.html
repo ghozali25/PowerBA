@@ -59,7 +59,7 @@ dialog::backdrop{background:#0006}
       </div>
     </div>
     <div class="tablewrap"><table>
-      <thead><tr><th>Name</th><th>Source .pbix</th><th>Pages / Visuals</th><th>URL</th><th>Updated</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Name</th><th>Source .pbix</th><th>URL</th><th>Updated</th><th>Actions</th></tr></thead>
       <tbody id="rows"></tbody>
     </table><div class="empty" id="empty" hidden>No dashboards found.</div></div>
     
@@ -95,7 +95,6 @@ function render(){
  $('rows').innerHTML=list.map(r=>`<tr>
   <td><div class="name">${esc(r.name)}</div><div class="muted">/${esc(r.id)}/</div></td>
   <td>${esc(r.source)}</td>
-  <td><span class="badge">${r.pages} page${r.pages==1?'':'s'} · ${r.visuals} visuals</span></td>
   <td><div class="urlcell"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(absUrl(r.url))}</a><button class="iconbtn" data-copy="${esc(absUrl(r.url))}" title="Copy URL">Copy</button></div></td>
   <td>${esc(r.updated)}</td>
   <td><div class="actions">
