@@ -30,10 +30,13 @@ const TYPES=[['bar','Column','M4 20V10M10 20V4M16 20v-8M22 20H2'],['hbar','Bar',
 const WELLS=[['x','X-axis'],['y','Y-axis'],['legend','Legend'],['values','Values'],['tooltip','Tooltip'],['slicer','Slicer']];
 const FONTS=['Segoe UI','Inter','Arial','Georgia','Times New Roman','Verdana','Tahoma','Courier New'];
 const fontDef=(size,bold)=>({family:'Segoe UI',size,bold:!!bold,italic:false,underline:false,color:'',align:'left'});
-const fontsDef=()=>({title:fontDef(13,true),label:fontDef(10),axis:fontDef(10),text:fontDef(18,true)});
-const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,smooth:true,fonts:fontsDef()});
+const fontsDef=()=>({title:fontDef(13,true),label:fontDef(10),axis:fontDef(10),text:fontDef(18,true),
+ center:Object.assign(fontDef(20,true),{align:'center'})});
+const centerDef=()=>({show:true,label:'',measure:'',agg:'sum'});
+const fmtDef=()=>({title:'',color:'',label:false,legend:'bottom',gridline:true,axis:true,sort:'value',topN:15,smooth:true,fonts:fontsDef(),center:centerDef()});
 function fontsOf(f){if(!f.fonts)f.fonts=fontsDef();const d=fontsDef();
  Object.keys(d).forEach(k=>{f.fonts[k]=Object.assign(d[k],f.fonts[k]||{})});return f.fonts}
+function centerOf(f){f.center=Object.assign(centerDef(),f.center||{});return f.center}
 const ts=(fn,defColor)=>({fontFamily:fn.family,fontSize:+fn.size||10,
  fontWeight:fn.bold?'bold':'normal',fontStyle:fn.italic?'italic':'normal',
  color:fn.color||defColor,align:fn.align||'left'});
@@ -148,7 +151,28 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
    <div style="font-size:11px;color:#64748b;text-transform:uppercase">${esc(mName(m))}</div></div>`).join('');return}
  const chart=echarts.init(c);edCharts[id]=chart;
  if(sp.type==='pie'||sp.type==='donut'){const m=q.measures[0]||{f:'QTY',agg:'sum'};
+  const ctr=centerOf(f),fn=fontsOf(f).center;
+  const cm=ctr.measure==='__count'?{f:'Customer Code',agg:'count'}
+   :ctr.measure?{f:ctr.measure,agg:ctr.agg||'sum'}:m;
+  const cVal=agg(q.rows,cm);
+  const cText=Math.abs(cVal)>=1e9?P.compact(cVal):P.fmt(cVal);
+  const cLabel=ctr.label||(ctr.measure==='__count'?'Count':cm.f);
+  const dark=document.documentElement.dataset.theme==='dark';
+  const vColor=fn.color||(sp.type==='pie'?'#ffffff':dark?'#fafafa':'#173f5f');
+  const lColor=fn.color||(sp.type==='pie'?'#ffffff':dark?'#a1a1aa':'#64748b');
+  const cLeft=fn.align==='left'?'30%':fn.align==='right'?'70%':'center';
+  const cFont=(size,bold)=>`${fn.italic?'italic ':''}${bold?700:400} ${size}px ${fn.family}`;
   opt={...base,tooltip:{...P.TT,formatter:p=>`<b>${esc(p.name)}</b><br>${esc(mName(m))}: <b>${P.fmt(p.value)}</b> (${p.percent}%)`},
+   graphic:ctr.show?[
+    {type:'text',left:cLeft,top:cLabel?'40%':'43%',z:10,silent:true,
+     style:{text:cText,font:cFont(+fn.size||20,fn.bold),fill:vColor,
+      ...(sp.type==='pie'?{stroke:dark?'#101014':'#ffffff',lineWidth:3}:{}),
+      textAlign:fn.align||'center',textVerticalAlign:'middle',
+      textDecoration:fn.underline?'underline':'none'}},
+    ...(cLabel?[{type:'text',left:cLeft,top:'49.5%',z:10,silent:true,
+     style:{text:cLabel,font:cFont(Math.max(9,Math.round((+fn.size||20)*0.55)),false),fill:lColor,
+      ...(sp.type==='pie'?{stroke:dark?'#101014':'#ffffff',lineWidth:3}:{}),
+      textAlign:fn.align||'center',textVerticalAlign:'middle'}}]:[])]:[],
    series:[{type:'pie',radius:sp.type==='donut'?['42%','68%']:'68%',center:['50%','46%'],
     data:q.entries.map(([k,rows])=>({name:label(q.x,k),value:agg(rows,m)})),
     itemStyle:{borderColor:'#fff',borderWidth:3,borderRadius:6},
@@ -350,9 +374,23 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
    <div class="fmt-row"><span>Sort</span><select id="fSort">${['value','name'].map(o=>
      `<option ${o===f.sort?'selected':''}>${o}</option>`).join('')}</select></div>
    <div class="fmt-row"><span>Top N</span><input type="text" id="fTopN" value="${f.topN}"></div>
+   ${(sp.type==='donut'||sp.type==='pie')?`<h4>Center text</h4>
+   <div class="fmt-row"><span>Show center text</span><input type="checkbox" id="fCenterShow" ${centerOf(f).show?'checked':''}></div>
+   <div class="fmt-row"><span>Center label</span><input type="text" id="fCenterLabel" value="${esc(centerOf(f).label)}"
+     placeholder="${esc((sp.wells.values[0]||sp.wells.y[0]||{f:'QTY'}).f)}"></div>
+   <div class="fmt-row"><span>Center measure</span><select id="fCenterMeasure">
+     <option value="" ${!centerOf(f).measure?'selected':''}>Visual measure</option>
+     ${FIELDS.filter(x=>x.type==='number').map(x=>
+       `<option ${x.name===centerOf(f).measure?'selected':''}>${x.name}</option>`).join('')}
+     <option value="__count" ${centerOf(f).measure==='__count'?'selected':''}>Count of rows</option></select></div>
+   <div class="fmt-row"><span>Center aggregation</span><select id="fCenterAgg"
+     ${!centerOf(f).measure||centerOf(f).measure==='__count'?'disabled':''}>
+     ${['sum','avg','count','min','max','distinct'].map(o=>
+       `<option ${o===centerOf(f).agg?'selected':''}>${o}</option>`).join('')}</select></div>`:''}
    <div class="fmt-row"><span>Dashboard theme</span><select id="fTheme">${Object.keys(THEMES).map(o=>
      `<option ${o===theme?'selected':''}>${o}</option>`).join('')}</select></div>
-   ${[['title','Title font'],['label','Label font'],['axis','Axis font'],['text','Text box font']].map(([k,l])=>{const fn=fontsOf(f)[k];return `
+   ${[['title','Title font'],['label','Label font'],['axis','Axis font'],['text','Text box font'],
+     ...((sp.type==='donut'||sp.type==='pie')?[['center','Center text font']]:[])].map(([k,l])=>{const fn=fontsOf(f)[k];return `
    <h4>${l}</h4>
    <div class="font-grid">
     <select data-font="${k}:family" aria-label="${l} family">${FONTS.map(o=>`<option ${o===fn.family?'selected':''}>${o}</option>`).join('')}</select>
@@ -371,6 +409,10 @@ function drawProps(){const body=$('#propBody');if(!body)return;const sp=specs[se
   bind('fLegend',el=>f.legend=el.value);bind('fGrid',el=>f.gridline=el.checked);
   bind('fAxis',el=>f.axis=el.checked);bind('fSmooth',el=>f.smooth=el.checked);
   bind('fSort',el=>f.sort=el.value);bind('fTopN',el=>f.topN=Math.max(1,+el.value||15));
+  bind('fCenterShow',el=>centerOf(f).show=el.checked);
+  bind('fCenterLabel',el=>centerOf(f).label=el.value.trim());
+  bind('fCenterMeasure',el=>centerOf(f).measure=el.value);
+  bind('fCenterAgg',el=>centerOf(f).agg=el.value);
   bind('fTheme',el=>{theme=el.value;applyTheme();dirty.forEach(x=>{if(x!==selected)renderVisual(x)})});
   body.querySelectorAll('[data-font]').forEach(el=>el.onchange=()=>{pushUndo();
    const [k,prop]=el.dataset.font.split(':');fontsOf(f)[k][prop]=prop==='size'?Math.min(72,Math.max(8,+el.value||10)):el.value;

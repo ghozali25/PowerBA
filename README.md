@@ -35,6 +35,8 @@ Google Sheets, CSV, atau Excel/SharePoint dengan link publik.
 
 Buka dashboard dengan `?edit=1`. Drag dan resize visual. Layout tersimpan di browser.
 
+Donut/pie: teks tengah (nilai + label) bisa diedit di Format pane — tampil/sembunyi, label custom, measure dan agregasi pilihan, font family/size/bold/warna.
+
 ## Chart: Bklit UI + ECharts
 
 - Bklit UI (MIT, https://bklit.com) untuk combo bar+line Total Revenue, donut Category Product, dan sparkline KPI di `fmcg.html`.
