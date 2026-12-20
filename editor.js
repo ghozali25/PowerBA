@@ -26,7 +26,25 @@ const TYPES=[['bar','Column','M4 20V10M10 20V4M16 20v-8M22 20H2'],['hbar','Bar',
  ['map','Map','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14'],['slicer','Slicer','M5 7h14M5 12h14M5 17h9M17 17h2'],
  ['textbox','Text','M5 6V4h14v2M12 4v16M9 20h6'],['gauge','Gauge','M4 15a8 8 0 1116 0M12 15l4-5'],
  ['funnel','Funnel','M4 5h16l-6 7v6l-4 2v-8z'],['treemap','Treemap','M4 4h9v9H4zM13 4h7v6h-7zM13 10h7v10h-7zM4 13h9v7H4z'],
- ['radar','Radar','M12 3l8 6-3 9H7L4 9zM12 8l4 3-1.5 5h-5L8 11z'],['heatmap','Heatmap','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z']];
+ ['radar','Radar','M12 3l8 6-3 9H7L4 9zM12 8l4 3-1.5 5h-5L8 11z'],['heatmap','Heatmap','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+ ['globe','Globe','M12 3a9 9 0 109 9 9 9 0 00-9-9zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
+ ['choropleth','Choropleth','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14'],
+ ['ring','Ring','M12 3a9 9 0 109 9 9 9 0 00-9-9zm0 4a5 5 0 105 5 5 5 0 00-5-5z'],
+ ['radial','Radial','M12 12V4M12 12l6-6M12 12h8M12 12l6 6M12 12v8M12 12l-6 6M12 12H4M12 12L6 6'],
+ ['live','Live Line','M3 12h4l2-6 4 12 2-6h6'],['particle','Particle','M3 17l5-6 4 3 6-8M7 8h.01M12 13h.01M17 6h.01'],
+ ['waterfall','Waterfall','M4 20v-6h5v6M9 14V8h5v6M14 10V4h5v6'],
+ ['boxplot','Box Plot','M7 4v4M7 16v4M4 8h6v8H4zM17 6v3M17 15v3M14 9h6v6h-6z'],
+ ['candlestick','Candlestick','M7 3v18M4 7h6v8H4zM17 5v14M14 9h6v6h-6z'],
+ ['sankey','Sankey','M4 5h4v6H4zM16 8h4v6h-4zM8 7c4 0 4 4 8 4M8 10c4 0 4 2 8 2'],
+ ['sunburst','Sunburst','M12 3a9 9 0 109 9h-9zM12 7a5 5 0 105 5h-5z'],
+ ['gantt','Gantt','M3 6h10M7 12h13M5 18h8'],
+ ['profitloss','Profit/Loss','M3 12h18M5 12l4-5 4 8 6-7'],
+ ['fx-lightband','Light Band','M3 17l5-6 4 3 6-8M12 4v4M12 16v4'],
+ ['fx-aurora','Aurora','M3 14c4-6 8 2 12-4M3 18c4-6 8 2 12-4M3 10c4-6 8 2 12-4'],
+ ['fx-glitch','Glitch','M5 20V10M9 20V6M14 20v-9M18 20V8M3 13h18'],
+ ['fx-glyph','Glyph Rain','M6 4v6M12 3v8M18 5v5M6 15v5M12 16v4M18 14v6'],
+ ['fx-sparks','Sparks','M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3'],
+ ['fx-glow','Warm Glow','M12 8a4 4 0 104 4 4 4 0 00-4-4zM12 2v3M12 19v3M2 12h3M19 12h3']];
 const WELLS=[['x','X-axis'],['y','Y-axis'],['legend','Legend'],['values','Values'],['tooltip','Tooltip'],['slicer','Slicer']];
 const FONTS=['Segoe UI','Inter','Arial','Georgia','Times New Roman','Verdana','Tahoma','Courier New'];
 const fontDef=(size,bold)=>({family:'Segoe UI',size,bold:!!bold,italic:false,underline:false,color:'',align:'left'});
@@ -169,6 +187,16 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
  if(sp.type==='card'){c.innerHTML=q.measures.map((m,i)=>`<div style="padding:8px 4px">
    <div style="font-size:30px;font-weight:800;color:${pal[i%pal.length]}">${P.compact(agg(q.rows,m))}</div>
    <div style="font-size:11px;color:#64748b;text-transform:uppercase">${esc(mName(m))}</div></div>`).join('');return}
+ if(window.PowerBACatalog&&PowerBACatalog.has(sp.type)&&
+  ['globe','choropleth','ring','radial','live','particle','waterfall','boxplot',
+   'candlestick','sankey','sunburst','gantt','profitloss','fx-lightband','fx-aurora','fx-glitch','fx-glyph','fx-sparks','fx-glow'].includes(sp.type)){
+  const m=q.measures[0]||{f:'Total Price',agg:'sum'};
+  const dests=q.entries.map(([k,rows])=>[String(k),agg(rows,m)]);
+  const months=q.entries.map(([k,rows])=>[label(q.x,k),agg(rows,m),
+   q.measures[1]?agg(rows,q.measures[1]):0,0]);
+  c.innerHTML='<div class="cat-host" style="width:100%;height:100%"></div>';
+  PowerBACatalog.render(c.firstChild,sp.type,
+   {months,cats:dests,dests,destNames:P.DEMO});return}
  const chart=echarts.init(c);edCharts[id]=chart;
  if(sp.type==='pie'||sp.type==='donut'){const m=q.measures[0]||{f:'QTY',agg:'sum'};
   const ctr=centerOf(f),fn=fontsOf(f).center;
@@ -289,7 +317,8 @@ function insertVisual(type){pushUndo();const id='v'+(++seq);
   slicer:spec('slicer','Category',{slicer:['Category']}),textbox:spec('textbox','Text',{}),
   card:spec('card','Card',{values:[{f:'Total Price',agg:'sum'}]}),
   table:spec('table','Table',{x:['Category'],values:[{f:'QTY',agg:'sum'}]}),
-  map:spec('map','Map',{x:['Destenation'],values:[{f:'Invoice Number',agg:'sum'}]})};
+  map:spec('map','Map',{x:['Destenation'],values:[{f:'Invoice Number',agg:'sum'}]}),
+  globe:spec('globe','Globe Chart',{x:['Destenation'],values:[{f:'Total Price',agg:'sum'}]})};
  specs[id]=defs[type]||defs.bar;if(type==='textbox')specs[id].text='Text';
  extras[id]={l:440,t:220,w:type==='textbox'?260:400,h:type==='textbox'?80:type==='slicer'?110:280};
  visualPage[id]=curPage;createVisualEl(id,extras[id]);markDirty(id);select(id);save()}
@@ -308,7 +337,7 @@ const RIBBON={Home:[
  {g:'Visual',b:[['dup','Duplicate','M8 8h12v12H8zM4 16V4h12'],['del','Delete','M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13']]},
  {g:'Data',b:[['refresh','Refresh','M21 12a9 9 0 11-2.6-6.4M21 3v6h-6'],['export','Export','M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3']]}],
  Insert:[{g:'Visuals',b:[['ins-bar','Chart','M4 20V10M10 20V4M16 20v-8M22 20H2'],['ins-table','Table','M3 5h18M3 12h18M3 19h18M9 5v14'],
-   ['ins-card','Card','M4 6h16v12H4zM8 15h5'],['ins-map','Map','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z']]},
+   ['ins-card','Card','M4 6h16v12H4zM8 15h5'],['ins-map','Map','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z'],['ins-globe','Globe','M12 3a9 9 0 109 9 9 9 0 00-9-9zM3 12h18M12 3c3 3 3 15 0 18']]},
   {g:'Elements',b:[['ins-slicer','Slicer','M5 7h14M5 12h14M5 17h9'],['ins-textbox','Text box','M5 6V4h14v2M12 4v16M9 20h6'],
    ['page','New page','M6 3h9l5 5v13H6zM14 3v6h6']]}],
  Format:[{g:'Theme',sel:['themeSel','Dashboard theme',Object.keys(THEMES)]},

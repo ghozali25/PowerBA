@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>Visuals | PowerBA</title>
-<script src="echarts.min.js"></script><script src="powerba-anim.js"></script>
+<script src="echarts.min.js"></script><script src="powerba-anim.js"></script><script src="bklit-catalog.js"></script>
 <style>
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(135deg,#dbe7f3,#eef6f5);color:#173f5f}
 header{padding:28px 32px 6px}h1{margin:0;font-size:30px;letter-spacing:-.02em}header p{color:#4a6b7c;max-width:900px}
@@ -17,6 +17,19 @@ const D={"cat": [["Category4", 627548043032.0], ["Category7", 518018821489.0], [
 const PAL=['#118dff','#12b5a5','#ff8a3d','#7c5cff','#e5488c','#f5b301','#22a06b','#4cc3ff','#8d6e63','#90a4ae'];
 const fmt=v=>v>=1e12?(v/1e12).toFixed(2)+'T':v>=1e9?(v/1e9).toFixed(1)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v);
 const cards=[
+['Globe Chart','Destination revenue, drag to rotate','globe'],
+['Choropleth Chart','Destination revenue by country','choropleth'],
+['Live Line Chart','Monthly revenue, streaming','live'],
+['Particle Line','Monthly revenue, particles','particle'],
+['Ring Chart','Category progress rings','ring'],
+['Radial Chart','Monthly revenue cycle','radial'],
+['Profit/Loss Line','Monthly revenue change','profitloss'],
+['Light Band','Effect, light follows the curve','fx-lightband'],
+['Aurora Strands','Effect, strands of light','fx-aurora'],
+['Glitch Bars','Effect, rows tear, channels split','fx-glitch'],
+['Glyph Rain','Effect, glyphs through slices','fx-glyph'],
+['Slice Sparks','Effect, sparks trace slice edge','fx-sparks'],
+['Warm Glow','Effect, glow from each point','fx-glow'],
 ['Sankey','Category → Destination flow (QTY)','sankey'],
 ['Chord','Category and destination','chord'],
 ['Sunburst','Category share of revenue','sunburst'],
@@ -142,6 +155,16 @@ el.innerHTML=`<div style="padding:6px 4px"><small style="color:#6b8a99;text-tran
 <div style="height:12px;background:var(--track,#e8eef4);border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pc}%;background:linear-gradient(90deg,#118dff,#12b5a5);border-radius:6px"></div></div></div>`;
 echarts.init(document.getElementById('kpiSpark')).setOption({xAxis:{type:'category',show:false,data:D.ym.slice(-12).map(x=>x[0])},yAxis:{show:false},grid:{left:0,right:0,top:5,bottom:0},
 series:[{type:'line',smooth:true,symbol:'none',data:v.slice(-12),lineStyle:{color:'#118dff',width:3},areaStyle:{color:'rgba(17,141,255,.18)'}}]});})();
+
+/* Bklit catalog additions */
+const catData={months:D.ym.map(x=>[x[0],x[1][0],x[1][2]||0,x[1][1]||0]),cats:D.cat,dests:D.dest,
+ destNames:{IRQ:'Irak',AFG:'Afganistan',AZE:'Azerbaijan',PAK:'Pakistan',BHR:'Bahrain',
+ ROU:'Rumania',KWT:'Kuwait',ARE:'Uni Emirat Arab',UAE:'Uni Emirat Arab',AUS:'Australia',
+ OMN:'Oman',FIN:'Finlandia',DJI:'Djibouti'}};
+['globe','choropleth','live','particle','ring','radial','profitloss','fx-lightband','fx-aurora','fx-glitch','fx-glyph','fx-sparks','fx-glow'].forEach(t=>{
+ const el=document.getElementById(t);if(el)PowerBACatalog.render(el,t,catData)});
+addEventListener('powerba:replay',()=>['globe','choropleth','live','particle','ring','radial','profitloss','fx-lightband','fx-aurora','fx-glitch','fx-glyph','fx-sparks','fx-glow']
+ .forEach(t=>{const el=document.getElementById(t);if(el)PowerBACatalog.render(el,t,catData)}));
 
 addEventListener('resize',()=>document.querySelectorAll('.chart').forEach(el=>{const i=echarts.getInstanceByDom(el);i&&i.resize();}));
 </script><script src="powerba-ui.js"></script></body></html>
