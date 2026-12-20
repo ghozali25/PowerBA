@@ -60,3 +60,6 @@ html[data-theme=dark] .chart,html[data-theme=dark] .v canvas{filter:invert(.92) 
  .sel{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}
  .sel button{flex:0 0 auto}
 }
+html[data-theme=dark] .pagination{border-color:#27272a}
+html[data-theme=dark] .pagination .pagebtn{background:#101012;border-color:#27272a;color:#fafafa}
+html[data-theme=dark] .pagination .pagebtn.active{background:#fafafa;color:#09090b;border-color:#fafafa}

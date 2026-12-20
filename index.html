@@ -23,7 +23,7 @@ h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 .btn{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:6px;border:1px solid #e4e4e7;background:#fff;color:#09090b;font-size:14px;font-weight:500;cursor:pointer}
 .btn:hover{background:#f4f4f5}.btn.primary{background:#18181b;border-color:#18181b;color:#fafafa}.btn.primary:hover{background:#27272a}
 .tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:980px}
-th{text-align:left;font-size:13px;font-weight:500;color:#71717a;padding:10px 16px;border-bottom:1px solid #e4e4e7}
+th{text-align:center;font-size:13px;font-weight:500;color:#71717a;padding:10px 16px;border-bottom:1px solid #e4e4e7}
 td{padding:12px 16px;border-bottom:1px solid #f4f4f5;vertical-align:middle}tr:hover td{background:#fafafa}
 .name{font-weight:500}.muted{color:#71717a;font-size:12px;margin-top:2px}
 .badge{display:inline-flex;white-space:nowrap;padding:2px 8px;border:1px solid #e4e4e7;border-radius:999px;font-size:12px;color:#3f3f46;background:#fafafa}
@@ -31,7 +31,7 @@ td{padding:12px 16px;border-bottom:1px solid #f4f4f5;vertical-align:middle}tr:ho
 .urlcell{display:flex;align-items:center;gap:8px;max-width:340px}.urlcell a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace;font-size:12px;color:#3f3f46}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;flex:0 0 32px;border:1px solid #e4e4e7;background:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;color:#09090b}
 .iconbtn:hover{background:#f4f4f5}.actions{display:flex;gap:6px;white-space:nowrap}.danger{color:#dc2626}
-.empty{padding:32px;text-align:center;color:#71717a}
+.pagination{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:12px 16px;border-top:1px solid #e4e4e7}.pagination .pagebtn{min-width:32px;height:32px;padding:0 8px;border:1px solid #e4e4e7;background:#fff;border-radius:6px;cursor:pointer;font-size:13px}.pagination .pagebtn:hover{background:#f4f4f5}.pagination .pagebtn.active{background:#18181b;color:#fafafa;border-color:#18181b}.pagination .pagebtn:disabled{opacity:.4;cursor:default}.pagination .pageinfo{color:#71717a;font-size:13px;margin-right:auto}.empty{padding:32px;text-align:center;color:#71717a}
 dialog{border:1px solid #e4e4e7;border-radius:8px;padding:0;width:min(440px,92vw)}#sourceDialog{width:min(760px,94vw);max-height:92vh;overflow:auto;box-shadow:0 10px 30px #0002}
 dialog::backdrop{background:#0006}
 .dlg{padding:20px}.dlg h2{margin:0 0 6px;font-size:16px;font-weight:600}.dlg p{margin:0 0 16px;color:#71717a;font-size:13px}
@@ -40,7 +40,7 @@ dialog::backdrop{background:#0006}
 .colhead{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px}
 .colhead b{font-size:13px;font-weight:500}
 .coltable{border:1px solid #e4e4e7;border-radius:6px;overflow:auto;max-height:260px}
-.coltable table{min-width:0}.coltable th,.coltable td{padding:7px 10px}
+.coltable table{min-width:0}.coltable th,.coltable td{padding:7px 10px}.coltable th{text-align:center}
 .coltable input[type=text]{width:100%;height:30px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:13px}
 .coltable select{height:30px;border:1px solid #e4e4e7;border-radius:6px;font-size:13px;background:#fff}
 .srccard{border:1px solid #e4e4e7;border-radius:8px;padding:12px;margin-bottom:10px}.srccard .colhead{margin:0 0 10px}.sample{color:#71717a;font-size:12px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}.dlgfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
@@ -71,7 +71,7 @@ dialog::backdrop{background:#0006}
     <div class="tablewrap"><table>
       <thead><tr><th>Name</th><th>Source .pbix</th><th>URL</th><th>Updated</th><th>Last Sync</th><th>Actions</th></tr></thead>
       <tbody id="rows"></tbody>
-    </table><div class="empty" id="empty" hidden>No dashboards found.</div></div>
+    </table><div class="empty" id="empty" hidden>No dashboards found.</div></div><div class="pagination" id="pagination"></div>
     
   </section>
 </main></div>
@@ -125,9 +125,19 @@ const slugify=s=>s.toLowerCase().replace(/\.pbix$/,'').replace(/[^a-z0-9]+/g,'-'
 const absUrl=u=>new URL(u,location.href).href;
 const editUrl=u=>u+(u.includes('?')?'&':'?')+'edit=1';
 function save(){localStorage.setItem(KEY,JSON.stringify(rows))}
+let page=1;const PER_PAGE=10;
 function render(){
  const q=$('search').value.toLowerCase();
- const list=rows.filter(r=>(r.name+' '+r.source+' '+r.url).toLowerCase().includes(q));
+ const all=rows.filter(r=>(r.name+' '+r.source+' '+r.url).toLowerCase().includes(q));
+ const pages=Math.max(1,Math.ceil(all.length/PER_PAGE));
+ if(page>pages)page=pages; if(page<1)page=1;
+ const list=all.slice((page-1)*PER_PAGE,page*PER_PAGE);
+ const pg=$('pagination');
+ pg.innerHTML='<span class="pageinfo">'+(all.length?((page-1)*PER_PAGE+1)+'–'+Math.min(page*PER_PAGE,all.length)+' of '+all.length:'0')+'</span>'
+  +'<button class="pagebtn" data-page="prev" '+(page<=1?'disabled':'')+' title="Previous" aria-label="Previous">‹</button>'
+  +Array.from({length:pages},(_,i)=>'<button class="pagebtn'+(i+1===page?' active':'')+'" data-page="'+(i+1)+'">'+(i+1)+'</button>').join('')
+  +'<button class="pagebtn" data-page="next" '+(page>=pages?'disabled':'')+' title="Next" aria-label="Next">›</button>';
+ pg.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{const v=b.dataset.page;page=v==='prev'?page-1:v==='next'?page+1:+v;render()});
  $('count').textContent=rows.length+' dashboards';
  $('empty').hidden=list.length>0;
  $('rows').innerHTML=list.map(r=>`<tr>
@@ -343,7 +353,7 @@ $('saveSource').onclick=()=>{if(!sourceRow)return;
  sourceRow.updated=new Date().toISOString().slice(0,10);save();render();
  $('sourceDialog').close();toast('Source saved')};
 
-$('search').addEventListener('input',render);
+$('search').addEventListener('input',()=>{page=1;render()});
 $('resetBtn').onclick=()=>{rows=seed;function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'success',title:m,showConfirmButton:false,timer:2200,timerProgressBar:true})}
 $('openUpload').onclick=()=>$('uploadDialog').showModal();
 $('closeUpload').onclick=()=>$('uploadDialog').close();
