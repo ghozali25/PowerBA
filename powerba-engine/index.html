@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PowerBA Engine</title><link rel="icon" href="../powerba-logo.png">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f3f4f6;color:#111827}
+header{display:flex;gap:12px;align-items:center;background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 16px;flex-wrap:wrap}
+header img{width:34px;height:34px;border-radius:8px}
+header b{font-size:18px} header span{color:#6b7280;font-size:13px}
+button,label.btn{background:#0f766e;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px}
+button.ghost{background:#fff;color:#111827;border:1px solid #d1d5db}
+#pages{display:flex;gap:6px;flex-wrap:wrap}
+#pages button{background:#e5e7eb;color:#111827}#pages button.on{background:#0f766e;color:#fff}
+main{padding:16px;overflow:auto}
+#canvas{background:#fff;border:1px solid #e5e7eb;border-radius:10px;min-height:420px;display:flex;align-items:center;justify-content:center;position:relative}
+#canvas svg{max-width:100%;height:auto}
+#status{font-size:13px;color:#374151}
+.hit{position:absolute;cursor:pointer}
+@media(prefers-color-scheme:dark){body{background:#111827;color:#f9fafb}header{background:#1f2937;border-color:#374151}#canvas{background:#1f2937;border-color:#374151}header span,#status{color:#d1d5db}}
+</style></head><body>
+<header><img src="../powerba-logo.png" alt="PowerBA"><b>PowerBA</b>
+<span id="engine">DashCraft Rust engine</span>
+<label class="btn">Open .pbix<input id="file" type="file" accept=".pbix,.pbit,.pbip" hidden></label>
+<button class="ghost" id="charts">Charts &amp; Effects</button>
+<span id="status">Checking engine…</span><nav id="pages"></nav></header>
+<main><div id="canvas"><p>Open a .pbix file. The full DashCraft engine renders it.</p></div></main>
+<script>
+let docId=null,page=null,report=null,hits=[];
+const $=id=>document.getElementById(id);
+async function rpc(method,params){const r=await fetch('/rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method,params})});const j=await r.json();if(j.error)throw new Error(j.error);return j.result}
+fetch('/health').then(r=>r.json()).then(j=>{$('status').textContent=j.ok?`Engine ready · ${j.commands} commands`:'Engine error: '+j.error}).catch(e=>$('status').textContent='Engine offline: '+e.message);
+$('charts').onclick=()=>location.href='../designs.html';
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('status').textContent='Opening '+f.name+'…';
+ try{const r=await fetch('/upload',{method:'POST',headers:{'X-Filename':f.name},body:f});const j=await r.json();if(j.error)throw new Error(j.error);
+ docId=j.opened.docId;report=j.pages.report;const pages=(j.pages.pages||[]).map(p=>({report,page:p.displayName||p.name}));
+ $('pages').innerHTML='';pages.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p.page;b.onclick=()=>{report=p.report;page=p.page;[...$('pages').children].forEach(x=>x.classList.remove('on'));b.classList.add('on');render()};if(!i)b.classList.add('on');$('pages').appendChild(b)});
+ page=pages[0]?.page;$('status').textContent=f.name+' · doc '+docId;await render();
+ }catch(err){$('status').textContent='Error: '+err.message}};
+async function render(){if(!docId)return;$('status').textContent='Rendering…';
+ const r=await rpc('canvas.render',{docId,report,page});draw(r);$('status').textContent='Rendered by Rust engine';}
+function draw(r){const c=$('canvas');c.innerHTML=r.svg||'<p>No SVG</p>';hits=r.hits||r.hitRegions||[];
+ const svg=c.querySelector('svg');if(!svg)return;svg.style.width='100%';
+ const vb=(svg.getAttribute('viewBox')||'0 0 1280 720').split(/\s+/).map(Number);
+ const place=()=>{c.querySelectorAll('.hit').forEach(x=>x.remove());const sr=svg.getBoundingClientRect(),cr=c.getBoundingClientRect();
+  hits.forEach(h=>{const b=h.bounds||h.rect||h;if(b.x==null)return;const d=document.createElement('div');d.className='hit';d.title=h.label||h.id;
+   d.style.left=(sr.left-cr.left+b.x/vb[2]*sr.width)+'px';d.style.top=(sr.top-cr.top+b.y/vb[3]*sr.height)+'px';
+   d.style.width=(b.width/vb[2]*sr.width)+'px';d.style.height=(b.height/vb[3]*sr.height)+'px';
+   d.onclick=async ev=>{try{const out=await rpc('canvas.click',{docId,report,page,hitId:h.id,ctrl:ev.ctrlKey,shift:ev.shiftKey});if(out.page)draw(out.page);if(out.action?.page){page=out.action.page;render()}}catch(e){$('status').textContent=e.message}};
+   c.appendChild(d)})};
+ requestAnimationFrame(place);addEventListener('resize',place);}
+</script></body></html>
