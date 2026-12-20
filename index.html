@@ -59,7 +59,7 @@ dialog::backdrop{background:#0006}
       </div>
     </div>
     <div class="tablewrap"><table>
-      <thead><tr><th>Name</th><th>Source .pbix</th><th>URL</th><th>Updated</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Name</th><th>Source .pbix</th><th>URL</th><th>Updated</th><th>Last Sync</th><th>Actions</th></tr></thead>
       <tbody id="rows"></tbody>
     </table><div class="empty" id="empty" hidden>No dashboards found.</div></div>
     
@@ -75,9 +75,9 @@ dialog::backdrop{background:#0006}
 <script>
 const KEY='powerba-dashboards-v1';
 const seed=[
- {id:'fmcg-export',name:'FMCG Export',source:'FMCG_Export_2.pbix',pages:1,visuals:9,url:'fmcg.html',updated:'2026-12-20'},
- {id:'visuals',name:'Visuals',source:'-',pages:1,visuals:28,url:'visuals.html',updated:'2026-12-20'},
- {id:'designs',name:'Designs',source:'-',pages:1,visuals:5,url:'designs.html',updated:'2026-12-20'}
+ {id:'fmcg-export',name:'FMCG Export',source:'FMCG_Export_2.pbix',pages:1,visuals:9,url:'fmcg.html',updated:'2026-12-20',lastSync:'-'},
+ {id:'visuals',name:'Visuals',source:'-',pages:1,visuals:28,url:'visuals.html',updated:'2026-12-20',lastSync:'-'},
+ {id:'designs',name:'Designs',source:'-',pages:1,visuals:5,url:'designs.html',updated:'2026-12-20',lastSync:'-'}
 ];
 let rows;
 try{rows=JSON.parse(localStorage.getItem(KEY))||seed}catch{rows=seed}
@@ -96,7 +96,7 @@ function render(){
   <td><div class="name">${esc(r.name)}</div><div class="muted">/${esc(r.id)}/</div></td>
   <td>${esc(r.source)}</td>
   <td><div class="urlcell"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(absUrl(r.url))}</a><button class="iconbtn" data-copy="${esc(absUrl(r.url))}" title="Copy URL">Copy</button></div></td>
-  <td>${esc(r.updated)}</td>
+  <td>${esc(r.updated)}</td><td>${esc(r.lastSync||"-")}</td>
   <td><div class="actions">
     <a class="iconbtn" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a>
     <a class="iconbtn" href="${esc(editUrl(r.url))}" target="_blank" rel="noopener">Edit</a>
@@ -126,7 +126,7 @@ $('uploadPbix').addEventListener('change',async e=>{
   const pages=layout.sections||[];
   const visuals=pages.reduce((n,p)=>n+((p.visualContainers||[]).length),0);
   const slug=slugify(file.name);
-  const row={id:slug,name:file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' '),source:file.name,pages:pages.length||1,visuals,url:slug+'.html',updated:new Date().toISOString().slice(0,10)};
+  const row={id:slug,name:file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' '),source:file.name,pages:pages.length||1,visuals,url:slug+'.html',updated:new Date().toISOString().slice(0,10),lastSync:'-'};
   rows=[row,...rows.filter(r=>r.id!==slug)];function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2200)}
 $('openUpload').onclick=()=>$('uploadDialog').showModal();
 $('closeUpload').onclick=()=>$('uploadDialog').close();
