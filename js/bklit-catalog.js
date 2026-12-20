@@ -460,10 +460,7 @@ function gaugeChart(el,d){
     const px=Math.cos(ang+Math.PI/2)*9,py=Math.sin(ang+Math.PI/2)*9;
     ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(cx+px,cy+py);ctx.lineTo(cx-px,cy-py);
     ctx.closePath();ctx.fill()}
-   /* Pivot dead centre: background ring, then hub. */
-   ctx.beginPath();ctx.arc(cx,cy,9,0,7);
-   ctx.fillStyle=dark()?'#141419':'#ffffff';ctx.fill();
-   ctx.beginPath();ctx.arc(cx,cy,5.5,0,7);ctx.fillStyle=ink(d);ctx.fill()}
+   /* No pivot hub dot: it sat on top of the centre value. */}
   ctx.fillStyle=ink(d);ctx.textAlign='center';ctx.font='800 30px "Segoe UI"';
   ctx.fillText((share*100*p).toFixed(1)+'%',cx,hasNeedle?cy+40:cy-6);
   ctx.fillStyle=mut(d);ctx.font='12px "Segoe UI"';

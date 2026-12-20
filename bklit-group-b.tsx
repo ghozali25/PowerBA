@@ -392,12 +392,12 @@ function GaugeView({ d, design }: { d: Data; design: string }) {
   let children: React.ReactNode = null;
   switch (design) {
     case "Needle":
-      props.needle = { variant: "line", length: 0.34, pivot: true };
+      props.needle = { variant: "line", length: 0.34, pivot: false };
       props.ruler = { position: "outside", ticks: 20, majorEvery: 5, labels: "ends" };
       props.totalNotches = 48;
       break;
     case "Triangle":
-      props.needle = { variant: "triangle", length: 0.36, width: 10, pivot: true };
+      props.needle = { variant: "triangle", length: 0.36, width: 10, pivot: false };
       props.ruler = { position: "outside", ticks: 20, majorEvery: 5, labels: "ends" };
       props.totalNotches = 48;
       break;
@@ -426,7 +426,7 @@ function GaugeView({ d, design }: { d: Data; design: string }) {
       children = <PatternPreset id={`gb-gauge-${uid}`} preset="diagonal-up" color="var(--chart-1)" tileBackground="color-mix(in oklch, var(--chart-1) 30%, transparent)" />;
       break;
     case "Polygon":
-      props.needle = { variant: "polygon", length: 0.34, pivot: true };
+      props.needle = { variant: "polygon", length: 0.34, pivot: false };
       props.ruler = { position: "outside", ticks: 20, majorEvery: 5, labels: "ends" };
       props.totalNotches = 48;
       break;
