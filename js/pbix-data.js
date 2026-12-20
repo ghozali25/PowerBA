@@ -88,7 +88,7 @@
     const isMeasure = (model.measures || []).some(x =>
       x.name.toLowerCase() === field.toLowerCase() &&
       (!table || x.table.toLowerCase() === table.toLowerCase()));
-    return { table, field, aggregation: agg, isMeasure, label: field };
+    return { table, field, aggregation: agg, isMeasure, label: agg && /^count/.test(agg) ? 'Count of ' + field : field };
   }
 
   function create(spec) {
@@ -177,7 +177,10 @@
 
       if (/slicer/i.test(type)) {
         const pf = fields[0];
-        return { kind: 'slicer', label: pf.label, values: distinct(pf, 60) };
+        const values = distinct(pf, 60);
+        const counts = values.map(lab => rows.filter(r =>
+          String(r[pf.table + '.' + pf.field] ?? r[pf.field] ?? '') === String(lab)).length);
+        return { kind: 'slicer', label: pf.label, values, counts };
       }
       if (/gauge/i.test(type)) {
         const pf=(values.length?values:fields)[0];
@@ -185,7 +188,7 @@
         if(typeof v==='number')return{kind:'gauge',label:pf.label,value:v,percent:Math.abs(v)<=1||/%|rate|utilization|completion/i.test(pf.label)};
         return null;
       }
-      if (/shapeMap|filledMap|map/i.test(type) && category && values.length) {
+      if (/shapeMap|filledMap|(^|[^a-zA-Z])map/i.test(type) && category && values.length) {
         const labels=distinct(category,80);
         const series=values.slice(0,2).map(pf=>({name:pf.label,data:labels.map(lab=>{const v=fieldValue(pf,{[category.field]:lab});return typeof v==='number'?v:null})}));
         if(series.some(x=>x.data.some(v=>v!==null)))return{kind:'map',labels,series,category:category.label};

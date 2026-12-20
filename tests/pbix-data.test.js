@@ -23,4 +23,12 @@ ok(e.measureValue('Total Revenue')>1e9,'Healthcare Total Revenue > 1B');
 spec=load('city-sustainability-scorecard');e=P.create(spec);
 ok(e.summary.tables['City Metrics']===120&&e.summary.measures===223,'City model summary');
 ok(typeof e.measureValue('Avg Livability Score')==='number','City measure evaluates');
+// Academic Positions (PBIR format)
+spec=load('academic-positions-dashboard');e=P.create(spec);
+ok(e.summary.tables['Positions']===3090,'Academic Positions 3090 rows');
+ok(typeof e.measureValue('Open Count')==='number'&&e.measureValue('Open Count')>0,'Academic Open Count evaluates');
+let tree=e.visualData(spec.pages[0].visuals.find(v=>v.type==='treemap'));
+ok(tree.kind==='chart'&&tree.series[0].data.reduce((a,b)=>a+b,0)>0,'Academic treemap is chart, not map');
+let mp=e.visualData(spec.pages[0].visuals.find(v=>v.type==='map'));
+ok(mp.kind==='map'&&mp.series[0].data.some(v=>v>0),'Academic map has country values');
 console.log(n+' tests passed');

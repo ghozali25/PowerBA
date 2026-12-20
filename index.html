@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>PowerBA</title>
-<script src="js/sweetalert2.min.js?v=20261220-1645"></script>
-<script src="js/jszip.min.js?v=20261220-1645"></script>
-<script src="js/dax.js?v=20261220-1645"></script>
-<script src="js/pbix-data.js?v=20261220-1645"></script>
-<script src="js/pbix-model.js?v=20261220-1645"></script>
+<script src="js/sweetalert2.min.js?v=20261220-1655"></script>
+<script src="js/jszip.min.js?v=20261220-1655"></script>
+<script src="js/dax.js?v=20261220-1655"></script>
+<script src="js/pbix-data.js?v=20261220-1655"></script>
+<script src="js/pbix-model.js?v=20261220-1655"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff;color:#09090b;font-size:14px}
@@ -58,7 +58,7 @@ dialog::backdrop{background:#0006}
 .src-item{display:block;width:100%;text-align:left;border:1px solid #e4e4e7;background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
 html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#fafafa}
 @media(max-width:900px){#sourceDialog .dlg{grid-template-columns:1fr}#srcLeft,#srcRight{border:0;padding:0}}
-</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1645"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
+</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1655"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <div class="layout">
 <aside>
   <div class="brand">PowerBA</div>
@@ -129,6 +129,7 @@ const seed=[
  {id:'fmcg-export',name:'FMCG Export',source:'FMCG_Export_2.pbix',pages:1,visuals:9,url:'fmcg.html',updated:'2026-12-20',lastSync:'-'},
  {id:'city-sustainability-scorecard',name:'City Sustainability Scorecard',source:'City Sustainability Scorecard.pbix',pages:6,visuals:396,url:'city-sustainability-scorecard.html',file:'viewer.html?d=city-sustainability-scorecard',updated:'2026-12-20',lastSync:'-'},
  {id:'construction-project-performance',name:'Construction Project Performance',source:'Construction Project Performance.pbix',pages:2,visuals:18,url:'construction-project-performance.html',file:'viewer.html?d=construction-project-performance',updated:'2026-12-20',lastSync:'-'},
+ {id:'academic-positions-dashboard',name:'Academic Positions Dashboard',source:'Academic Positions Dashboard.pbix',pages:1,visuals:4,url:'academic-positions-dashboard.html',file:'viewer.html?d=academic-positions-dashboard',updated:'2026-12-20',lastSync:'-'},
  {id:'healthcare-executive-analytics',name:'Healthcare Executive Analytics',source:'Healthcare Executive Analytics.pbix',pages:5,visuals:169,url:'healthcare-executive-analytics.html',file:'viewer.html?d=healthcare-executive-analytics',updated:'2026-12-20',lastSync:'-'},
 ];
 let rows;
@@ -405,12 +406,50 @@ $('uploadPbix').addEventListener('change',async e=>{
  try{
   const zip=await JSZip.loadAsync(file);
   const layoutFile=zip.file('Report/Layout');
-  if(!layoutFile)throw new Error('Report/Layout not found');
-  const buf=await layoutFile.async('arraybuffer');
-  const text=new TextDecoder('utf-16le').decode(buf);
-  const layout=JSON.parse(text);
-  const sections=layout.sections||[];
-  const pages=await Promise.all(sections.map(async sec=>({name:sec.displayName||sec.name,width:sec.width||1280,height:sec.height||720,
+  let sections=null,pbirPages=null;
+  if(layoutFile){
+    const buf=await layoutFile.async('arraybuffer');
+    const text=new TextDecoder('utf-16le').decode(buf);
+    sections=JSON.parse(text).sections||[];
+  }else if(zip.file('Report/definition/pages/pages.json')){
+    // PBIR (enhanced report format): Report/definition/pages/<page>/page.json + visuals/<id>/visual.json
+    const meta=JSON.parse(await zip.file('Report/definition/pages/pages.json').async('string'));
+    const order=meta.pageOrder||Object.keys(zip.files).filter(n=>/^Report\/definition\/pages\/[^/]+\/page\.json$/.test(n)).map(n=>n.split('/')[3]);
+    pbirPages=[];
+    for(const pid of order){
+      const pf=zip.file('Report/definition/pages/'+pid+'/page.json');if(!pf)continue;
+      const page=JSON.parse(await pf.async('string'));
+      const vnames=Object.keys(zip.files).filter(n=>n.startsWith('Report/definition/pages/'+pid+'/visuals/')&&n.endsWith('/visual.json')).sort();
+      const visuals=[];
+      for(const vn of vnames){
+        const vc=JSON.parse(await zip.file(vn).async('string'));
+        const sv=vc.visual||{},pos=vc.position||{};
+        const lit=v=>{try{return v.expr.Literal.Value.replace(/^'|'$/g,'')}catch(e){return ''}};
+        let title='';try{title=lit(sv.visualContainerObjects.title[0].properties.text)}catch(e){}
+        const fields=[];const qs=(sv.query||{}).queryState||{};
+        Object.values(qs).forEach(role=>(role.projections||[]).forEach(pr=>{if(pr.queryRef)fields.push(pr.queryRef)}));
+        let text='',textStyle={},image='',fill='';
+        ((sv.objects||{}).general||[]).forEach(g=>((g.properties||{}).paragraphs||[]).forEach(pg=>{
+          text+=(text?'\n':'')+(pg.textRuns||[]).map(r=>r.value||'').join('');
+          if(pg.textRuns&&pg.textRuns[0]&&!textStyle.fontSize)textStyle={...(pg.textRuns[0].textStyle||{}),align:pg.horizontalTextAlignment||''};}));
+        ((sv.objects||{}).fill||[]).forEach(g=>{try{fill=lit(g.properties.fillColor.solid.color)||fill}catch(e){}});
+        const walk=async o=>{if(image||!o||typeof o!=='object')return;
+          for(const k of['sourceUrl','imageUrl'])if(o[k]&&lit(o[k])){image=lit(o[k]);return}
+          const item=o.url&&o.url.expr&&o.url.expr.ResourcePackageItem;
+          if(item&&item.ItemName){const hit=Object.keys(zip.files).find(n=>n.endsWith('/'+item.ItemName));
+            if(hit){const blob=await zip.file(hit).async('blob');
+              if(blob.size<=400000)image=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});return}}
+          for(const v of Object.values(o))await walk(v);};
+        await walk(sv.objects||{});
+        visuals.push({type:sv.visualType||'visual',title,text,textStyle,image,fill,
+          x:pos.x||0,y:pos.y||0,width:pos.width||200,height:pos.height||120,fields});
+      }
+      visuals.sort((a,b)=>0);
+      pbirPages.push({name:(page.displayName||page.name||pid).trim(),width:page.width||1280,height:page.height||720,visuals});
+    }
+    if(!pbirPages.length)throw new Error('Report definition has no pages');
+  }else throw new Error('Report/Layout not found');
+  const pages=pbirPages||await Promise.all(sections.map(async sec=>({name:sec.displayName||sec.name,width:sec.width||1280,height:sec.height||720,
    visuals:await Promise.all((sec.visualContainers||[]).map(async vc=>{let cfg={};try{cfg=JSON.parse(vc.config||'{}')}catch(e){}
     const sv=cfg.singleVisual||{};let title='';
     try{title=sv.vcObjects.title[0].properties.text.expr.Literal.Value.replace(/^'|'$/g,'')}catch(e){}
@@ -483,7 +522,7 @@ save();render();if(location.hash==='#source')openSource(rows[0]);
  const foot=dlg.querySelector('.dlgfoot');
  dlg.insertBefore(left,foot);dlg.insertBefore(center,foot);dlg.insertBefore(right,foot);
 })();
-</script><script src="js/powerba-ui.js?v=20261220-1645"></script>
+</script><script src="js/powerba-ui.js?v=20261220-1655"></script>
 <script>
 (function(){
  const dlg=document.getElementById('paletteDialog'),input=document.getElementById('paletteInput'),list=document.getElementById('paletteList');

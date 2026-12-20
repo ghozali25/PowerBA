@@ -67,12 +67,13 @@ Without `--format=iife` the bundle leaks top-level names and breaks `fmcg.html`.
 
 ### Example dashboards
 
-Uploaded through the Upload .pbix button, parsed in the browser. Layout, pages, visuals, and fields render and edit. The embedded data model is decoded in the browser (tables, measures, relationships), so cards, charts, tables, and slicers show values computed from the file data.
+Uploaded through the Upload .pbix button, parsed in the browser. Layout, pages, visuals, and fields render and edit. The embedded data model is decoded in the browser (tables, measures, relationships), so cards, charts, tables, and slicers show values computed from the file data. Both report formats open: classic `Report/Layout` and PBIR `Report/definition/`.
 
 - FMCG Export — king's own .pbix
 - [City Sustainability Scorecard](https://github.com/gusbavia/city-sustainability-scorecard) — Gus Bavia, MIT. 6 pages, 396 visuals
 - [Construction Project Performance](https://github.com/vincenzomaltese/Construction-Project-Performance-Dashboard) — Vincenzo Maltese, MIT. 2 pages, 18 visuals
 - [Healthcare Executive Analytics](https://github.com/MautikPatel/Healthcare-Executive-Analytics-Dashboard) — Mautik Patel, MIT. 5 pages, 169 visuals
+- [Academic Positions Dashboard](https://github.com/DataBizex/academic-positions-dashboard) — Ali Soltanhosseini, MIT. 1 page, 4 visuals, 3,090 positions. PBIR report format
 
 
 ### Limits
@@ -150,6 +151,7 @@ Diupload lewat tombol Upload .pbix, diparse di browser. Layout, page, visual, da
 - [City Sustainability Scorecard](https://github.com/gusbavia/city-sustainability-scorecard) — Gus Bavia, MIT. 6 page, 396 visual
 - [Construction Project Performance](https://github.com/vincenzomaltese/Construction-Project-Performance-Dashboard) — Vincenzo Maltese, MIT. 2 page, 18 visual
 - [Healthcare Executive Analytics](https://github.com/MautikPatel/Healthcare-Executive-Analytics-Dashboard) — Mautik Patel, MIT. 5 page, 169 visual
+- [Academic Positions Dashboard](https://github.com/DataBizex/academic-positions-dashboard) — Ali Soltanhosseini, MIT. 1 page, 4 visual, 3.090 posisi. Format report PBIR
 
 
 ### Batasan
