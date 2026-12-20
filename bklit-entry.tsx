@@ -65,7 +65,7 @@ function renderCombo(el: Element, rows: ComboRow[]) {
         stroke="var(--chart-3)" strokeWidth={2.5} />
       <YAxis yAxisId="price" formatValue={compact} />
       <YAxis yAxisId="invoice" orientation="right" formatValue={compact} />
-      <XAxis numTicks={12} />
+      <XAxis numTicks={{ base: 4, sm: 6, md: 12 }} />
       <ChartTooltip />
     </ComposedChart>
   ));
@@ -84,7 +84,7 @@ function renderDonut(el: Element, data: DonutSlice[]) {
         ))}
         <PieCenter defaultLabel="QTY" />
       </PieChart>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", justifyContent: "center", fontSize: 11, color: "#52616d", paddingTop: 2 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", justifyContent: "center", fontSize: 11, color: "var(--chart-label)", paddingTop: 2 }}>
         {data.map((d) => (
           <span key={d.label} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
             <span style={{ width: 9, height: 9, borderRadius: "50%", background: d.color, display: "inline-block" }} />
