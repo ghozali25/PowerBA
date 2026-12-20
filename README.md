@@ -19,7 +19,7 @@ Semua CSS/JS lokal di HTML memakai cache-bust `?v=YYYYMMDD-HHMM`. Naikkan versi 
 - `index.html` | daftar dashboard, upload .pbix, URL, Open/Edit/Delete
 - `fmcg.html` | FMCG Export
 - `visuals.html` | Visuals
-- `designs.html` | Designs, tiap chart bklit punya 8 varian design (Default, Ocean, Sunset, Forest, Neon, Pastel, Mono, IBCS)
+- `designs.html` | Designs, tiap chart bklit punya varian design struktural + 8 tema warna (Default, Ocean, Sunset, Forest, Neon, Pastel, Mono, IBCS)
 
 ## Struktur repo
 
@@ -54,6 +54,31 @@ Donut/pie: teks tengah (nilai + label) bisa diedit di Format pane — tampil/sem
 - Bklit adalah komponen React untuk shadcn/ui (registry, bukan paket npm/vanilla JS), jadi chart itu jalan sebagai React island kecil: `bklit-entry.tsx` dibundle ke `js/bklit-charts.js` + `css/bklit.css`, source registry di `bklit-src/`.
 - Sisanya tetap ECharts: filled/bubble map, tabel, visual editor, galeri Visuals/Designs. Bklit punya choropleth, tapi map PowerBA butuh bubble, focus region/country, dan klik negara yang sudah jalan di ECharts.
 - Animasi masuk diputar ulang tiap refresh halaman dan tombol Refresh editor.
+
+## Fitur terbaru (20 Des 2026)
+
+- Katalog bklit lengkap di Designs/Visuals/editor: Area, Bar, Box Plot, Candlestick, Choropleth, Composed, Funnel, Gantt, Gauge, Globe, Heatmap, Line, Live Line, Particle Line, Pie, Profit/Loss Line, Radar, Radial, Ring, Sankey, Scatter, Sparkline, Sunburst, Waterfall. Komponen React bklit asli dari source registry terbuka (`bklit-src/`), bukan tiruan canvas, kecuali effects.
+- Effects bklit: Particle Line, Light Band, Aurora Strands, Glitch Bars, Glyph Rain, Slice Sparks, Warm Glow.
+- Tiap chart punya banyak varian design, bukan 1 chart 1 design. Contoh Gauge 13 varian: Notches, Needle, Triangle, Polygon, Solid Arc, Sector, Progress Ring, Zones, Dots, Gradient, Pattern, Semicircle, Linear. Jarum hanya di Needle/Triangle/Polygon, tanpa titik pivot hitam di tengah.
+- Globe Chart 2 versi: PowerBA (bar + marker oranye) dan Bklit (quantile buckets, hatch no-data, marker ripple, click fly to country, unroll morph). Keduanya switch Globe/Map, drag putar 360 derajat, tombol reset posisi, panel data negara menghadap viewer format `ID : value` bergantian mengikuti putaran. Toggle Show data di editor Format pane.
+- Combo chart 5 varian di Designs (Bar+Line, Area+Line, Stacked Bar+Line, Dual Axis, Powerviz) dengan animasi morph. Di editor tiap measure bisa pilih tipe bar/line/area dan axis left/right, plus Stack bars.
+- KPI gaya bklit: kartu bersih, delta pill, angka count-up, sparkline area gradient. Dark/light, mobile 2 kolom tidak terpotong.
+- Live Line: badge nilai putih di pill gelap terbaca di light dan dark, tooltip Revenue terformat ringkas (mis. 207.64B).
+- Judul report bisa diedit langsung di canvas (double-click), nama dan link/slug URL bisa diganti dari admin (Rename report).
+- Max categories / Top N per visual di editor (Build + Format): sisanya digabung Other dengan label bisa diedit, atau tanpa grouping.
+- Donut/pie center text editor: label, measure, agregasi, font.
+- Audit light lalu dark semua halaman (admin, FMCG, Visuals, Designs, editor), mobile + desktop: label tidak offside, tabel/pivot dark penuh, scroll mobile jalan, slicer dropdown tidak tembus.
+- Cache-bust `?v=` di semua CSS/JS lokal, dinaikkan tiap rilis.
+- Struktur repo rapi: `css/`, `js/`, `assets/`, HTML di root.
+
+### Latest features (20 Dec 2026)
+
+- Full bklit catalog in Designs/Visuals/editor, original React components from the open registry source, plus 7 bklit effects.
+- Multiple design variants per chart; Gauge has 13, needles only on Needle/Triangle/Polygon with no black pivot dot.
+- Two Globe versions (PowerBA and Bklit) with Globe/Map switch, 360 drag, reset, and facing-country `ID : value` data panel.
+- Combo chart variants with morph animation, per-measure bar/line/area and axis choice in the editor.
+- Bklit-style KPI cards, readable Live Line badge/tooltip in light and dark, editable report title on canvas, rename title/slug from admin, Top N categories with Other grouping.
+- Light-then-dark audit across all pages, mobile and desktop; cache-busted local assets.
 
 ## Catatan
 
@@ -95,6 +120,11 @@ Duplikat Power BI di web. Status per fitur:
 - [x] Visual berbayar versi original: sankey, sunburst, treemap, gauge, funnel, waterfall, heatmap, dll
 - [x] Design variants: KPI templates, date picker, activity gauge, slicer panel, linear gauge
 - [x] Admin shadcn: tabel, upload .pbix, URL, Last Sync, command palette, pagination, light/dark, mobile
+- [x] Katalog bklit lengkap + 7 effects, varian design per chart, Gauge 13 varian
+- [x] Globe 2 versi (PowerBA + Bklit): switch Globe/Map, putar 360, reset, data ID : value
+- [x] Combo 5 varian + editor measure bar/line/area, dual axis, stack bars
+- [x] KPI bklit, Live Line badge/tooltip kontras light/dark
+- [x] Rename judul report di canvas + slug URL dari admin, Top N categories + Other
 
 ### Belum / terbatas
 - [ ] Backend permanen: upload, bookmark, measure, komentar masih localStorage browser
