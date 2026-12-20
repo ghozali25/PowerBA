@@ -158,6 +158,12 @@ Diupload lewat tombol Upload .pbix, diparse di browser. Layout, page, visual, da
 - [Academic Positions Dashboard](https://github.com/DataBizex/academic-positions-dashboard) — Ali Soltanhosseini, MIT. 1 page, 4 visual, 3.090 posisi. Format report PBIR
 
 
+### Fidelity P0 / Kesetiaan P0
+
+EN: Upload keeps the raw visual config, formatting objects, groups, and bookmarks. `js/pbix-format.js` resolves title, background, border, shadow, legend, axis, data labels, card, slicer, textbox runs, shape/button bookmark links, and table totals. Mobile stacks visuals in reading order: title, slicers, KPI cards, charts. The viewer header shows a fidelity count: interactive, partial, placeholder.
+
+ID: Upload menyimpan raw visual config, formatting objects, group, dan bookmark. `js/pbix-format.js` membaca title, background, border, shadow, legend, axis, data labels, card, slicer, textbox runs, link bookmark shape/button, dan total tabel. Mobile menyusun visual urutan baca: judul, slicer, KPI, chart. Header viewer menampilkan fidelity: interactive, partial, placeholder.
+
 ### Batasan
 
 - Belum ada backend permanen. Upload, bookmark, measure, komentar tersimpan di localStorage browser

@@ -2,11 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>PowerBA</title>
-<script src="js/sweetalert2.min.js?v=20261220-1830"></script>
-<script src="js/jszip.min.js?v=20261220-1830"></script>
-<script src="js/dax.js?v=20261220-1830"></script>
-<script src="js/pbix-data.js?v=20261220-1830"></script>
-<script src="js/pbix-model.js?v=20261220-1830"></script>
+<script src="js/sweetalert2.min.js?v=20261220-1845"></script>
+<script src="js/jszip.min.js?v=20261220-1845"></script>
+<script src="js/dax.js?v=20261220-1845"></script>
+<script src="js/pbix-data.js?v=20261220-1845"></script>
+<script src="js/pbix-model.js?v=20261220-1845"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff;color:#09090b;font-size:14px}
@@ -58,7 +58,7 @@ dialog::backdrop{background:#0006}
 .src-item{display:block;width:100%;text-align:left;border:1px solid #e4e4e7;background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
 html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#fafafa}
 @media(max-width:900px){#sourceDialog .dlg{grid-template-columns:1fr}#srcLeft,#srcRight{border:0;padding:0}}
-</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1830"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
+</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1845"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <div class="layout">
 <aside>
   <div class="brand">PowerBA</div>
@@ -422,11 +422,17 @@ $('uploadPbix').addEventListener('change',async e=>{
  try{
   const zip=await JSZip.loadAsync(file);
   const layoutFile=zip.file('Report/Layout');
-  let sections=null,pbirPages=null;
+  let sections=null,pbirPages=null,reportMeta={};
   if(layoutFile){
     const buf=await layoutFile.async('arraybuffer');
     const text=new TextDecoder('utf-16le').decode(buf);
-    sections=JSON.parse(text).sections||[];
+    const layout=JSON.parse(text);sections=layout.sections||[];
+    try{const rc=JSON.parse(layout.config||'{}');
+      reportMeta={theme:layout.theme||'',bookmarks:(rc.bookmarks||[]).map(b=>({name:b.name,displayName:b.displayName,
+        activeSection:b.explorationState&&b.explorationState.activeSection,
+        hiddenVisuals:Object.entries((b.explorationState||{}).sections||{}).flatMap(([sec,st])=>
+          Object.entries(st.visualContainers||{}).filter(([,v])=>v.singleVisual&&v.singleVisual.display&&v.singleVisual.display.mode==='hidden').map(([n])=>n))}))};
+    }catch(e){}
   }else if(zip.file('Report/definition/pages/pages.json')){
     // PBIR (enhanced report format): Report/definition/pages/<page>/page.json + visuals/<id>/visual.json
     const meta=JSON.parse(await zip.file('Report/definition/pages/pages.json').async('string'));
@@ -457,7 +463,7 @@ $('uploadPbix').addEventListener('change',async e=>{
               if(blob.size<=400000)image=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});return}}
           for(const v of Object.values(o))await walk(v);};
         await walk(sv.objects||{});
-        visuals.push({type:sv.visualType||'visual',title,text,textStyle,image,fill,
+        visuals.push({type:sv.visualType||'visual',name:vc.name||'',title,text,textStyle,image,fill,objects:sv.objects||{},vcObjects:sv.visualContainerObjects||{},raw:vc,
           x:pos.x||0,y:pos.y||0,width:pos.width||200,height:pos.height||120,fields});
       }
       visuals.sort((a,b)=>0);
@@ -490,7 +496,8 @@ $('uploadPbix').addEventListener('change',async e=>{
   const titleFieldOf=vc=>{try{
     const hit=(JSON.parse(vc.dataTransforms||'{}').selects||[]).find(x=>x.relatedObjects&&x.relatedObjects.title);
     return hit?hit.queryName:''}catch(e){return''}};
-  const pages=pbirPages||await Promise.all(sections.map(async sec=>({name:sec.displayName||sec.name,width:sec.width||1280,height:sec.height||720,
+  const pages=pbirPages||await Promise.all(sections.map(async sec=>({name:sec.displayName||sec.name,id:sec.name,width:sec.width||1280,height:sec.height||720,displayOption:sec.displayOption,
+   groups:(sec.visualContainers||[]).map(x=>{try{const c=JSON.parse(x.config||'{}');return c.singleVisualGroup?{name:c.name,displayName:c.singleVisualGroup.displayName,hidden:!!c.singleVisualGroup.isHidden,x:x.x||0,y:x.y||0,width:x.width||0,height:x.height||0}:null}catch(e){return null}}).filter(Boolean),
    visuals:await Promise.all((sec.visualContainers||[]).filter(vc=>{try{const c=JSON.parse(vc.config||'{}');return !c.singleVisualGroup}catch(e){return true}}).map(async vc=>{let cfg={};try{cfg=JSON.parse(vc.config||'{}')}catch(e){}
     const sv=cfg.singleVisual||{};let title='';
     try{title=sv.vcObjects.title[0].properties.text.expr.Literal.Value.replace(/^'|'$/g,'')}catch(e){}
@@ -515,7 +522,7 @@ $('uploadPbix').addEventListener('change',async e=>{
           if(blob.size<=400000)image=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});return}}
       for(const v of Object.values(o))await walk(v);};
     await walk(sv.objects||{});
-    return{type:sv.visualType||'visual',title,titleField:titleFieldOf(vc),filters:parseQueryFilters(vc),text,textStyle,image,fill,hidden:hiddenGroups.has(cfg.parentGroupName),x:(vc.x||0)+((groupPos[cfg.parentGroupName]||{}).x||0),y:(vc.y||0)+((groupPos[cfg.parentGroupName]||{}).y||0),width:vc.width||200,height:vc.height||120,fields}}))})));
+    return{type:sv.visualType||'visual',name:cfg.name||'',parentGroup:cfg.parentGroupName||'',objects:sv.objects||{},vcObjects:sv.vcObjects||{},raw:cfg,title,titleField:titleFieldOf(vc),filters:parseQueryFilters(vc),text,textStyle,image,fill,hidden:hiddenGroups.has(cfg.parentGroupName),x:(vc.x||0)+((groupPos[cfg.parentGroupName]||{}).x||0),y:(vc.y||0)+((groupPos[cfg.parentGroupName]||{}).y||0),width:vc.width||200,height:vc.height||120,fields}}))})));
   const visuals=pages.reduce((n,p)=>n+p.visuals.length,0);
   const slug=slugify(file.name);
   const name=file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' ');
@@ -525,7 +532,7 @@ $('uploadPbix').addEventListener('change',async e=>{
       model=await PbixModel.decode(await file.arrayBuffer());
     }
   }catch(err){modelError=err.message}
-  const spec={name,source:file.name,pages};if(model)spec.model=model;
+  const spec={name,source:file.name,pages,...reportMeta};if(model)spec.model=model;
   try{localStorage.setItem('powerba-upload-'+slug,JSON.stringify(spec))}
   catch(err){ // model too large for localStorage: keep layout, data stays in this session only
     try{sessionStorage.setItem('powerba-upload-'+slug,JSON.stringify(spec))}catch(e){}
@@ -567,7 +574,7 @@ save();render();if(location.hash==='#source')openSource(rows[0]);
  const foot=dlg.querySelector('.dlgfoot');
  dlg.insertBefore(left,foot);dlg.insertBefore(center,foot);dlg.insertBefore(right,foot);
 })();
-</script><script src="js/powerba-ui.js?v=20261220-1830"></script>
+</script><script src="js/powerba-ui.js?v=20261220-1845"></script>
 <script>
 (function(){
  const dlg=document.getElementById('paletteDialog'),input=document.getElementById('paletteInput'),list=document.getElementById('paletteList');

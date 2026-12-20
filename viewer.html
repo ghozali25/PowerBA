@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230e7490'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
 <title>PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1830"></script><link rel="stylesheet" href="css/bklit.css?v=20261220-1830"><script src="js/bklit-charts.js?v=20261220-1830"></script>
-<script src="js/dax.js?v=20261220-1830"></script>
-<script src="js/pbix-data.js?v=20261220-1830"></script>
-<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1830"><link rel="stylesheet" href="css/example.css?v=20261220-1830">
+<script src="js/echarts.min.js?v=20261220-1845"></script><link rel="stylesheet" href="css/bklit.css?v=20261220-1845"><script src="js/bklit-charts.js?v=20261220-1845"></script>
+<script src="js/dax.js?v=20261220-1845"></script>
+<script src="js/pbix-data.js?v=20261220-1845"></script><script src="js/pbix-format.js?v=20261220-1845"></script>
+<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1845"><link rel="stylesheet" href="css/example.css?v=20261220-1845">
 <style>
 #pageTabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 28px 0}
 #pageTabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:600 12px "Segoe UI",system-ui,sans-serif;color:#173f5f}
@@ -60,6 +60,43 @@ body.editing #dataPanel.open{display:block}
 #dataPanel button{margin-top:8px;padding:7px 12px;border:0;border-radius:8px;background:#0e7490;color:#fff;cursor:pointer;font-weight:600}
 .emptyCanvas{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#64748b;font:600 14px "Segoe UI",system-ui}
 @media(max-width:900px){#addPanel{margin:12px 14px 0}#dataPanel{top:110px}}
+/* Slicer: title and chips on one row, chips scroll sideways instead of
+   being clipped by the visual's fixed height (Year slicer cut in half). */
+.visual.vslicer{display:flex;flex-direction:row;align-items:center;gap:8px;padding:6px 10px}
+.visual.vslicer h3{flex:0 0 auto;font-size:12px}
+.visual.vslicer .chips{flex:1;min-width:0;height:auto;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;align-content:center;scrollbar-width:none}
+.visual.vslicer .chip{flex:0 0 auto;white-space:nowrap;padding:3px 10px}
+.visual.vcard{display:flex;flex-direction:column}
+.visual.vcard .cards{flex:1;height:auto;min-height:0}
+.visual .delta{font-size:10.5px;line-height:1.3;color:#6b8a99;text-align:center;margin-top:3px}
+.visual.vcard:has(.delta){padding:5px 7px}
+.visual.vcard:has(.delta) .cards{flex:none;gap:0;align-content:start}
+.visual.vcard:has(.delta) .kpi{align-self:start;padding:0;overflow:visible}
+.visual.vcard:has(.delta) .kpi b{font-size:14px;line-height:1.1}
+.visual.vcard:has(.delta) .kpi span{line-height:1.15}
+.visual.vcard:has(.delta) .delta{font-size:10px;line-height:1.2;margin-top:2px}
+section.visual.vhidden{display:none}
+body.editing section.visual.vhidden{display:block}
+html[data-theme=dark] .visual .delta{color:#a1a1aa}
+.visual .delta b{color:inherit;font-weight:700}
+/* Mobile: a 1280px canvas scaled to a phone makes KPI/slicer/legend
+   unreadable and clipped. Stack visuals full-width in reading order. */
+#canvas.stacked{display:flex;flex-direction:column;gap:12px;padding:12px;box-sizing:border-box}
+#canvas.stacked .visual{position:relative;width:100%}
+#canvas.stacked .kpiGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#canvas.stacked .visual.vcard{justify-content:center}
+#canvas.stacked .kpiGrid .visual{width:auto}
+.visual.vcard .cards:has(>.kpi:only-child) .kpi{background:transparent;border:0;box-shadow:none}
+#canvas.stacked .visual .kpi b{font-size:22px}
+#canvas.stacked .visual .chip{padding:2px 8px;font-size:11px}
+#canvas.stacked .visual .kpi span{font-size:12px}
+#canvas.stacked .visual .delta{font-size:11.5px}
+#canvas.stacked .visual .cards:has(>.kpi:nth-child(2)){grid-template-columns:1fr 1fr}
+#canvas.stacked .visual.vslicer{flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px}
+#canvas.stacked .visual.vslicer .chips{flex-wrap:wrap;overflow:visible}
+#canvas.stacked .visual .chips{height:auto}
+#canvas.stacked .visual .tscroll{overflow:auto}
+#canvas.stacked .visual .vtext{height:auto}
 @media(max-width:640px){#canvasWrap,#pageTabs{padding-left:14px;padding-right:14px}}
 </style></head>
 <body data-slug="">
@@ -96,7 +133,13 @@ async function boot(){
  const modelNote=eng?(' · data: '+Object.entries(eng.summary.tables).filter(([t])=>!/^(DateTableTemplate_|LocalDateTable_)/.test(t)).map(([t,n])=>t+' '+n).join(', ')+' · '+eng.summary.measures+' measures'):' · layout only, no data model';
  $('sub').textContent=spec.source+' · '+spec.pages.length+' pages · '+spec.pages.reduce((n,p)=>n+p.visuals.length,0)+' visuals'+modelNote;
  let cur=Math.min(spec.pages.length-1,Math.max(0,+(q.get('page')||0)));
+ const fid=window.PbixFormat?PbixFormat.fidelityReport(spec):null;
+ if(fid&&fid.total)$('sub').textContent+=' · fidelity '+fid.interactive+'/'+fid.total+' interactive'+(fid.placeholder?', '+fid.placeholder+' placeholder':'')+(fid.partial?', '+fid.partial+' partial':'');
+ const bmHidden=new Set();
  const dark=()=>document.documentElement.dataset.theme==='dark';
+ const safeColor=c=>{if(!c)return '';const m=/^#([0-9a-f]{6})$/i.exec(c);if(!m)return c;
+  const n=parseInt(m[1],16),lum=(0.2126*((n>>16)&255)+0.7152*((n>>8)&255)+0.0722*(n&255))/255;
+  return (!dark()&&lum>0.85)||(dark()&&lum<0.12)?'':c};
  const fieldName=f=>{let s=String(f&&f.name||f||'').replace(/^(Sum|Average|Avg|Min|Max|Count|CountNonNull|DistinctCount)\(/i,'').replace(/\)$/,'');return s.split('.').pop().replace(/Hierarchy\./,'')};
  function visualTitle(v,d){
   if(eng&&v.titleField){try{const t=eng.visualTitle(v);if(t)return t}catch(e){}}
@@ -128,13 +171,17 @@ async function boot(){
     return '<span title="'+esc(fmt(x))+'">'+esc(Math.abs(x)>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(1)+'K')+'</span>';
   return esc(fmt(x));
  }
- function bodyHtml(v,d){
+ function bodyHtml(v,d,R){
   if(!d)return eng?(/card|kpi/i.test(v.type)?'<div class="cards"><div class="kpi"><b>—</b></div></div>':'')
     :(v.fields&&v.fields.length?'<div class="fields">'+v.fields.map(f=>esc(typeof f==='object'?f.name:f)).join('<br>')+'</div>':'');
-  if(d.kind==='card')return '<div class="cards">'+d.cards.map(c=>'<div class="kpi"><b>'+esc(/%/.test(c.label)&&typeof c.value==='number'&&Math.abs(c.value)<=1?(c.value*100).toFixed(1)+'%':(typeof c.value==='number'&&Math.abs(c.value)>=100000?(Math.abs(c.value)>=1e6?(c.value/1e6).toFixed(2)+'M':(c.value/1e3).toFixed(1)+'K'):fmt(c.value)))+'</b><span>'+esc(c.label)+'</span></div>').join('')+'</div>';
-  if(d.kind==='slicer')return '<div class="chips"><span class="chip">All ▾</span>'+d.values.slice(0,12).map((x,j)=>'<span class="chip">'+esc(fmt(x))+(d.counts&&d.counts[j]?' · '+fmt(d.counts[j]):'')+'</span>').join('')+'</div>';
+  if(d.kind==='card'){const cf=R&&R.card.calloutFont,lf=R&&R.card.categoryFont;
+   return '<div class="cards">'+d.cards.map(c=>'<div class="kpi"><b style="'+(cf&&cf.family?'font-family:'+esc(cf.family)+';':'')+(cf&&safeColor(cf.color)?'color:'+esc(safeColor(cf.color))+';':'')+'">'+esc(/%/.test(c.label)&&typeof c.value==='number'&&Math.abs(c.value)<=1?(c.value*100).toFixed(1)+'%':(typeof c.value==='number'&&Math.abs(c.value)>=100000?(Math.abs(c.value)>=1e6?(c.value/1e6).toFixed(2)+'M':(c.value/1e3).toFixed(1)+'K'):fmt(c.value)))+'</b>'+((!R||R.card.categoryShow)?'<span style="'+(lf&&lf.family?'font-family:'+esc(lf.family)+';':'')+'">'+esc(c.label)+'</span>':'')+'</div>').join('')+'</div>'}
+  if(d.kind==='slicer'){const mode=R&&R.slicer.mode;
+   return '<div class="chips">'+((mode==='dropdown'||(!mode&&v.type==='slicer'))?'<span class="chip">All ▾</span>':'')+d.values.slice(0,12).map((x,j)=>'<span class="chip">'+esc(fmt(x))+(d.counts&&d.counts[j]?' · '+fmt(d.counts[j]):'')+'</span>').join('')+'</div>'}
   if(d.kind==='table')return '<div class="tscroll"><table><thead><tr>'+d.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+
-    d.rows.map(r=>'<tr>'+r.map(x=>'<td'+(typeof x==='number'?' class="num"':'')+'>'+cellHtml(x,r)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    d.rows.map(r=>'<tr>'+r.map(x=>'<td'+(typeof x==='number'?' class="num"':'')+'>'+cellHtml(x,r)+'</td>').join('')+'</tr>').join('')
+    +((R&&R.table.totals&&d.rows.length>1)?'<tr style="font-weight:700"><td>Total</td>'+d.columns.slice(1).map((c,j)=>{const vals=d.rows.map(r=>r[j+1]).filter(x=>typeof x==='number');return '<td class="num">'+(vals.length?esc(fmt(vals.reduce((a,b)=>a+b,0))):'')+'</td>'}).join('')+'</tr>':'')
+    +'</tbody></table></div>';
   if(d.kind==='text'){
     const txt=String(d.value).replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
     return '<div class="vtext">'+esc(fmt(txt||d.value))+'</div>';
@@ -145,26 +192,118 @@ async function boot(){
  function render(){
   $('pageTabs').innerHTML=spec.pages.map((p,i)=>'<button type="button" data-p="'+i+'" class="'+(i===cur?'on':'')+'">'+esc(p.name||('Page '+(i+1)))+'</button>').join('');
   document.querySelectorAll('#pageTabs button').forEach(b=>b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('page',b.dataset.p);location.href=u.href});
+  if(spec.bookmarks&&spec.bookmarks.length){
+   $('pageTabs').innerHTML+=spec.bookmarks.map((b,i)=>'<button type="button" data-bm="'+i+'">'+esc(b.displayName||b.name)+'</button>').join('');
+   document.querySelectorAll('#pageTabs [data-bm]').forEach(btn=>btn.onclick=()=>{
+    const b=spec.bookmarks[+btn.dataset.bm];bmHidden.clear();(b.hiddenVisuals||[]).forEach(n=>bmHidden.add(n));
+    const pi=spec.pages.findIndex(p=>p.id===b.activeSection);if(pi>=0)cur=pi;render()});
+  }
   const page=spec.pages[cur],W=page.width||1280,H=page.height||720;
-  const wrap=$('canvasWrap'),avail=Math.min(wrap.clientWidth-56,W),scale=Math.min(1,avail/W);
-  const cv=$('canvas');cv.style.width=W+'px';cv.style.height=H+'px';
-  cv.style.transform='scale('+scale+')';wrap.style.height=(H*scale+44)+'px';
+  const wrap=$('canvasWrap'),availW=wrap.clientWidth-(innerWidth<=640?28:56);
+  const editing=q.get('edit')==='1';
+  /* Phone width: scaling the whole canvas makes scorecards tiny and cuts
+     slicer chips and donut legends. Stack instead (edit keeps canvas). */
+  const stacked=!editing&&availW/W<0.55;
+  const avail=Math.min(availW,W),scale=Math.min(1,avail/W);
+  const cv=$('canvas');cv.classList.toggle('stacked',stacked);
+  if(stacked){cv.style.width=availW+'px';cv.style.height='auto';cv.style.transform='none';wrap.style.height='auto'}
+  else{cv.style.width=W+'px';cv.style.height=H+'px';
+   cv.style.transform='scale('+scale+')';wrap.style.height=(H*scale+44)+'px'}
   const datas=page.visuals.map(v=>{try{return v.data||(eng?eng.visualData(v):null)}catch(e){return null}});
-  cv.innerHTML=(page.visuals.length?'':'<div class="emptyCanvas">Empty dashboard. Edit, then Add visual.</div>')+page.visuals.map((v,i)=>{
+  /* Scorecard delta: a small card plus its label textbox (Monthly Growth)
+     belongs to the KPI card on its left. Render it as that KPI's footer
+     instead of a floating pill stacked over empty canvas. */
+  const skip=new Set(),delta={};
+  if(!editing)page.visuals.forEach((v,i)=>{
+   if(!/^(card|cardVisual)$/i.test(v.type)||v.width>140||v.height>64||v.hidden)return;
+   const d=datas[i];if(d&&(d.kind!=='card'||d.cards.length!==1))return;
+   let li=-1,ld=1e9;page.visuals.forEach((o,j)=>{
+    if(o.type!=='textbox'||!o.text||skip.has(j))return;
+    const dist=Math.hypot(o.x+o.width/2-(v.x+v.width/2),o.y+o.height/2-(v.y+v.height/2));
+    if(dist<ld){ld=dist;li=j}});
+   if(li<0||ld>95)return;
+   let ki=-1,kd=1e9;page.visuals.forEach((o,j)=>{
+    if(j===i||!/^(card|cardVisual)$/i.test(o.type)||o.height<60||o.hidden)return;
+    const dx=v.x+v.width/2-(o.x+o.width/2),dy=Math.abs(v.y+v.height/2-(o.y+o.height/2));
+    if(dx<40||dx>340||dy>150)return;
+    if(dx+dy<kd){kd=dx+dy;ki=j}});
+   if(ki<0)return;
+   skip.add(i);skip.add(li);
+   const c=(d&&d.cards[0])||{label:'',value:null};
+   const val=c.value==null?'—':(/%/.test(c.label)&&typeof c.value==='number'&&Math.abs(c.value)<=1?(c.value*100).toFixed(1)+'%':fmt(c.value));
+   delta[ki]='<div class="delta">'+esc(page.visuals[li].text.trim())+' <b>'+esc(val)+'</b></div>';
+  });
+  const sections=page.visuals.map((v,i)=>{const R=window.PbixFormat?PbixFormat.resolve(v):null;
    const plain=/^(textbox|shape|image|actionButton|pageNavigator|bookmarkNavigator)$/i.test(v.type)||(v.type==='cardVisual'&&page.visuals.some(o=>o!==v&&/donut|pie/i.test(o.type)&&v.x>o.x&&v.y>o.y&&v.x+v.width<o.x+o.width&&v.y+v.height<o.y+o.height));
    const st=v.textStyle||{};
    let inner='';
-   if(v.type==='textbox'||v.type==='actionButton')
-     inner='<div class="tbtext" style="justify-content:'+(st.align==='center'?'center':st.align==='right'?'flex-end':'flex-start')+';color:'+esc(st.color||'inherit')+';font-size:'+esc(String(st.fontSize||'13pt').replace('pt','px'))+'">'+esc(v.text||'')+'</div>';
+   if(v.type==='textbox'&&window.PbixFormat&&PbixFormat.textRuns(v).length){
+     inner='<div class="tbtext" style="flex-direction:column;align-items:stretch;justify-content:center">'+PbixFormat.textRuns(v).map(pg=>'<div style="text-align:'+esc(pg.align||'left')+'">'+pg.runs.map(run=>{const f=run.font||{};return '<span style="'+(f.family?'font-family:'+esc(f.family)+';':'')+(f.size?'font-size:'+f.size+'pt;':'')+(f.bold?'font-weight:700;':'')+(f.italic?'font-style:italic;':'')+(f.color?'color:'+esc(f.color)+';':'')+(f.underline?'text-decoration:underline;':'')+'">'+esc(run.text)+'</span>'}).join('')+'</div>').join('')+'</div>';
+   }
+   else if(v.type==='textbox'||v.type==='actionButton'){
+     const btnText=(R&&R.shape.textShow&&R.shape.text)||v.text||'';
+     inner='<div class="tbtext" '+(R&&R.shape.linkBookmark?'data-bookmark="'+esc(R.shape.linkBookmark)+'" role="button" tabindex="0" style="cursor:pointer;':'style="')+'justify-content:'+(st.align==='center'?'center':st.align==='right'?'flex-end':'flex-start')+';color:'+esc(st.color||'inherit')+';font-size:'+esc(String(st.fontSize||'13pt').replace('pt','px'))+'">'+esc(btnText)+'</div>';
+   }
    else if(v.type==='image'&&v.image)inner='<img class="fill" alt="'+esc(v.title||'')+'" src="'+esc(v.image)+'">';
    else if(v.type==='shape')inner=(v.title&&!/^background/i.test(v.title))?'<div class="tbtext" style="justify-content:center;color:#fff">'+esc(v.title)+'</div>':'';
    else if(/pageNavigator|bookmarkNavigator/i.test(v.type))inner='<div class="navchips">'+spec.pages.map(p2=>'<span>'+esc(p2.name)+'</span>').join('')+'</div>';
    else{
-     let title=visualTitle(v,datas[i]);if(page.visuals.some(o=>o!==v&&o.type==='textbox'&&o.text&&Math.abs(o.x-v.x)<8&&o.y>=v.y-4&&o.y<v.y+40))title='';
-     inner=(title?'<h3>'+esc(title)+'</h3>':'')+bodyHtml(v,datas[i]);
+     let title=(R&&!R.title.show)?'':visualTitle(v,datas[i]);if(R&&R.title.text)title=R.title.text;
+     /* Stacked mobile: a slicer without its field label is unreadable,
+        even when the .pbix hides the slicer header. */
+     if(stacked&&/slicer/i.test(v.type)&&!title)title=(R&&R.slicer.headerText)||visualTitle(v,datas[i]);if(page.visuals.some(o=>o!==v&&o.type==='textbox'&&o.text&&Math.abs(o.x-v.x)<8&&o.y>=v.y-4&&o.y<v.y+40))title='';
+     const tf=R&&R.title.font;
+     inner=(title?'<h3 style="'+(tf&&tf.family?'font-family:'+esc(tf.family)+';':'')+(tf&&tf.size?'font-size:'+tf.size+'px;':'')+(tf&&safeColor(tf.color)?'color:'+esc(safeColor(tf.color))+';':'')+(R&&R.title.align?'text-align:'+esc(R.title.align)+';':'')+'">'+esc(title)+'</h3>':'')+bodyHtml(v,datas[i],R)+(delta[i]||'');
    }
-   const bg=v.fill?'background:'+esc(v.fill)+';':(v.type==='shape'&&v.title?'background:#0D2E6E;':'');
-   return '<section class="visual editable'+(v.hidden?' vhidden':'')+(plain?' plain':'')+'" data-eid="p'+cur+'v'+i+'" style="left:'+v.x+'px;top:'+v.y+'px;width:'+v.width+'px;height:'+v.height+'px;z-index:'+i+';'+bg+'">'+inner+'</section>'}).join('');
+   let bg=v.fill?'background:'+esc(v.fill)+';':(v.type==='shape'&&v.title?'background:#0D2E6E;':'');
+   if(R&&R.shape.fill&&/shape|actionButton/i.test(v.type))bg='background:'+esc(R.shape.fill)+';';
+   if(R&&!R.background.show&&!plain)bg+='background:transparent;box-shadow:none;';
+   else if(R&&R.background.color&&!dark()&&!plain)bg='background:'+esc(R.background.color)+';';
+   if(R&&R.border.show)bg+='border:'+(R.border.width||1)+'px solid '+esc(R.border.color||'#cbd5e1')+';';
+   if(R&&R.shadow)bg+='box-shadow:0 8px 24px rgba(15,23,42,.18);';
+   if(bmHidden.has(v.name))bg+='display:none;';
+   const cls='visual editable'+(v.hidden?' vhidden':'')+(plain?' plain':'')
+     +(/slicer/i.test(v.type)?' vslicer':'')+(/^(card|cardVisual)$/i.test(v.type)?' vcard':'');
+   let vstyle;
+   if(stacked){
+    const d=datas[i];let h=null;
+    if(/donut|pie/i.test(v.type))h=348;
+    else if(d&&(d.kind==='chart'))h=284;
+    else if(d&&d.kind==='map')h=308;
+    else if(d&&d.kind==='gauge')h=224;
+    else if(d&&d.kind==='table')h=Math.min(430,Math.max(190,d.rows.length*27+64));
+    else if(d&&d.kind==='card')h=(d.cards.length>1?Math.ceil(d.cards.length/2)*92+24:110)+(delta[i]?26:0);
+    else if(v.type==='image')h=184;
+    else if(/pageNavigator|bookmarkNavigator/i.test(v.type))h=52;
+    vstyle='height:'+(h?h+'px':'auto')+';'+bg;
+   }else vstyle='left:'+v.x+'px;top:'+v.y+'px;width:'+v.width+'px;height:'+v.height+'px;z-index:'+i+';'+bg;
+   return '<section class="'+cls+'" data-eid="p'+cur+'v'+i+'" style="'+vstyle+'">'+inner+'</section>'});
+  if(stacked){
+   /* Reading order: title, slicers, KPI scorecards (2-col grid), then
+      charts/tables. Decorative buttons/shapes and tiny labels drop out. */
+   const bucket=(v,i)=>{
+    if(v.hidden||skip.has(i))return 99;
+    if(v.type==='actionButton')return 99;
+    if(v.type==='shape')return v.title&&!/^background/i.test(v.title)?0:99;
+    if(v.type==='textbox'){
+     const fs=parseFloat((v.textStyle||{}).fontSize)||0;
+     return v.width>=180||fs>=15?0:(v.text&&v.text.length>24?4:99)}
+    if(/slicer/i.test(v.type))return 1;
+    if(/^(card|cardVisual)$/i.test(v.type))return 2;
+    return 3};
+   const order=window.PbixFormat?PbixFormat.mobileOrder(page.visuals,skip):page.visuals.map((v,i)=>i).filter(i=>bucket(page.visuals[i],i)<99);
+   let html='',kpiOpen=false;
+   order.forEach(i=>{
+    const isKpi=bucket(page.visuals[i],i)===2&&datas[i]&&datas[i].kind==='card'&&datas[i].cards.length===1;
+    if(isKpi&&!kpiOpen){html+='<div class="kpiGrid">';kpiOpen=true}
+    if(!isKpi&&kpiOpen){html+='</div>';kpiOpen=false}
+    html+=sections[i]});
+   if(kpiOpen)html+='</div>';
+   cv.innerHTML=html||'<div class="emptyCanvas">Empty dashboard. Edit, then Add visual.</div>';
+  }else{
+   cv.innerHTML=(page.visuals.length?'':'<div class="emptyCanvas">Empty dashboard. Edit, then Add visual.</div>')
+    +sections.filter((_,i)=>!skip.has(i)).join('');
+  }
   // charts
   window.__pbaCharts=[];
   page.visuals.forEach((v,i)=>{
@@ -228,6 +367,10 @@ async function boot(){
    if(s.transform)c.style.transform=s.transform;if(s.width)c.style.width=s.width;
    if(s.minHeight)c.style.height=s.minHeight;if(s.hidden)c.style.display='none';
    if(s.title)c.querySelector('h3').textContent=s.title});
+  cv.querySelectorAll('[data-bookmark]').forEach(el=>el.onclick=()=>{
+   const b=(spec.bookmarks||[]).find(x=>x.name===el.dataset.bookmark);if(!b)return;
+   bmHidden.clear();(b.hiddenVisuals||[]).forEach(n=>bmHidden.add(n));
+   const pi=spec.pages.findIndex(p=>p.id===b.activeSection);if(pi>=0)cur=pi;render()});
  }
 
  /* Scratch dashboard: add chart, edit its data, persist spec in browser. */
@@ -284,9 +427,9 @@ async function boot(){
  }
  render();let lastW=innerWidth;addEventListener('resize',()=>{if(document.body.classList.contains('editing'))return;if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;render()}});
  document.addEventListener('powerba-visual-resize',()=>{(window.__pbaCharts||[]).forEach(c=>{try{c.resize()}catch(e){}})});
- const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1830';document.body.appendChild(s);
+ const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1845';document.body.appendChild(s);
 }
 boot();
 </script>
-<script src="js/powerba-ui.js?v=20261220-1830"></script>
+<script src="js/powerba-ui.js?v=20261220-1845"></script>
 </body></html>
