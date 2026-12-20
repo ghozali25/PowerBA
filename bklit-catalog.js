@@ -414,10 +414,83 @@ function choropleth(el,d){
   else hideTip()};
  cv.onmouseleave=hideTip;
 }
+/* Quaternion trackball: drag tumbles the globe a full 360 degrees in any
+   direction (over the poles included), accumulating across drags. Home view
+   centers lon 55 / lat 18, same as the old Euler rot=[-55,-18]. */
+function globeTrackball(){
+ const D2R=Math.PI/180;
+ const qmul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],
+  a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+  a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],
+  a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+ const qAxis=(axis,deg)=>{const s=Math.sin(deg*D2R/2),c=Math.cos(deg*D2R/2);
+  return axis==='x'?[c,s,0,0]:[c,0,s,0]};
+ const HOME=qmul(qAxis('x',18),qAxis('y',-55));
+ let q=HOME.slice(),anim=null;
+ const norm=()=>{const n=Math.hypot(...q)||1;q=q.map(v=>v/n)};
+ function slerpTo(target,dur){
+  let to=target.slice();
+  const dot=q[0]*to[0]+q[1]*to[1]+q[2]*to[2]+q[3]*to[3];
+  if(dot<0)to=to.map(v=>-v); /* shortest path */
+  anim={from:q.slice(),to,t0:performance.now(),dur:reduced()?1:dur};
+ }
+ return {
+  /* lon/lat -> view-space unit vector [right, up, towards viewer] */
+  view(lon,lat){
+   const lam=lon*D2R,phi=lat*D2R;
+   const v=[Math.cos(phi)*Math.sin(lam),Math.sin(phi),Math.cos(phi)*Math.cos(lam)];
+   const tx=2*(q[2]*v[2]-q[3]*v[1]),ty=2*(q[3]*v[0]-q[1]*v[2]),
+    tz=2*(q[1]*v[1]-q[2]*v[0]);
+   return [v[0]+q[0]*tx+(q[2]*tz-q[3]*ty),
+    v[1]+q[0]*ty+(q[3]*tx-q[1]*tz),
+    v[2]+q[0]*tz+(q[1]*ty-q[2]*tx)];
+  },
+  centerLon(){ /* longitude facing the viewer, for the unroll morph */
+   const inv=[q[0],-q[1],-q[2],-q[3]];
+   const tx=2*(inv[2]*1-inv[3]*0),ty=2*(inv[3]*0-inv[1]*1),tz=2*(inv[1]*0-inv[2]*0);
+   const wx=0+inv[0]*tx+(inv[2]*tz-inv[3]*ty);
+   const wz=1+inv[0]*tz+(inv[1]*ty-inv[2]*tx);
+   return Math.atan2(wx,wz)/D2R;
+  },
+  drag(dx,dy){anim=null;
+   q=qmul(qmul(qAxis('y',dx*.45),qAxis('x',dy*.45)),q);norm()},
+  spin(deg){q=qmul(qAxis('y',deg),q);norm()},
+  flyTo(lon,lat){slerpTo(qmul(qAxis('x',lat),qAxis('y',-lon)),950)},
+  reset(){slerpTo(HOME,700)},
+  animating(){return !!anim},
+  tick(now){
+   if(!anim)return;
+   const p=Math.min(1,(now-anim.t0)/anim.dur),e=1-Math.pow(1-p,3);
+   const dot=Math.max(-1,Math.min(1,
+    anim.from[0]*anim.to[0]+anim.from[1]*anim.to[1]+
+    anim.from[2]*anim.to[2]+anim.from[3]*anim.to[3]));
+   if(dot>.9995){q=anim.from.map((v,i)=>v+(anim.to[i]-v)*e)}
+   else{const th=Math.acos(dot),s=Math.sin(th);
+    q=anim.from.map((v,i)=>(Math.sin((1-e)*th)*v+Math.sin(e*th)*anim.to[i])/s)}
+   norm();if(p>=1)anim=null;
+  }
+ };
+}
+/* icon-only reset-position button, top-right of the globe card */
+function globeResetBtn(el,onReset){
+ const b=document.createElement('button');b.type='button';
+ b.title='Reset position';b.setAttribute('aria-label','Reset position');
+ b.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" '+
+  'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" '+
+  'stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/></svg>';
+ b.style.cssText='position:absolute;top:8px;right:8px;z-index:6;width:30px;height:30px;'+
+  'display:flex;align-items:center;justify-content:center;border-radius:999px;cursor:pointer;'+
+  'background:'+(dark()?'rgba(24,24,27,.92)':'rgba(255,255,255,.92)')+
+  ';border:1px solid '+(dark()?'#3f3f46':'#d7e1ea')+
+  ';color:'+(dark()?'#fafafa':'#173f5f')+';box-shadow:0 4px 14px rgba(16,24,40,.14)';
+ b.onclick=onReset;
+ el.appendChild(b);return b;
+}
 function globe(el,d){
  const {ctx,size,cv,showTip,hideTip}=setup(el),vals=destMap(d);
  const max=Math.max(...Object.values(vals),1);
- let feats=[],rot=[-55,-18],flat=0,flatTarget=0,drag=null,hover=false,prog=0;
+ let feats=[],flat=0,flatTarget=0,drag=null,hover=false,prog=0;
+ const tb=globeTrackball();
  /* segmented Globe | Map toggle, like bklit GlobeViewToggle */
  const bar=document.createElement('div');
  bar.style.cssText='position:absolute;top:8px;left:8px;display:flex;z-index:6;'+
@@ -439,13 +512,11 @@ function globe(el,d){
   segBtns.Globe.setAttribute('aria-pressed',f?'false':'true');
   segBtns.Map.setAttribute('aria-pressed',f?'true':'false')}
  el.appendChild(bar);setView(0);
- const D2R=Math.PI/180;
+ globeResetBtn(el,()=>{tb.reset();setView(0);prog=0;hideTip()});
  function project(lon,lat,w,h){
   const R=Math.min(w,h)/2-16,cx=w/2,cy=h/2;
-  const lam=(lon+rot[0])*D2R,phi=lat*D2R,phi0=-rot[1]*D2R;
-  const cosc=Math.sin(phi0)*Math.sin(phi)+Math.cos(phi0)*Math.cos(phi)*Math.cos(lam);
-  const gx=cx+R*Math.cos(phi)*Math.sin(lam);
-  const gy=cy-R*(Math.cos(phi0)*Math.sin(phi)-Math.sin(phi0)*Math.cos(phi)*Math.cos(lam));
+  const[vx,vy,cosc]=tb.view(lon,lat);
+  const gx=cx+R*vx,gy=cy-R*vy;
   const fx=(lon+180)/360*w,fy=(90-lat)/180*h;
   return[fx*flat+gx*(1-flat),fy*flat+gy*(1-flat),cosc];
  }
@@ -460,7 +531,7 @@ function globe(el,d){
    /* graticule */
    ctx.strokeStyle=dark()?'rgba(125,211,252,.18)':'rgba(14,116,144,.18)';ctx.lineWidth=1;
    for(let lon=-150;lon<180;lon+=30){ctx.beginPath();let started=false;
-    for(let lat=-80;lat<=80;lat+=4){const[x,y,z]=project(lon,lat,w,h);
+    for(let lat=-88;lat<=88;lat+=4){const[x,y,z]=project(lon,lat,w,h);
      if(z>0&&flat<.5){started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}else started=false}
     ctx.stroke()}
    for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();let started=false;
@@ -495,15 +566,16 @@ function globe(el,d){
  const loop=t=>{const dt=Math.min(50,t-last);last=t;
   prog=Math.min(1,prog+dt/800);
   flat+=(flatTarget-flat)*Math.min(1,dt/260);
-  if(!drag&&!hover&&flat<.1&&!reduced())rot[0]+=dt*0.008;
+  tb.tick(t);
+  if(!drag&&!hover&&!tb.animating()&&flat<.1&&!reduced())tb.spin(dt*0.008);
   draw();track(el,requestAnimationFrame(loop))};
  world().then(f=>{feats=f;track(el,requestAnimationFrame(loop))});
  cv.style.cursor='grab';cv.style.touchAction='none';
- cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,rot:[...rot]};
+ cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};
   cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
  cv.onpointermove=e=>{const r=cv.getBoundingClientRect();
-  if(drag){rot[0]=drag.rot[0]+(e.clientX-drag.x)*.45;
-   rot[1]=Math.max(-70,Math.min(70,drag.rot[1]+(e.clientY-drag.y)*.35));hideTip();return}
+  if(drag){if(flat<.5)tb.drag(e.clientX-drag.x,e.clientY-drag.y);
+   drag.x=e.clientX;drag.y=e.clientY;hideTip();return}
   const x=e.clientX-r.left,y=e.clientY-r.top;
   let best=null,bd=26;
   feats.filter(f=>vals[f.code]).forEach(f=>{
@@ -512,7 +584,8 @@ function globe(el,d){
    const dd=Math.hypot(px-x,py-y);if(dd<bd){bd=dd;best=f}});
   best?showTip(x,y,`${(d.destNames||{})[best.code]||best.label} · <b>${compact(vals[best.code])}</b>`)
    :hideTip()};
- cv.onpointerup=()=>{drag=null;cv.style.cursor='grab'};
+ cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor='grab'};
+ cv.ondblclick=()=>{tb.reset();setView(0);prog=0;hideTip()};
  cv.onmouseenter=()=>hover=true;
  cv.onmouseleave=()=>{hover=false;hideTip()};
 }
@@ -525,8 +598,9 @@ function globeBklit(el,d){
  const thresholds=[q(.2),q(.4),q(.6),q(.8)];
  const BUCKETS=['#bfdbfe','#93c5fd','#60a5fa','#2563eb','#1e40af'];
  const bucketOf=v=>{let i=0;while(i<4&&v>thresholds[i])i++;return i};
- let feats=[],rot=[-55,-18],flat=0,flatTarget=0,drag=null,hover=false,prog=0;
- let zoom=1,zoomTarget=1,fly=null,projMode='natural',downAt=null;
+ let feats=[],flat=0,flatTarget=0,drag=null,hover=false,prog=0;
+ let zoom=1,zoomTarget=1,projMode='natural',downAt=null;
+ const tb=globeTrackball();
  /* segmented Globe | Map toggle, like bklit GlobeViewToggle */
  const bar=document.createElement('div');
  bar.style.cssText='position:absolute;top:8px;left:8px;display:flex;z-index:6;'+
@@ -551,7 +625,7 @@ function globeBklit(el,d){
  el.appendChild(bar);
  /* flat projection switch: Natural Earth / Equal Earth (unroll target) */
  const projBar=document.createElement('div');
- projBar.style.cssText='position:absolute;top:8px;right:8px;display:none;gap:4px;z-index:6';
+ projBar.style.cssText='position:absolute;top:8px;right:46px;display:none;gap:4px;z-index:6';
  const projBtns={};
  [['natural','Natural Earth'],['equal','Equal Earth']].forEach(([mode,label])=>{
   const b=document.createElement('button');b.type='button';b.textContent=label;
@@ -563,6 +637,7 @@ function globeBklit(el,d){
  function markProj(){Object.entries(projBtns).forEach(([m,b])=>{
   b.style.background=m===projMode?(dark()?'#3f3f46':'#e8eef4'):(dark()?'#18181b':'#fff')})}
  el.appendChild(projBar);markProj();setView(0);
+ globeResetBtn(el,()=>{tb.reset();zoomTarget=1;setView(0);prog=0;hideTip()});
  /* quantile legend + no-data hatch swatch */
  const legend=document.createElement('div');
  legend.style.cssText='position:absolute;left:10px;bottom:8px;z-index:6;display:flex;'+
@@ -604,14 +679,12 @@ function globeBklit(el,d){
  }
  function project(lon,lat,w,h){
   const R=(Math.min(w,h)/2-16)*zoom,cx=w/2,cy=h/2;
-  const lam=(lon+rot[0])*D2R,phi=lat*D2R,phi0=-rot[1]*D2R;
-  const cosc=Math.sin(phi0)*Math.sin(phi)+Math.cos(phi0)*Math.cos(phi)*Math.cos(lam);
-  const gx=cx+R*Math.cos(phi)*Math.sin(lam);
-  const gy=cy-R*(Math.cos(phi0)*Math.sin(phi)-Math.sin(phi0)*Math.cos(phi)*Math.cos(lam));
+  const[vx,vy,cosc]=tb.view(lon,lat);
+  const gx=cx+R*vx,gy=cy-R*vy;
   if(flat<=0)return[gx,gy,cosc];
   const[fx,fy]=flatXY(lon,lat,w,h);
   /* unroll morph: peel opens from the center meridian outward */
-  const rel=Math.abs(((lon+rot[0]+540)%360)-180)/180;
+  const rel=Math.abs(((lon-tb.centerLon()+540)%360)-180)/180;
   let f=Math.max(0,Math.min(1,flat*1.55-rel*.55));
   f=f*f*(3-2*f);
   return[fx*f+gx*(1-f),fy*f+gy*(1-f),cosc];
@@ -637,7 +710,7 @@ function globeBklit(el,d){
    ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();ctx.globalAlpha=1;
    ctx.strokeStyle=dark()?'rgba(125,211,252,.16)':'rgba(14,116,144,.16)';ctx.lineWidth=1;
    for(let lon=-150;lon<180;lon+=30){ctx.beginPath();let started=false;
-    for(let lat=-80;lat<=80;lat+=4){const[x,y,z]=project(lon,lat,w,h);
+    for(let lat=-88;lat<=88;lat+=4){const[x,y,z]=project(lon,lat,w,h);
      if(z>0&&flat<.5){started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true}else started=false}
     ctx.stroke()}
    for(let lat=-60;lat<=60;lat+=30){ctx.beginPath();let started=false;
@@ -671,21 +744,18 @@ function globeBklit(el,d){
   flat+=(flatTarget-flat)*Math.min(1,dt/300);
   if(Math.abs(flatTarget-flat)<.002)flat=flatTarget;
   zoom+=(zoomTarget-zoom)*Math.min(1,dt/220);
-  if(fly){const p=Math.min(1,(t-fly.t0)/fly.dur),e=1-Math.pow(1-p,3);
-   rot[0]=fly.from[0]+fly.dLon*e;rot[1]=fly.from[1]+fly.dLat*e;
-   if(p>=1)fly=null}
-  else if(!drag&&!hover&&flat<.1&&!reduced())rot[0]+=dt*0.008;
+  tb.tick(t);
+  if(!drag&&!hover&&!tb.animating()&&flat<.1&&!reduced())tb.spin(dt*0.008);
   draw(t);track(el,requestAnimationFrame(loop))};
  world().then(f=>{feats=f;track(el,requestAnimationFrame(loop))});
  cv.style.cursor='grab';cv.style.touchAction='none';
- cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,rot:[...rot],moved:false};
-  downAt=performance.now();fly=null;
+ cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false};
+  downAt=performance.now();
   cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
  cv.onpointermove=e=>{const r=cv.getBoundingClientRect();
-  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-   if(Math.hypot(dx,dy)>5)drag.moved=true;
-   if(drag.moved&&flat<.5){rot[0]=drag.rot[0]+dx*.45;
-    rot[1]=Math.max(-70,Math.min(70,drag.rot[1]+dy*.35))}
+  if(drag){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5)drag.moved=true;
+   if(drag.moved&&flat<.5)tb.drag(e.clientX-drag.x,e.clientY-drag.y);
+   drag.x=e.clientX;drag.y=e.clientY;
    hideTip();return}
   const x=e.clientX-r.left,y=e.clientY-r.top;
   let best=null,bd=26;
@@ -707,12 +777,12 @@ function globeBklit(el,d){
    if(flat<.5&&z<=0.05)return;
    const dd=Math.hypot(px-x,py-y);if(dd<bd){bd=dd;best=f}});
   if(best&&flat<.5){
-   let dLon=(-best.c[0])-rot[0];dLon=((dLon+540)%360)-180;
-   fly={from:[...rot],dLon,dLat:(-best.c[1])-rot[1],
-    t0:performance.now(),dur:reduced()?1:950};
+   tb.flyTo(best.c[0],best.c[1]);
    zoomTarget=2.1;
    showTip(x,y,`${(d.destNames||{})[best.code]||best.label} · <b>${compact(vals[best.code])}</b>`);
   }else{zoomTarget=1;hideTip()}};
+ cv.onpointercancel=()=>{drag=null;cv.style.cursor='grab'};
+ cv.ondblclick=()=>{tb.reset();zoomTarget=1;setView(0);prog=0;hideTip()};
  cv.onwheel=e=>{e.preventDefault();
   zoomTarget=Math.max(1,Math.min(3.2,zoomTarget*(e.deltaY<0?1.12:0.89)))};
  cv.onmouseenter=()=>hover=true;
