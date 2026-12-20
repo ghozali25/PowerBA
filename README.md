@@ -1,36 +1,49 @@
 # PowerBA
 
-Dashboard .pbix di web.
+Power BI duplicate on the web. Open a .pbix, edit the report, share the link.
+Duplikat Power BI di web. Buka .pbix, edit report, bagikan link.
 
 ![PowerBA](docs/powerba.gif)
 
-## Jalankan
+Live: https://ghozali25.github.io/PowerBA/
+
+## English
+
+### Run
 
 ```bash
 python3 -m http.server 8765
 ```
 
-Buka `http://localhost:8765`.
+Open `http://localhost:8765`. No build step for the static pages.
 
-Semua CSS/JS lokal di HTML memakai cache-bust `?v=YYYYMMDD-HHMM`. Naikkan versi itu di semua halaman tiap rilis, supaya HP tidak memakai file lama dari cache.
+Local CSS/JS links carry a cache-bust `?v=YYYYMMDD-HHMM`. Bump it on every release so phones do not keep old files.
 
-## Halaman
+### Pages
 
-- `index.html` | daftar dashboard, upload .pbix, URL, Open/Edit/Delete
-- `fmcg.html` | FMCG Export
-- `visuals.html` | Visuals
-- `designs.html` | Designs, tiap chart bklit punya varian design struktural + 8 tema warna (Default, Ocean, Sunset, Forest, Neon, Pastel, Mono, IBCS)
+- `index.html` — dashboard list, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
+- `fmcg.html` — FMCG Export report, `?edit=1` for the editor, `?public=1` for clean embed
+- `visuals.html` — visual gallery
+- `designs.html` — design variants per chart
 
-## Struktur repo
+### Features
 
-- `css/` | stylesheet
-- `js/` | script dan bundle chart
-- `assets/` | data geo dan spec dashboard
-- `docs/` | GIF dan dokumentasi
-- `samples/`, `tools/`, `tests/` | contoh data, parser .pbix, tes
-- `bklit-src/` + `bklit-entry.tsx` | source registry bklit (React island)
+- Report editor: drag/resize, ribbon, field wells, Build/Format/Filters panes, page tabs, Show Me, Marks card, arrange, undo/redo, zoom
+- Page setup: 16:9, 4:3, A4, Letter, Mobile, custom size
+- Data/Model/DAX views: Power Query steps, relationship manager, DAX measure editor with autocomplete and test
+- Sources, unlimited: Excel, SharePoint/OneDrive, Google Sheets, CSV/TSV, JSON, REST API, XML, Parquet, SQL endpoint, SQLite, .pbix. Blend/join between sources, edit headers like Power Query
+- Slicers: dropdown multi-select, sync across pages, bookmarks, drillthrough, tooltip page
+- Bklit catalog, original React components from the open registry: Area, Bar, Box Plot, Candlestick, Choropleth, Composed, Funnel, Gantt, Gauge, Globe, Heatmap, Line, Live Line, Particle Line, Pie, Profit/Loss, Radar, Radial, Ring, Sankey, Scatter, Sparkline, Sunburst, Waterfall
+- Bklit effects: Particle Line, Light Band, Aurora Strands, Glitch Bars, Glyph Rain, Slice Sparks, Warm Glow
+- Design variants per chart, not one design per chart. Gauge has 13: Notches, Needle, Triangle, Polygon, Solid Arc, Sector, Progress Ring, Zones, Dots, Gradient, Pattern, Semicircle, Linear
+- Globe, two versions: PowerBA and Bklit. Globe/Map switch, 360 drag, reset, facing-country data `ID : value`
+- Combo chart: Bar+Line, Area+Line, Stacked Bar+Line, Dual Axis, Powerviz. Per measure in the editor: bar/line/area, left/right axis, stack bars
+- KPI cards, donut/pie center text editor, Top N categories with Other grouping
+- Report title editable on the canvas. Title and slug URL editable from admin
+- Light/dark, mobile layout, animations replay on refresh
+- Export PNG, PDF (print), report JSON, embed code
 
-## Parser
+### Parser
 
 ```bash
 python3 -m venv .venv
@@ -38,102 +51,92 @@ python3 -m venv .venv
 .venv/bin/python tools/pbix_parse.py file.pbix -o assets/dashboard-spec.json --data-dir model-csv
 ```
 
-## Data
+### Repo layout
 
-Google Sheets, CSV, atau Excel/SharePoint dengan link publik.
+- `css/` stylesheets, `js/` scripts and chart bundle, `assets/` geo data and dashboard spec
+- `bklit-src/` + `bklit-entry.tsx` + `bklit-group-*.tsx` — bklit registry source, bundled to `js/bklit-charts.js`
+- `docs/` GIF, `samples/` sample data, `tools/` .pbix parser, `tests/` DAX tests
 
-## Edit
+Bundle rebuild, IIFE format required:
 
-Buka dashboard dengan `?edit=1`. Drag dan resize visual. Layout tersimpan di browser.
+```bash
+bun build bklit-entry.tsx --minify --format=iife --define 'process.env.NODE_ENV="production"' --outfile js/bklit-charts.js
+```
 
-Donut/pie: teks tengah (nilai + label) bisa diedit di Format pane — tampil/sembunyi, label custom, measure dan agregasi pilihan, font family/size/bold/warna.
+Without `--format=iife` the bundle leaks top-level names and breaks `fmcg.html`.
 
-## Chart: Bklit UI + ECharts
+### Limits
 
-- Bklit UI (MIT, https://bklit.com) untuk combo bar+line Total Revenue, donut Category Product, dan sparkline KPI di `fmcg.html`.
-- Bklit adalah komponen React untuk shadcn/ui (registry, bukan paket npm/vanilla JS), jadi chart itu jalan sebagai React island kecil: `bklit-entry.tsx` dibundle ke `js/bklit-charts.js` + `css/bklit.css`, source registry di `bklit-src/`.
-- Sisanya tetap ECharts: filled/bubble map, tabel, visual editor, galeri Visuals/Designs. Bklit punya choropleth, tapi map PowerBA butuh bubble, focus region/country, dan klik negara yang sudah jalan di ECharts.
-- Animasi masuk diputar ulang tiap refresh halaman dan tombol Refresh editor.
+- No permanent backend yet. Uploads, bookmarks, measures, comments live in browser localStorage
+- Scheduled refresh and DirectQuery need a backend/gateway
+- Direct Postgres/MySQL needs an endpoint or proxy; the browser cannot connect raw
+- DAX and Power Query M are subsets, not the full language
+- Closed AppSource custom visuals and AI visuals are rebuilt as original equivalents, not copied
+- RLS is not enforced. Do not put confidential data on a public link
 
-## Fitur terbaru (20 Des 2026)
+## Bahasa Indonesia
 
-- Katalog bklit lengkap di Designs/Visuals/editor: Area, Bar, Box Plot, Candlestick, Choropleth, Composed, Funnel, Gantt, Gauge, Globe, Heatmap, Line, Live Line, Particle Line, Pie, Profit/Loss Line, Radar, Radial, Ring, Sankey, Scatter, Sparkline, Sunburst, Waterfall. Komponen React bklit asli dari source registry terbuka (`bklit-src/`), bukan tiruan canvas, kecuali effects.
-- Effects bklit: Particle Line, Light Band, Aurora Strands, Glitch Bars, Glyph Rain, Slice Sparks, Warm Glow.
-- Tiap chart punya banyak varian design, bukan 1 chart 1 design. Contoh Gauge 13 varian: Notches, Needle, Triangle, Polygon, Solid Arc, Sector, Progress Ring, Zones, Dots, Gradient, Pattern, Semicircle, Linear. Jarum hanya di Needle/Triangle/Polygon, tanpa titik pivot hitam di tengah.
-- Globe Chart 2 versi: PowerBA (bar + marker oranye) dan Bklit (quantile buckets, hatch no-data, marker ripple, click fly to country, unroll morph). Keduanya switch Globe/Map, drag putar 360 derajat, tombol reset posisi, panel data negara menghadap viewer format `ID : value` bergantian mengikuti putaran. Toggle Show data di editor Format pane.
-- Combo chart 5 varian di Designs (Bar+Line, Area+Line, Stacked Bar+Line, Dual Axis, Powerviz) dengan animasi morph. Di editor tiap measure bisa pilih tipe bar/line/area dan axis left/right, plus Stack bars.
-- KPI gaya bklit: kartu bersih, delta pill, angka count-up, sparkline area gradient. Dark/light, mobile 2 kolom tidak terpotong.
-- Live Line: badge nilai putih di pill gelap terbaca di light dan dark, tooltip Revenue terformat ringkas (mis. 207.64B).
-- Judul report bisa diedit langsung di canvas (double-click), nama dan link/slug URL bisa diganti dari admin (Rename report).
-- Max categories / Top N per visual di editor (Build + Format): sisanya digabung Other dengan label bisa diedit, atau tanpa grouping.
-- Donut/pie center text editor: label, measure, agregasi, font.
-- Audit light lalu dark semua halaman (admin, FMCG, Visuals, Designs, editor), mobile + desktop: label tidak offside, tabel/pivot dark penuh, scroll mobile jalan, slicer dropdown tidak tembus.
-- Cache-bust `?v=` di semua CSS/JS lokal, dinaikkan tiap rilis.
-- Struktur repo rapi: `css/`, `js/`, `assets/`, HTML di root.
+### Jalankan
 
-### Latest features (20 Dec 2026)
+```bash
+python3 -m http.server 8765
+```
 
-- Full bklit catalog in Designs/Visuals/editor, original React components from the open registry source, plus 7 bklit effects.
-- Multiple design variants per chart; Gauge has 13, needles only on Needle/Triangle/Polygon with no black pivot dot.
-- Two Globe versions (PowerBA and Bklit) with Globe/Map switch, 360 drag, reset, and facing-country `ID : value` data panel.
-- Combo chart variants with morph animation, per-measure bar/line/area and axis choice in the editor.
-- Bklit-style KPI cards, readable Live Line badge/tooltip in light and dark, editable report title on canvas, rename title/slug from admin, Top N categories with Other grouping.
-- Light-then-dark audit across all pages, mobile and desktop; cache-busted local assets.
+Buka `http://localhost:8765`. Halaman statis, tanpa build.
 
-## Catatan
+Link CSS/JS lokal memakai cache-bust `?v=YYYYMMDD-HHMM`. Naikkan tiap rilis supaya HP tidak memakai file lama.
 
-- Upload .pbix di admin membaca layout dan menambah baris daftar di browser.
-- DAX yang didukung terbatas. Lihat `js/dax.js`.
-- RLS tidak diterapkan. Jangan pakai data rahasia di link publik.
+### Halaman
 
-## Checklist paritas Power BI
+- `index.html` — daftar dashboard, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
+- `fmcg.html` — report FMCG Export, `?edit=1` untuk editor, `?public=1` untuk embed bersih
+- `visuals.html` — galeri visual
+- `designs.html` — varian design tiap chart
 
-Duplikat Power BI di web. Status per fitur:
+### Fitur
 
-### Ada
-- [x] Report view: canvas, drag/resize, ribbon, visual gallery, field wells, format/filters pane, page tabs
-- [x] Page setup: 16:9, 4:3, A4 portrait/landscape, Letter, Mobile, custom W/H, fit to page/width/actual
-- [x] Data view: grid tabel, Power Query steps, rename/type/hide kolom, calculated column
-- [x] Model view: diagram tabel Sales/Demographic/Measures, drag tabel, garis relasi + cardinality
-- [x] Relationship manager: from/to, cardinality, cross filter single/both, active/inactive, tambah/hapus
-- [x] DAX: measure editor, autocomplete fungsi/kolom/measure, test hasil, evaluate all
-- [x] RLS: role + filter country diterapkan ke report
-- [x] Bookmarks: capture slicer/page/visual visibility, apply, hapus
-- [x] Selection pane: show/hide, lock, layer order
-- [x] Sync slicers antar page
-- [x] Drillthrough: field + target page + nilai, ringkasan hasil
-- [x] Tooltip page: visual + judul, hover menampilkan ringkasan
-- [x] Conditional formatting + data bars di tabel
-- [x] KPI target + progress
-- [x] Decomposition tree: Category > Destenation > Year, expand per node
-- [x] Q&A: total/average measure by dimension, top N
-- [x] Themes: 6 tema dashboard, export/import theme JSON
-- [x] Export PNG, PDF (print), report JSON
-- [x] Publish state + embed code iframe
-- [x] Workspace, dataset, sensitivity label
-- [x] Lineage: source > dataset > report > embed
-- [x] Scheduled refresh: frequency, time, gateway, refresh now
-- [x] Comments, subscriptions, data alerts
-- [x] Source unlimited: Excel, SharePoint, JSON, CSV/TSV, XML, Parquet, Sheets, SQL, SQLite, REST, PBIX
-- [x] Blend/join antar source, edit header Power Query
-- [x] Visual: card, bar, line, combo, donut, table, matrix, slicer dropdown, filled/bubble map + focus
-- [x] Visual berbayar versi original: sankey, sunburst, treemap, gauge, funnel, waterfall, heatmap, dll
-- [x] Design variants: KPI templates, date picker, activity gauge, slicer panel, linear gauge
-- [x] Admin shadcn: tabel, upload .pbix, URL, Last Sync, command palette, pagination, light/dark, mobile
-- [x] Katalog bklit lengkap + 7 effects, varian design per chart, Gauge 13 varian
-- [x] Globe 2 versi (PowerBA + Bklit): switch Globe/Map, putar 360, reset, data ID : value
-- [x] Combo 5 varian + editor measure bar/line/area, dual axis, stack bars
-- [x] KPI bklit, Live Line badge/tooltip kontras light/dark
-- [x] Rename judul report di canvas + slug URL dari admin, Top N categories + Other
+- Editor report: drag/resize, ribbon, field wells, panel Build/Format/Filters, page tabs, Show Me, Marks card, arrange, undo/redo, zoom
+- Page setup: 16:9, 4:3, A4, Letter, Mobile, ukuran custom
+- View Data/Model/DAX: steps Power Query, relationship manager, editor measure DAX dengan autocomplete dan test
+- Source tanpa batas: Excel, SharePoint/OneDrive, Google Sheets, CSV/TSV, JSON, REST API, XML, Parquet, endpoint SQL, SQLite, .pbix. Blend/join antar source, edit header seperti Power Query
+- Slicer dropdown multi-select, sync antar page, bookmarks, drillthrough, tooltip page
+- Katalog bklit, komponen React asli dari registry terbuka: Area, Bar, Box Plot, Candlestick, Choropleth, Composed, Funnel, Gantt, Gauge, Globe, Heatmap, Line, Live Line, Particle Line, Pie, Profit/Loss, Radar, Radial, Ring, Sankey, Scatter, Sparkline, Sunburst, Waterfall
+- Effects bklit: Particle Line, Light Band, Aurora Strands, Glitch Bars, Glyph Rain, Slice Sparks, Warm Glow
+- Varian design per chart, bukan 1 chart 1 design. Gauge 13 varian: Notches, Needle, Triangle, Polygon, Solid Arc, Sector, Progress Ring, Zones, Dots, Gradient, Pattern, Semicircle, Linear
+- Globe 2 versi: PowerBA dan Bklit. Switch Globe/Map, putar 360 derajat, reset, data negara menghadap viewer `ID : value`
+- Combo chart: Bar+Line, Area+Line, Stacked Bar+Line, Dual Axis, Powerviz. Per measure di editor: bar/line/area, axis left/right, stack bars
+- KPI card, editor teks tengah donut/pie, Top N categories dengan grouping Other
+- Judul report diedit langsung di canvas. Judul dan slug URL diganti dari admin
+- Light/dark, layout mobile, animasi diputar ulang tiap refresh
+- Export PNG, PDF (print), report JSON, embed code
 
-### Belum / terbatas
-- [ ] Backend permanen: upload, bookmark, measure, komentar masih localStorage browser
-- [ ] Refresh terjadwal sungguhan: butuh backend/gateway yang jalan saat browser tertutup
-- [ ] SQL langsung Postgres/MySQL: butuh endpoint/proxy, browser tidak bisa koneksi mentah
-- [ ] DAX penuh: relationship traversal, calendar table, iterator kompleks, USERELATIONSHIP
-- [ ] Power Query M penuh: hanya steps dasar rename/type/hide/calculated column
-- [ ] Custom visual AppSource tertutup, R/Python visual
-- [ ] AI visual: key influencers, smart narrative, anomaly detection
-- [ ] Paginated report, mobile layout terpisah, incremental refresh
-- [ ] Multi-user workspace, permission per user, audit log
-- [ ] DirectQuery/live connection ke sumber tanpa data di file
+### Parser
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install pbixray pandas
+.venv/bin/python tools/pbix_parse.py file.pbix -o assets/dashboard-spec.json --data-dir model-csv
+```
+
+### Struktur repo
+
+- `css/` stylesheet, `js/` script dan bundle chart, `assets/` data geo dan spec dashboard
+- `bklit-src/` + `bklit-entry.tsx` + `bklit-group-*.tsx` — source registry bklit, dibundle ke `js/bklit-charts.js`
+- `docs/` GIF, `samples/` contoh data, `tools/` parser .pbix, `tests/` tes DAX
+
+Rebuild bundle wajib format IIFE:
+
+```bash
+bun build bklit-entry.tsx --minify --format=iife --define 'process.env.NODE_ENV="production"' --outfile js/bklit-charts.js
+```
+
+Tanpa `--format=iife` bundle membocorkan nama top-level dan merusak `fmcg.html`.
+
+### Batasan
+
+- Belum ada backend permanen. Upload, bookmark, measure, komentar tersimpan di localStorage browser
+- Refresh terjadwal dan DirectQuery butuh backend/gateway
+- Postgres/MySQL langsung butuh endpoint atau proxy; browser tidak bisa koneksi mentah
+- DAX dan Power Query M masih subset, belum bahasa penuh
+- Custom visual AppSource tertutup dan AI visual dibuat ulang versi original, tidak dicopy
+- RLS tidak diterapkan. Jangan taruh data rahasia di link publik
