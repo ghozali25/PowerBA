@@ -61,4 +61,37 @@ ok('visualData state filter cross-filters KPI',()=>{
  const again=eng.visualData(card);assert.strictEqual(again.cards[0].value,40);
  assert.ok(eng.cacheStats().hits>=1);
 });
+ok('slicer does not filter its own options, multi-select stays possible',()=>{
+ const st=Host.createState();
+ st.setSlicer({table:'Sales',column:'Year'},['2019']);
+ // own slicer visual: no self filter, other years remain selectable
+ assert.strictEqual(st.filtersFor('slicerYear',{table:'Sales',column:'Year'}).length,0);
+ // other visuals still filtered; country slicer still filtered by Year
+ assert.strictEqual(st.filtersFor('kpi').length,1);
+ assert.strictEqual(st.filtersFor('slicerCountry',{table:'Demographic',column:'Country'}).length,1);
+ st.setSlicer({table:'Sales',column:'Year'},['2019','2020']);
+ assert.deepStrictEqual(st.slicerValues({table:'Sales',column:'Year'}),['2019','2020']);
+ // cross-filter on the slicer's own column does not shrink its options
+ st.toggleSelection('chart1',{table:'Sales',column:'Year'},'2021');
+ assert.strictEqual(st.filtersFor('slicerYear',{table:'Sales',column:'Year'}).length,0);
+});
+ok('live filter overrides saved filter on same column',()=>{
+ const spec={model:{tables:{Sales:{columns:['Year','Qty'],rows:[[2021,10],[2020,30]],rowCount:2}},
+  measures:[],relationships:[]}};
+ const eng=PbixData.create(spec);
+ const card={type:'cardVisual',name:'kpi2',fields:[{name:'Sum(Sales.Qty)',role:'Values'}],
+  filters:[{table:'Sales',column:'Year',values:[2021],op:'in'}]};
+ assert.strictEqual(eng.visualData(card).cards[0].value,10);
+ assert.strictEqual(eng.visualData(card,[{table:'Sales',column:'Year',values:['2020'],op:'in'}]).cards[0].value,30);
+});
+ok('slicer counts follow other filters',()=>{
+ const spec={model:{tables:{Sales:{columns:['Year','Country'],rows:[[2019,'A'],[2019,'A'],[2020,'A'],[2020,'B']],rowCount:4}},
+  measures:[],relationships:[]}};
+ const eng=PbixData.create(spec);
+ const slicer={type:'slicer',name:'sc',fields:[{name:'Sales.Country',role:'Values'}]};
+ const all=eng.visualData(slicer);
+ assert.deepStrictEqual(all.values,['A','B']);assert.deepStrictEqual(all.counts,[3,1]);
+ const y2019=eng.visualData(slicer,[{table:'Sales',column:'Year',values:['2019'],op:'in'}]);
+ assert.deepStrictEqual(y2019.values,['A']);assert.deepStrictEqual(y2019.counts,[2]);
+});
 console.log(n+' tests passed');

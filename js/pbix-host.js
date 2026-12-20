@@ -102,11 +102,18 @@ function createState(){
   slicerList(){return[...slicers.values()]},
   setInteraction(sourceId,targetId,kind){interactions.set(sourceId+'->'+targetId,kind)},
   interactionFor(sourceId,targetId){return interactions.get(sourceId+'->'+targetId)||mode},
-  filtersFor(visualId){
+  filtersFor(visualId,ownField){
+   /* A slicer must not filter its own option list: selecting Year=2019
+      used to make 2020-2022 vanish, so multi-select / changing the
+      selection was impossible without clicking All first. Same for a
+      cross-filter on the slicer's own column. */
+   const own=ownField?key(ownField):null;
+   const sameField=f=>own&&(key(f)===own||
+     ((!f.table||!ownField.table)&&String(f.column||f.field||'')===String(ownField.column||ownField.field||'')));
    const out=[];
-   slicers.forEach(s=>out.push({table:s.table,column:s.column,values:s.values,op:'in',source:'slicer'}));
+   slicers.forEach(s=>{if(!sameField(s))out.push({table:s.table,column:s.column,values:s.values,op:'in',source:'slicer'})});
    if(mode==='filter')selections.forEach(s=>{
-    if(s.sourceId===visualId)return;
+    if(s.sourceId===visualId||sameField(s))return;
     if(this.interactionFor(s.sourceId,visualId)==='none')return;
     out.push({table:s.table,column:s.column,values:s.values,op:'in',source:s.sourceId});});
    return out;},

@@ -234,8 +234,17 @@
       return result;
     }
     function computeVisualData(visual, stateFilters, opts) {
-      if (stateFilters && stateFilters.length)
-        visual = { ...visual, filters: [...(visual.filters||[]), ...stateFilters] };
+      if (stateFilters && stateFilters.length) {
+        /* A live slicer/cross-filter choice overrides the saved filter
+           context on the same column; AND-ing both (saved Year=2021 +
+           user Year=2020) emptied every visual. */
+        const overridden = new Set(stateFilters.map(f =>
+          String(f.table||'') + '.' + String(f.column||f.field||'')));
+        const saved = (visual.filters || []).filter(f =>
+          !overridden.has(String(f.table||'') + '.' + String(f.column||f.field||'')) &&
+          ![...overridden].some(k => k.endsWith('.' + String(f.column||f.field||'')) && (!f.table || k.startsWith('.'))));
+        visual = { ...visual, filters: [...saved, ...stateFilters] };
+      }
       const fields = (visual.fields || []).filter(f => !/^SparklineData/i.test(String(f && f.name || f))).map(f => parseField(f, model)).filter(f => f.field);
       if (!fields.length || !rows.length) return null;
       const type = String(visual.type || '');
@@ -256,9 +265,12 @@
       if (/slicer/i.test(type)) {
         const pf = fields[0];
         const values = distinct(pf, 60, ctx);
+        /* Counts follow the other active filters (ctx), not grand totals:
+           with Year=2019 the Country chips showed all-year counts. */
+        const scoped = ctx.rowPreds.length ? rows.filter(r => ctx.rowPreds.every(fn => fn(r))) : rows;
         const counts = values.map(lab => (pf.table && model.tables[pf.table] && !joined.has(pf.table))
           ? null
-          : rows.filter(r => matchVal(rowVal(r, pf.table, pf.field), lab)).length);
+          : scoped.filter(r => matchVal(rowVal(r, pf.table, pf.field), lab)).length);
         return { kind: 'slicer', label: pf.label, values, counts };
       }
       if (/gauge/i.test(type)) {
