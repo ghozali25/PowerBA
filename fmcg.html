@@ -22,9 +22,15 @@ body{margin:0;background:linear-gradient(135deg,#dbe7f3,#eef6f5);font-family:"Se
 .dd-item{display:flex;align-items:center;gap:8px;padding:5px 6px;font-size:13px;cursor:pointer;border-radius:2px;white-space:nowrap}
 .dd-item:hover{background:#f3f2f1}.dd-item input{width:15px;height:15px;margin:0;accent-color:#118dff;flex:none;cursor:pointer}
 .dd-empty{padding:8px 6px;font-size:12px;color:#605e5c}
-#kpis{left:0;top:62px;width:1280px;height:88px;display:flex;gap:8px;background:transparent;border:0;padding:4px}
-.kpi{flex:1;position:relative;overflow:hidden;background:linear-gradient(145deg,#ffffff,#eef7fa);border:1px solid #dbe4ec;border-radius:14px;box-shadow:0 8px 20px rgba(15,76,92,.09);padding:9px 12px;display:flex;align-items:center;gap:10px;text-align:left}.kpi:before{content:'';position:absolute;inset:0 0 auto;height:4px;background:var(--acc)}.kpi .ic{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--acc);box-shadow:0 6px 14px rgba(15,76,92,.22)}.kpi .ic svg{width:20px;height:20px}.kpi .mid{flex:1;min-width:0}.kpi .row{display:flex;align-items:center;gap:7px}.delta{font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px}.delta.up{color:#087f5b;background:#d9f7ec}.delta.down{color:#c92a2a;background:#ffe3e3}.kpi .spark{width:74px;height:34px;flex:none}
-.kpi .n{font-size:25px;line-height:1.05;font-weight:800;color:#0f4c5c;letter-spacing:-.02em}.kpi .l{font-size:10px;color:#64748b;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kpis{left:0;top:60px;width:1280px;height:96px;display:flex;gap:8px;background:transparent;border:0;padding:4px;box-shadow:none}
+#kpis .kpi{flex:1;min-width:0;position:relative;overflow:hidden;background:#fff;border:1px solid #e4e4e7;border-radius:12px;box-shadow:0 1px 2px rgba(9,9,11,.04);padding:11px 16px 0;display:flex;flex-direction:column;text-align:left;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+#kpis .kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#kpis .kpi .l{font-size:12.5px;font-weight:500;color:#71717a;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kpis .delta{flex:none;font-size:11px;font-weight:600;line-height:1;padding:3px 7px;border-radius:999px;font-variant-numeric:tabular-nums}
+#kpis .delta.up{color:#047857;background:#ecfdf5}#kpis .delta.down{color:#b91c1c;background:#fef2f2}
+#kpis .kpi .n{margin-top:4px;font-size:27px;line-height:1.08;font-weight:650;color:#09090b;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#kpis .kpi .spark{margin:auto -16px 0;height:28px;flex:none}
+#kpis .kpi .spark>div,#kpis .kpi .spark svg{display:block;width:100%}
 .chart{width:100%;height:calc(100% - 22px)}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px}th{position:sticky;top:0;background:#eaf3f8;color:#173f5f;z-index:1}td,th{padding:5px 6px;border-bottom:1px solid #e6edf3;text-align:right}tbody tr:nth-child(even) td,tr:nth-child(even) td{background:#f7fafc}tr:hover td{background:#eaf6ff}td:first-child,th:first-child{text-align:left}.v[data-vid=tblYear] td,.v[data-vid=tblYear] th{padding:3px 6px}
 .scroll{overflow:auto;height:calc(100% - 22px)}
@@ -156,18 +162,11 @@ function render(){const rows=filtered();
    cur:rows.filter(r=>r[0]===ly).reduce((a,r)=>a+(count?1:r[idx]),0),
    prev:py?rows.filter(r=>r[0]===py).reduce((a,r)=>a+(count?1:r[idx]),0):0,
    monthly:Array.from({length:12},(_,m)=>rows.filter(r=>r[1]===m+1).reduce((a,r)=>a+(count?1:r[idx]),0))});
- const icons=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.8 3 2.2 3 1 3 2.1-1.3 2.2-3 2.2c-1.3 0-2.4-.6-3-1.6"/></svg>',
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5M16 5a3.5 3.5 0 010 7M18.5 15.4c1.6.7 2.7 2.2 3 4.6"/></svg>'];
- const spark=(vals,color)=>{const mx=Math.max(...vals,1),mn=Math.min(...vals,0);
-  const pts=vals.map((v,i)=>`${(i*72/11).toFixed(1)},${(30-(v-mn)/(mx-mn||1)*26).toFixed(1)}`).join(' ');
-  return `<svg class="spark" viewBox="0 0 74 34"><polygon points="0,34 ${pts} 72,34" fill="${color}" opacity=".14"/><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
  const cards=[['Sum of QTY',metric(6),v=>fmt(v),'#118dff'],['Sum of Total Price',metric(7),v=>compact(v),'#12b5a5'],
   ['Sum of Invoice Number',metric(3),v=>fmt(v),'#e66c37'],['Count of Customer Code',metric(4,true),v=>fmt(v),'#7c5cff']];
- document.getElementById('kpis').innerHTML=cards.map(([l,m,f,c],i)=>{
+ document.getElementById('kpis').innerHTML=cards.map(([l,m,f,c])=>{
   const d=m.prev?((m.cur-m.prev)/m.prev*100):0,up=d>=0;
-  return `<div class="kpi" style="--acc:linear-gradient(90deg,${c},${c}99)"><div class="ic" style="background:linear-gradient(145deg,${c},${c}bb)">${icons[i]}</div><div class="mid"><div class="row"><div class="n">${f(m.total)}</div><span class="delta ${up?'up':'down'}" title="${ly} vs ${py||'-'}">${up?'▲':'▼'} ${Math.abs(d).toFixed(1)}%</span></div><div class="l">${l} · ${ly} vs ${py||'-'}</div></div><div class="spark bklit-spark" data-color="${c}" data-vals="${m.monthly.join(',')}"></div></div>`}).join('');
+  return `<div class="kpi" style="--acc:${c}" title="${l} · ${ly} vs ${py||'-'}"><div class="kpi-top"><span class="l">${l}</span><span class="delta ${up?'up':'down'}">${up?'▲':'▼'} ${Math.abs(d).toFixed(1)}%</span></div><div class="n">${f(m.total)}</div><div class="spark bklit-spark" data-color="${c}" data-vals="${m.monthly.join(',')}"></div></div>`}).join('');
  if(window.PowerBABklit)document.querySelectorAll('.bklit-spark').forEach(el=>PowerBABklit.renderSpark(el,el.dataset.vals.split(',').map(Number),el.dataset.color));
  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
  const tp=group(rows,1,7),inv=group(rows,1,3);

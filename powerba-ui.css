@@ -93,11 +93,11 @@ body.pba-public .pba-topbar,body.pba-public .pba-drawer,body.pba-public .pba-ove
 /* Dark dashboard surfaces: KPI cards, tables, slicers, map tools.
    Bklit charts theme themselves via --chart-* vars, so no invert filter. */
 html[data-theme=dark] #combo,html[data-theme=dark] #donut,html[data-theme=dark] .bklit-spark{filter:none!important}
-html[data-theme=dark] .kpi{background:linear-gradient(145deg,#17171a,#101012)!important;border-color:#27272a!important;box-shadow:0 8px 20px rgba(0,0,0,.35)}
-html[data-theme=dark] .kpi .n{color:#fafafa}
-html[data-theme=dark] .kpi .l{color:#a1a1aa}
-html[data-theme=dark] .delta.up{color:#34d399;background:rgba(52,211,153,.14)}
-html[data-theme=dark] .delta.down{color:#f87171;background:rgba(248,113,113,.14)}
+html[data-theme=dark] #kpis .kpi{background:#101012!important;border-color:#27272a!important;box-shadow:none}
+html[data-theme=dark] #kpis .kpi .n{color:#fafafa}
+html[data-theme=dark] #kpis .kpi .l{color:#a1a1aa}
+html[data-theme=dark] #kpis .delta.up{color:#34d399;background:rgba(52,211,153,.13)}
+html[data-theme=dark] #kpis .delta.down{color:#f87171;background:rgba(248,113,113,.13)}
 html[data-theme=dark] th{background:#1c1c1f!important;color:#fafafa!important}
 html[data-theme=dark] td{color:#e4e4e7}
 html[data-theme=dark] tbody tr:nth-child(even) td,html[data-theme=dark] tr:nth-child(even) td{background:#141416!important}

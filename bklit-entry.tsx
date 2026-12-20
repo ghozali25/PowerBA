@@ -103,8 +103,10 @@ function renderSpark(el: Element, values: number[], color: string) {
       key={"spark-" + replayKey + color}
       data={values.map((v) => ({ v }))}
       dataKey="v"
-      width={74}
-      height={34}
+      height={28}
+      fill="gradient"
+      fillOpacity={0.32}
+      endDot
       color={color}
       interactive={false}
     />
