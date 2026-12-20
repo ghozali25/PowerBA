@@ -49,7 +49,8 @@ const compact = (v: number) =>
   Math.abs(v) >= 1e12 ? (v / 1e12).toFixed(2) + "T"
   : Math.abs(v) >= 1e9 ? (v / 1e9).toFixed(2) + "B"
   : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + "M"
-  : Math.round(v).toLocaleString("en-US");
+  : Math.abs(v) >= 1e3 ? Number((v / 1e3).toFixed(1)) + "K"
+  : String(Math.round(v * 10) / 10);
 
 export interface ComboRow { date: Date; totalPrice: number; invoice: number }
 const yDomains = {
@@ -225,6 +226,7 @@ export interface VisualData {
   value?: number; label?: string; percent?: boolean;
 }
 const VPAL = ["#118dff", "#12b5a5", "#ff8a3d", "#7c5cff", "#e5488c", "#f5b301", "#22a06b", "#4cc3ff"];
+const axisFmt = (v: number) => (v === 0 ? "" : compact(v));
 const vshort = (s: string, n = 14) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 function topOther(labels: string[], vals: number[], n = 7) {
   const pairs = labels.map((l, i) => [l, vals[i] || 0] as [string, number])
@@ -244,7 +246,10 @@ function renderVisual(el: Element, d: VisualData): boolean {
       <div key={"vg" + replayKey} style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
         <Gauge {...({
           value: Math.min(100, Math.max(0, pct)), centerValue: pct,
-          suffix: d.percent ? "%" : "", defaultLabel: vshort(d.label || "", 26),
+          suffix: d.percent ? "%" : "",
+          /* Long labels duplicate the visual title and collide with the
+             centre value in small gauges; only short labels go inside. */
+          defaultLabel: (d.label || "").length <= 12 ? d.label : "",
           formatOptions: { maximumFractionDigits: 1 }, totalNotches: 48,
           spacing: 25, notchCornerRadius: 2, inactiveFillOpacity: 0.35, minWidth: 0,
         } as any)} width={w} height={(w * 16) / 21} />
@@ -309,7 +314,7 @@ function renderVisual(el: Element, d: VisualData): boolean {
     const data = pairs.map(([label, value], i) => ({ label: vshort(label, 14), value, color: VPAL[i % VPAL.length] }));
     mount(el, wrap(
       <FunnelChart data={data as any} orientation="vertical" edges="curved" layers={1} gap={6}
-        showPercentage showValues={false} showLabels formatValue={compact}
+        showPercentage showValues={false} showLabels formatValue={axisFmt}
         labelLayout="grouped" labelOrientation="horizontal" labelAlign="center"
         style={{ height: "100%", aspectRatio: "auto" } as any} />
     ));
@@ -330,8 +335,8 @@ function renderVisual(el: Element, d: VisualData): boolean {
         ))}
         <Line dataKey={"s" + (series.length - 1)} yAxisId="invoice" curve={curveMonotoneX}
           stroke={VPAL[(series.length - 1) % VPAL.length]} strokeWidth={2.5} glow />
-        <YAxis yAxisId="price" formatValue={compact} />
-        <YAxis yAxisId="invoice" orientation="right" formatValue={compact} />
+        <YAxis yAxisId="price" formatValue={axisFmt} />
+        <YAxis yAxisId="invoice" orientation="right" formatValue={axisFmt} />
         <XAxis numTicks={{ base: 4, sm: 6, md: 12 }} labels={labels.map((l) => vshort(l, 10))} />
         <ChartTooltip />
       </ComposedChart>
@@ -351,7 +356,7 @@ function renderVisual(el: Element, d: VisualData): boolean {
           <Line key={s.name} dataKey={"s" + j} stroke={VPAL[j % VPAL.length]}
             curve={curveMonotoneX} strokeWidth={2.5} glow={j === 0} showMarkers />
         ))}
-        <YAxis formatValue={compact} />
+        <YAxis formatValue={axisFmt} />
         <XAxis numTicks={{ base: 4, sm: 6, md: 12 }} labels={labels.map((l) => vshort(l, 10))} />
         <ChartTooltip />
       </Chart>
@@ -373,7 +378,7 @@ function renderVisual(el: Element, d: VisualData): boolean {
             {...(series.length === 1 ? { colorKey: "color" } : {})}
             fill={VPAL[j % VPAL.length]} stroke={VPAL[j % VPAL.length]} lineCap="round" />
         ))}
-        {horizontal ? <><BarYAxis maxLabels={20} /><BarXAxis formatValue={compact} /></>
+        {horizontal ? <><BarYAxis maxLabels={20} /><BarXAxis formatValue={axisFmt} /></>
           : <BarXAxis maxLabels={8} />}
         <ChartTooltip />
       </BarChart></>

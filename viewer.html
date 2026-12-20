@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230e7490'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
 <title>PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1745"></script><link rel="stylesheet" href="css/bklit.css?v=20261220-1745"><script src="js/bklit-charts.js?v=20261220-1745"></script>
-<script src="js/dax.js?v=20261220-1745"></script>
-<script src="js/pbix-data.js?v=20261220-1745"></script>
-<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1745"><link rel="stylesheet" href="css/example.css?v=20261220-1745">
+<script src="js/echarts.min.js?v=20261220-1755"></script><link rel="stylesheet" href="css/bklit.css?v=20261220-1755"><script src="js/bklit-charts.js?v=20261220-1755"></script>
+<script src="js/dax.js?v=20261220-1755"></script>
+<script src="js/pbix-data.js?v=20261220-1755"></script>
+<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1755"><link rel="stylesheet" href="css/example.css?v=20261220-1755">
 <style>
 #pageTabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 28px 0}
 #pageTabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:600 12px "Segoe UI",system-ui,sans-serif;color:#173f5f}
@@ -19,13 +19,16 @@ html[data-theme=dark] .visual{background:#18181b;border-color:#27272a;color:#faf
 .visual .vtype{font-size:11px;color:#6b8a99;margin:2px 0 6px}
 .visual .fields{font-size:11px;color:#4a6b7c;line-height:1.5;word-break:break-word}
 html[data-theme=dark] .visual .fields{color:#a1a1aa}
-.visual .vchart{position:absolute;left:4px;right:4px;bottom:2px;top:22px}
+.visual .vchart{position:absolute;left:4px;right:4px;bottom:2px;top:30px}
 .visual .cards{display:grid;grid-auto-rows:1fr;gap:6px;height:100%;overflow:hidden;align-content:center}
 .visual .kpi{min-width:0;overflow:hidden}
 .visual .kpi b{display:block;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .visual .kpi span{font-size:11px;color:#6b8a99}
-.visual table{border-collapse:collapse;font-size:11px;width:100%}
-.visual th,.visual td{border-bottom:1px solid #e5edf2;padding:3px 6px;text-align:left;white-space:nowrap}
+.visual table{border-collapse:collapse;font-size:10.5px;width:100%}
+.visual th,.visual td{border-bottom:1px solid #e5edf2;padding:3px 3px;text-align:left;white-space:nowrap}
+.visual th{font-size:10px;white-space:normal;line-height:1.15;vertical-align:bottom}
+.visual td.num{text-align:right;font-variant-numeric:tabular-nums}
+.visual .avatar{display:inline-flex;align-items:center;justify-content:center;height:22px;width:22px;border-radius:50%;background:#0e7490;color:#fff;font-size:10px;font-weight:700;vertical-align:middle}
 .visual .tscroll{overflow:hidden;height:calc(100% - 24px)}
 .visual .chips{display:flex;flex-wrap:wrap;gap:5px;overflow:hidden;height:calc(100% - 24px);align-content:flex-start}
 .visual .chip{border:1px solid #cbd5e1;border-radius:999px;padding:3px 9px;font-size:11px}
@@ -35,7 +38,7 @@ html[data-theme=dark] .visual .chip{border-color:#3f3f46}
 body.editing #canvas .visual{position:absolute;touch-action:none}
 body.editing #titleText{display:inline-block}
 .visual img.fill{width:100%;height:100%;object-fit:contain;display:block}
-.visual td img{height:26px;width:26px;object-fit:cover;border-radius:50%;vertical-align:middle}
+.visual td img{height:22px;width:22px;object-fit:cover;border-radius:50%;vertical-align:middle}
 .visual td img.svgbar{height:18px;width:150px;object-fit:contain;border-radius:0}
 .visual .tbtext{width:100%;height:100%;display:flex;align-items:center;overflow:hidden;font-weight:700}
 .visual .navchips{display:flex;gap:6px;height:100%;align-items:center;overflow:hidden}
@@ -106,14 +109,22 @@ async function boot(){
   if(d&&d.kind==='table')return fs.slice(0,3).join(' · ');
   return fs[0];
  }
- function cellHtml(x){
+ function cellHtml(x,row){
   const s=String(x==null?'':x);
   if(/^data:image\/svg/i.test(s)||/^<svg[\s>]/i.test(s.trim())){
     const comma=s.indexOf(',');const src='data:image/svg+xml;utf8,'+encodeURIComponent(/^<svg/i.test(s.trim())?s:s.slice(comma+1));
     return '<img class="svgbar" alt="" src="'+esc(src)+'">';
   }
-  if(/^https?:\/\/\S+\.(png|jpe?g|gif|svg|webp)(\?\S*)?$/i.test(s)||/^data:image\//i.test(s))
-    return '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(s)+'">';
+  if(/^https?:\/\/\S+\.(png|jpe?g|gif|svg|webp)(\?\S*)?$/i.test(s)||/^data:image\//i.test(s)){
+    /* External photos (i.ibb.co etc.) can fail hotlink/slow-load and show a
+       broken icon. Fall back to an initials avatar from the row's name cell. */
+    const name=(row||[]).map(c=>String(c==null?'':c)).find(c=>/^[A-Za-z][A-Za-z .'-]{1,40}$/.test(c))||'?';
+    const ini=name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+    return '<img alt="'+esc(name)+'" referrerpolicy="no-referrer" data-i="'+esc(ini)+'" '+
+      'onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'avatar\',textContent:this.dataset.i}))" src="'+esc(s)+'">';
+  }
+  if(typeof x==='number'&&Math.abs(x)>=10000)
+    return '<span title="'+esc(fmt(x))+'">'+esc(Math.abs(x)>=1e6?(x/1e6).toFixed(2)+'M':(x/1e3).toFixed(1)+'K')+'</span>';
   return esc(fmt(x));
  }
  function bodyHtml(v,d){
@@ -121,7 +132,7 @@ async function boot(){
   if(d.kind==='card')return '<div class="cards">'+d.cards.map(c=>'<div class="kpi"><b>'+esc(fmt(c.value))+'</b><span>'+esc(c.label)+'</span></div>').join('')+'</div>';
   if(d.kind==='slicer')return '<div class="chips"><span class="chip">All ▾</span>'+d.values.slice(0,12).map((x,j)=>'<span class="chip">'+esc(fmt(x))+(d.counts&&d.counts[j]?' · '+fmt(d.counts[j]):'')+'</span>').join('')+'</div>';
   if(d.kind==='table')return '<div class="tscroll"><table><thead><tr>'+d.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+
-    d.rows.map(r=>'<tr>'+r.map(x=>'<td>'+cellHtml(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    d.rows.map(r=>'<tr>'+r.map(x=>'<td'+(typeof x==='number'?' class="num"':'')+'>'+cellHtml(x,r)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   if(d.kind==='text'){
     const txt=String(d.value).replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
     return '<div class="vtext">'+esc(fmt(txt||d.value))+'</div>';
@@ -179,9 +190,9 @@ async function boot(){
        const byLabel={};(g.features||[]).forEach(f=>{const pr=f.properties||{};if(pr.label)byLabel[String(pr.label).toLowerCase()]=pr.name});
        const geoName=l=>byLabel[String(l).toLowerCase()]||l;
        chart.setOption({tooltip:{trigger:'item',formatter:p=>p.name+': '+fmt(p.value)},
-         visualMap:{min:0,max:Math.max(...d.series[0].data.filter(x=>x!=null),1),left:6,bottom:6,calculable:false,
+         visualMap:{min:0,max:Math.max(...d.series[0].data.filter(x=>x!=null),1),left:10,bottom:10,itemWidth:12,itemHeight:70,calculable:false,
            inRange:{color:['#e0f2fe','#0e7490','#6F5BE0']},textStyle:{fontSize:10,color:dark()?'#fafafa':'#334155'}},
-         series:[{type:'map',map:usa?'usa':'world',roam:false,layoutCenter:['52%','52%'],layoutSize:usa?'118%':'105%',boundingCoords:usa?[[-126,50],[-65,23]]:undefined,label:{show:false},
+         series:[{type:'map',map:usa?'usa':'world',roam:false,layoutCenter:['54%','52%'],layoutSize:usa?'104%':'100%',boundingCoords:usa?[[-126,50],[-65,23]]:undefined,label:{show:false},
            itemStyle:{borderColor:'#fff',areaColor:dark()?'#27272a':'#e5edf2'},
            emphasis:{label:{show:true,fontSize:10}},
            data:d.labels.map((l,j)=>({name:geoName(l),value:d.series[0].data[j]}))}]});
@@ -271,9 +282,9 @@ async function boot(){
  }
  render();let lastW=innerWidth;addEventListener('resize',()=>{if(document.body.classList.contains('editing'))return;if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;render()}});
  document.addEventListener('powerba-visual-resize',()=>{(window.__pbaCharts||[]).forEach(c=>{try{c.resize()}catch(e){}})});
- const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1745';document.body.appendChild(s);
+ const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1755';document.body.appendChild(s);
 }
 boot();
 </script>
-<script src="js/powerba-ui.js?v=20261220-1745"></script>
+<script src="js/powerba-ui.js?v=20261220-1755"></script>
 </body></html>
