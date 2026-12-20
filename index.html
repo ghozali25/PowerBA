@@ -32,7 +32,7 @@ td{padding:12px 16px;border-bottom:1px solid #f4f4f5;vertical-align:middle}tr:ho
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;flex:0 0 32px;border:1px solid #e4e4e7;background:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;color:#09090b}
 .iconbtn:hover{background:#f4f4f5}.actions{display:flex;gap:6px;white-space:nowrap}.danger{color:#dc2626}
 .pagination{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:12px 16px;border-top:1px solid #e4e4e7}.pagination .pagebtn{min-width:32px;height:32px;padding:0 8px;border:1px solid #e4e4e7;background:#fff;border-radius:6px;cursor:pointer;font-size:13px}.pagination .pagebtn:hover{background:#f4f4f5}.pagination .pagebtn.active{background:#18181b;color:#fafafa;border-color:#18181b}.pagination .pagebtn:disabled{opacity:.4;cursor:default}.pagination .pageinfo{color:#71717a;font-size:13px;margin-right:auto}.empty{padding:32px;text-align:center;color:#71717a}
-dialog{border:1px solid #e4e4e7;border-radius:8px;padding:0;width:min(440px,92vw)}#sourceDialog{width:min(760px,94vw);max-height:92vh;overflow:auto;box-shadow:0 10px 30px #0002}
+dialog{border:1px solid #e4e4e7;border-radius:8px;padding:0;width:min(440px,92vw)}#sourceDialog{width:min(1120px,96vw);max-height:92vh;overflow:auto;box-shadow:0 10px 30px #0002}
 dialog::backdrop{background:#0006}
 .dlg{padding:20px}.dlg h2{margin:0 0 6px;font-size:16px;font-weight:600}.dlg p{margin:0 0 16px;color:#71717a;font-size:13px}
 .drop{border:1px dashed #d4d4d8;border-radius:8px;padding:28px;text-align:center;color:#52525b;cursor:pointer}
@@ -45,7 +45,17 @@ dialog::backdrop{background:#0006}
 .coltable select{height:30px;border:1px solid #e4e4e7;border-radius:6px;font-size:13px;background:#fff}
 .srccard{border:1px solid #e4e4e7;border-radius:8px;padding:12px;margin-bottom:10px}.srccard .colhead{margin:0 0 10px}.sample{color:#71717a;font-size:12px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}.dlgfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 #toast{position:fixed;bottom:20px;right:20px;background:#18181b;color:#fafafa;padding:10px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .15s;pointer-events:none}
-@media(max-width:820px){aside{display:none}main{padding:14px}}</style><link rel="stylesheet" href="powerba-ui.css"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
+@media(max-width:820px){aside{display:none}main{padding:14px}}
+#sourceDialog .dlg{display:grid;grid-template-columns:240px minmax(0,1fr) 320px;gap:16px}
+#sourceDialog .dlg>h2,#sourceDialog .dlg>#sourceName{grid-column:1/-1}
+#srcLeft,#srcCenter,#srcRight{min-width:0}
+#srcLeft{border-right:1px solid #e4e4e7;padding-right:16px}
+#srcRight{border-left:1px solid #e4e4e7;padding-left:16px}
+#sourceDialog .dlgfoot{grid-column:1/-1}
+.src-item{display:block;width:100%;text-align:left;border:1px solid #e4e4e7;background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
+html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#fafafa}
+@media(max-width:900px){#sourceDialog .dlg{grid-template-columns:1fr}#srcLeft,#srcRight{border:0;padding:0}}
+</style><link rel="stylesheet" href="powerba-ui.css"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <div class="layout">
 <aside>
   <div class="brand">PowerBA</div>
@@ -63,8 +73,8 @@ dialog::backdrop{background:#0006}
     <div class="toolbar">
       <input class="search" id="search" type="search" placeholder="Search">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" id="resetBtn" type="button">Reset list</button>
-        <button class="btn primary" id="openUpload" type="button">Upload .pbix</button>
+        <button class="iconbtn" id="resetBtn" type="button" title="Reset list" aria-label="Reset list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <button class="iconbtn" id="openUpload" type="button" title="Upload .pbix" aria-label="Upload .pbix" style="background:#18181b;color:#fafafa;border-color:#18181b"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></button>
         <input id="uploadPbix" type="file" accept=".pbix" hidden>
       </div>
     </div>
@@ -79,7 +89,7 @@ dialog::backdrop{background:#0006}
 <h2>Upload .pbix</h2><p>File parsed in browser.</p>
 <label class="drop" for="uploadPbix">Choose .pbix file</label>
 <input id="uploadPbix" type="file" accept=".pbix" hidden>
-<div class="dlgfoot"><button class="btn" id="closeUpload" type="button">Cancel</button></div>
+<div class="dlgfoot"><button class="iconbtn" id="closeUpload" type="button" title="Cancel" aria-label="Cancel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 </div></dialog>
 <dialog id="sourceDialog"><div class="dlg">
 <h2>Edit source</h2><p id="sourceName"></p>
@@ -96,20 +106,21 @@ dialog::backdrop{background:#0006}
 <div class="field"><label for="syncInterval">Auto sync</label><select id="syncInterval">
 <option value="0">Off</option><option value="5">Every 5 minutes</option>
 <option value="15">Every 15 minutes</option><option value="60">Every 60 minutes</option></select></div>
-<div class="colhead"><b>Columns</b><button class="btn" id="promoteBtn" type="button">Use first row as headers</button></div>
+<div class="colhead"><b>Columns</b><button class="iconbtn" id="promoteBtn" type="button" title="Use first row as headers" aria-label="Use first row as headers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
 <div class="coltable"><table><thead><tr><th>Column</th><th>Rename</th><th>Type</th><th>Sample</th><th>Hide</th></tr></thead>
 <tbody id="colRows"><tr><td colspan="5" class="sample">Run Test to load columns.</td></tr></tbody></table></div>
-<div class="colhead"><b>Sources</b><button class="btn" id="addJoinBtn" type="button">Add source</button></div>
+<div class="colhead"><b>Sources</b><button class="iconbtn" id="addJoinBtn" type="button" title="Add source" aria-label="Add source"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg></button></div>
 <div id="joinList"></div>
-<button class="btn" id="previewJoinBtn" type="button">Preview joined data</button>
+<button class="iconbtn" id="previewJoinBtn" type="button" title="Preview joined data" aria-label="Preview joined data"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg></button>
 <div class="coltable" style="margin-top:10px"><table><thead id="joinHead"></thead><tbody id="joinRows">
 <tr><td class="sample">No preview yet.</td></tr></tbody></table></div>
 <div class="status" id="sourceStatus"></div>
-<div class="dlgfoot"><button class="btn" id="closeSource" type="button">Cancel</button>
-<button class="btn" id="testSource" type="button">Test</button>
-<button class="btn primary" id="saveSource" type="button">Save</button></div>
+<div class="dlgfoot"><button class="iconbtn" id="closeSource" type="button" title="Cancel" aria-label="Cancel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<button class="iconbtn" id="testSource" type="button" title="Test" aria-label="Test"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg></button>
+<button class="iconbtn primary" id="saveSource" type="button" title="Save" aria-label="Save" style="background:#18181b;color:#fafafa;border-color:#18181b"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button></div>
 </div></dialog>
 
+<dialog id="paletteDialog"><input class="pal-input" id="paletteInput" type="text" placeholder="Search" autocomplete="off"><div id="paletteList"></div></dialog>
 <script>
 const KEY='powerba-dashboards-v1';
 const seed=[
@@ -204,7 +215,7 @@ let joinPreview=[],joinSources=[],joinFiles={};
 function fillJoinKeys(){renderJoinList()}
 function renderJoinList(){
  $('joinList').innerHTML=joinSources.map((j,i)=>`<div class="srccard">
-  <div class="colhead"><b>Source ${i+2}</b><button class="btn danger" type="button" data-join-del="${i}">Remove</button></div>
+  <div class="colhead"><b>Source ${i+2}</b><button class="iconbtn danger" type="button" data-join-del="${i}" title="Remove source" aria-label="Remove source"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>
   <div class="field"><label>Type</label><select data-join-type="${i}">
    ${SOURCE_TYPES.map(t=>`<option value="${t[0]}"${j.type===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select></div>
   <div class="field"><label>URL</label><input type="url" placeholder="https://" data-join-url="${i}" value="${esc(j.url||'')}"></div>
@@ -384,4 +395,66 @@ function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'s
 $('openUpload').onclick=()=>$('uploadDialog').showModal();
 $('closeUpload').onclick=()=>$('uploadDialog').close();
 save();render();if(location.hash==='#source')openSource(rows[0]);
-</script><script src="powerba-ui.js"></script></body></html>
+</script>
+<script>
+(function(){
+ const dlg=document.querySelector('#sourceDialog .dlg');if(!dlg)return;
+ const left=document.createElement('div');left.id='srcLeft';
+ const center=document.createElement('div');center.id='srcCenter';
+ const right=document.createElement('div');right.id='srcRight';
+ const byId=id=>document.getElementById(id);
+ const fieldOf=id=>byId(id).closest('.field');
+ const headOf=id=>byId(id).closest('.colhead');
+ // left: source config + sources list
+ ['sourceType','sourceUrl','sourceFile','sourceQuery','syncInterval'].forEach(id=>left.appendChild(fieldOf(id)));
+ const joinHead=headOf('addJoinBtn');left.appendChild(joinHead);left.appendChild(byId('joinList'));
+ // center: preview
+ center.appendChild(byId('previewJoinBtn'));
+ const previewTable=document.querySelector('#joinHead').closest('.coltable');center.appendChild(previewTable);
+ center.appendChild(byId('sourceStatus'));
+ // right: columns mapping
+ right.appendChild(headOf('promoteBtn'));right.appendChild(document.querySelector('#colRows').closest('.coltable'));
+ const foot=dlg.querySelector('.dlgfoot');
+ dlg.insertBefore(left,foot);dlg.insertBefore(center,foot);dlg.insertBefore(right,foot);
+})();
+</script><script src="powerba-ui.js"></script>
+<script>
+(function(){
+ const dlg=document.getElementById('paletteDialog'),input=document.getElementById('paletteInput'),list=document.getElementById('paletteList');
+ let items=[],active=0;
+ function commands(){
+  const cmds=[];
+  rows.forEach(r=>cmds.push({label:'Open '+r.name,hint:r.url,run:()=>window.open(r.url,'_blank')}));
+  rows.forEach(r=>cmds.push({label:'Source '+r.name,hint:'source',run:()=>openSource(r)}));
+  cmds.push({label:'Upload .pbix',hint:'upload',run:()=>document.getElementById('uploadDialog').showModal()});
+  cmds.push({label:'Sync now',hint:'sync',run:()=>{const now=new Date().toLocaleString('sv-SE').slice(0,16);rows.forEach(r=>r.lastSync=now);save();render();toast('Synced '+now)}});
+  cmds.push({label:'Toggle theme',hint:'theme',run:()=>window.powerbaToggleTheme&&window.powerbaToggleTheme()});
+  cmds.push({label:'Reset list',hint:'reset',run:()=>document.getElementById('resetBtn').click()});
+  return cmds;
+ }
+ function draw(){
+  const q=input.value.toLowerCase();
+  items=commands().filter(c=>(c.label+' '+c.hint).toLowerCase().includes(q));
+  if(active>=items.length)active=Math.max(0,items.length-1);
+  list.innerHTML=items.length?items.map((c,i)=>'<button type="button" class="pal-item'+(i===active?' active':'')+'" data-i="'+i+'">'+c.label.replace(/</g,'&lt;')+'<small>'+c.hint.replace(/</g,'&lt;')+'</small></button>').join(''):'<div class="pal-empty">No results.</div>';
+  list.querySelectorAll('.pal-item').forEach(b=>{b.onclick=()=>run(+b.dataset.i);b.onmouseenter=()=>{active=+b.dataset.i;draw()}});
+ }
+ function run(i){const c=items[i];if(!c)return;dlg.close();c.run()}
+ window.openPalette=function(){input.value='';active=0;draw();dlg.showModal();setTimeout(()=>input.focus(),30)};
+ input.addEventListener('input',()=>{active=0;draw()});
+ input.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();active=Math.min(items.length-1,active+1);draw()}
+  else if(e.key==='ArrowUp'){e.preventDefault();active=Math.max(0,active-1);draw()}
+  else if(e.key==='Enter'){e.preventDefault();run(active)}
+ });
+ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+ document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();dlg.open?dlg.close():window.openPalette()}
+ });
+ // Upload icon in topbar
+ const act=document.getElementById('pbaActions');
+ if(act){const b=document.createElement('button');b.className='pba-btn';b.type='button';b.title='Upload .pbix';b.setAttribute('aria-label','Upload .pbix');
+  b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>';b.onclick=()=>document.getElementById('uploadDialog').showModal();act.appendChild(b)}
+ if(new URLSearchParams(location.search).get('palette')==='1')window.openPalette();
+})();
+</script></body></html>
