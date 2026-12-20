@@ -19,8 +19,17 @@ button.primary{background:#0f766e;color:#fff;border-color:#0f766e}
 .chart{height:300px}table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}
 #status{padding:8px 20px;color:#374151;font-size:13px}.wide{grid-column:1/-1}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:20px}
+.dcard{background:linear-gradient(145deg,#fff,#f0fdfa);border-radius:16px;padding:20px;box-shadow:0 8px 24px #0001;border:1px solid #ccfbf1;text-decoration:none;color:#111827;transition:.2s}
+.dcard:hover{transform:translateY(-3px);box-shadow:0 14px 32px #0002}
+.dcard h3{margin:8px 0 4px;font-size:20px}.dcard p{color:#6b7280;font-size:13px;margin:4px 0}
+.badge{display:inline-block;background:#0f766e;color:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700}
+.meta{font-size:12px;color:#0f766e;font-weight:600}
 </style></head><body>
 <header><h1>PowerBA</h1><div>Sample dashboard · live data · slicer recalculates in browser</div></header>
+<section><h2 style="padding:20px 20px 0;margin:0">Uploaded Dashboards</h2>
+<div class="gallery" id="gallery"></div>
+<div style="padding:0 20px 8px"><label class="badge" style="cursor:pointer;padding:10px 16px;font-size:13px">⬆ Upload .pbix<input id="uploadPbix" type="file" accept=".pbix" hidden></label></div></section>
 <div class="bar">
   <input id="url" type="url" placeholder="Google Sheets link / CSV URL / Excel-SharePoint download link (.xlsx)">
   <button class="primary" onclick="loadUrl()">Load live data</button>
@@ -96,5 +105,24 @@ $('pbix').onchange=async e=>{const f=e.target.files[0];if(!f)return;
  $('status').textContent='PBIX layout: '+spec.map(p=>p.page+' ('+p.visuals.length+' visuals: '+
    p.visuals.map(v=>v.type).join(', ')+')').join(' · ');
  if(!rows.length)loadSample()};
+
+const DEFAULT_DASH=[{title:'FMCG Export',file:'FMCG_Export_2.pbix',desc:'Export sales dashboard — revenue, category, destination map',meta:'1 page · 9 visuals · slicer Year/Country',href:'fmcg.html',badge:'PBIX'},
+{title:'Visuals Gallery',file:'visuals.html',desc:'19+ chart types incl. sankey, sunburst, gauge, heatmap',meta:'ECharts · modern styling',href:'visuals.html',badge:'Gallery'},
+{title:'Designs Gallery',file:'designs.html',desc:'KPI templates, date picker themes, slicer panel, gauges',meta:'Design variants live',href:'designs.html',badge:'Designs'}];
+function renderGallery(){let extra=[];try{extra=JSON.parse(localStorage.getItem('powerba-dashboards')||'[]')}catch(e){}
+ $('gallery').innerHTML=[...DEFAULT_DASH,...extra].map(d=>`<a class="dcard" href="${d.href||'#'}"><span class="badge">${d.badge||'PBIX'}</span><h3>${d.title}</h3><p>${d.desc||''}</p><div class="meta">${d.meta||''}</div><p>${d.file||''}</p></a>`).join('')}
+renderGallery();
+$('uploadPbix').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ try{const zip=await JSZip.loadAsync(f),entry=Object.keys(zip.files).find(n=>/Report\/Layout$/i.test(n));
+  let pages=0,visuals=0,names='';
+  if(entry){const buf=await zip.file(entry).async('arraybuffer');
+   const layout=JSON.parse(new TextDecoder('utf-16le').decode(buf));
+   pages=layout.sections.length;visuals=layout.sections.reduce((a,s)=>a+s.visualContainers.length,0);
+   names=layout.sections.map(s=>s.displayName).join(', ')}
+  const extra=JSON.parse(localStorage.getItem('powerba-dashboards')||'[]');
+  extra.push({title:f.name.replace(/\.pbix$/i,''),file:f.name,desc:'Uploaded dashboard'+(names?': '+names:''),meta:pages+' page(s) · '+visuals+' visuals',href:'#',badge:'PBIX'});
+  localStorage.setItem('powerba-dashboards',JSON.stringify(extra));renderGallery();
+  $('status').textContent='Uploaded '+f.name+': '+pages+' page(s), '+visuals+' visuals — added to gallery.';
+ }catch(err){$('status').textContent='Upload parse failed: '+err.message}};
 loadSample().catch(()=>{$('status').textContent='Serve over http (python3 -m http.server) to load sample CSV.'});
-</script><nav style="position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:99"><a href="fmcg.html">FMCG Dashboard</a><a href="visuals.html">Visuals</a><a href="designs.html">Designs</a></nav></body></html>
+</script></body></html>
