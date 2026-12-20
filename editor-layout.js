@@ -1,4 +1,4 @@
-/* PowerBA editor grid: fit canvas into its column, panel drawers on mobile. */
+/* PowerBA editor: canvas fit-width, collapsible panels, mobile drawers. */
 (function(){
 'use strict';
 const P=window.PBA;if(!P)return;
@@ -7,18 +7,34 @@ function fit(){
  const page=$('#page'),wrap=$('#wrap');if(!page||!wrap)return;
  const pw=parseFloat(page.style.width)||1280,ph=parseFloat(page.style.height)||720;
  const editing=document.body.classList.contains('editing');
- let aw,ah;
- if(editing&&innerWidth>1100){aw=innerWidth-48-232-300-32;ah=innerHeight-52-92-40-32}
- else if(editing){aw=innerWidth-48-16;ah=innerHeight-52-92-40-32}
+ let aw;
+ if(editing&&innerWidth>1100){
+  const left=48+(document.body.classList.contains('ed-hide-left')?0:240);
+  const right=document.body.classList.contains('ed-hide-right')?0:280;
+  aw=innerWidth-left-right-24;
+ }else if(editing){aw=innerWidth-48-16}
  else{const nav=innerWidth>820?(document.body.classList.contains('pba-collapsed')?56:232):0;
-  aw=innerWidth-nav-32;ah=innerHeight-52-32}
- let s=Math.min(1,aw/pw,ah/ph);s=Math.max(.12,s);
+  aw=innerWidth-nav-32}
+ let s=Math.min(1.5,aw/pw);s=Math.max(.12,s);
  page.style.transform='scale('+s+')';
  wrap.style.width=pw*s+'px';wrap.style.height=ph*s+'px';
+ const zl=$('#zoomLabel');if(zl&&editing)zl.textContent=Math.round(s*100)+'%';
  Object.values(P.charts||{}).forEach(c=>{try{c.resize()}catch(e){}});
 }
 P.fit=fit;
 addEventListener('resize',fit);
+/* Collapse toggles for fields (left) and properties (right) panels. */
+if(!$('#edCollapse')){
+ const box=document.createElement('div');box.id='edCollapse';
+ box.innerHTML='<button type="button" data-hide="ed-hide-left" title="Fields panel" aria-label="Toggle fields panel">&#9776;</button>'
+  +'<button type="button" data-hide="ed-hide-right" title="Properties panel" aria-label="Toggle properties panel">&#9881;</button>';
+ document.body.appendChild(box);
+ box.addEventListener('click',e=>{
+  const b=e.target.closest('[data-hide]');if(!b)return;
+  b.classList.toggle('on',document.body.classList.toggle(b.dataset.hide));
+  requestAnimationFrame(fit);
+ });
+}
 /* Show Me drawer takes the properties column on desktop. */
 const ux=$('#uxPanel');
 if(ux)new MutationObserver(()=>document.body.classList.toggle('ux-open',ux.classList.contains('open')))
@@ -37,7 +53,6 @@ if(bar&&!$('#edPanelBtns')){
   box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',document.body.classList.contains(x.dataset.panel)));
  });
 }
-/* Refit when edit mode toggles (body class changes padding). */
 new MutationObserver(()=>requestAnimationFrame(fit))
  .observe(document.body,{attributes:true,attributeFilter:['class']});
 fit();

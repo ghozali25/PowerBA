@@ -58,7 +58,7 @@ function draw(){panel.classList.toggle('open',open);if(!open)return;
  const sp=spec(),vs=visuals();
  let body='';
  if(tab==='showme'){body=`<p class="ux-note">Select fields. Chart types that fit appear first.</p>
-  <div class="ux-fields">${FIELDS.map(f=>`<label><input type="checkbox" data-sf="${f}" ${S.showFields.includes(f)?'checked':''}>${f}<small>${NUM.includes(f)?'measure':'dimension'}</small></label>`).join('')}</div>
+  <div class="ux-fields">${FIELDS.map(f=>`<label><input type="checkbox" data-sf="${f}" ${S.showFields.includes(f)?'checked':''}><span>${f}</span><small>${NUM.includes(f)?'measure':'dimension'}</small></label>`).join('')}</div>
   <div class="ux-recs">${recommend(S.showFields).map(([t,l,d],i)=>`<button type="button" data-rec="${t}" class="${i===0?'best':''}"><b>${l}</b><span>${esc(d)}</span>${i===0?'<em>Best fit</em>':''}</button>`).join('')}</div>`}
  else if(tab==='marks'){body=['color','size','label','detail','tooltip'].map(k=>
    `<label class="ux-row"><span>${k[0].toUpperCase()+k.slice(1)}</span><select data-mark="${k}">${fieldOpts(S.marks[k],true)}</select></label>`).join('')

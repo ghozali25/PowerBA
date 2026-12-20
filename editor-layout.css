@@ -1,51 +1,68 @@
-/* PowerBA editor grid: rail 48 | sidebar 232 | canvas | properties 300.
-   Loaded last; overrides the fixed-position pile-up from earlier sheets. */
-:root{--ed-rail:48px;--ed-side:232px;--ed-props:300px;--ed-top:52px;--ed-ribbon:92px;--ed-bottom:40px}
-body.editing{padding:calc(var(--ed-top) + var(--ed-ribbon)) var(--ed-props) var(--ed-bottom) calc(var(--ed-rail) + var(--ed-side))!important;box-sizing:border-box;height:100dvh;overflow:hidden}
-body.editing .pba-topbar{position:fixed;top:0;left:var(--ed-rail);right:0;height:var(--ed-top);z-index:460}
+/* PowerBA editor, Power BI Desktop layout:
+   ribbon full width | rail 48 | fields 240 | canvas fit-width | properties 280 | page tabs */
+:root{--ed-rail:48px;--ed-side:240px;--ed-props:280px;--ed-ribbon:84px;--ed-bottom:36px}
+body.editing{--ed-l:calc(var(--ed-rail) + var(--ed-side));--ed-r:var(--ed-props);
+ padding:var(--ed-ribbon) var(--ed-r) var(--ed-bottom) var(--ed-l)!important;
+ box-sizing:border-box;height:100dvh;overflow:auto;background:#e4e7ec}
+body.editing.ed-hide-left{--ed-l:var(--ed-rail)}
+body.editing.ed-hide-right{--ed-r:0px}
+body.editing .pba-topbar{display:none}
 body.editing .pba-drawer{display:none}
-body.editing.pba-open .pba-drawer{display:block;left:var(--ed-rail);width:260px;z-index:520;transform:none;box-shadow:10px 0 30px #0003}
-body.editing.pba-open .pba-label{display:inline}
-body.editing #parityRail{left:0;top:var(--ed-top);bottom:0;width:var(--ed-rail);z-index:470}
-body.editing #fieldsPanel{left:var(--ed-rail);top:calc(var(--ed-top) + var(--ed-ribbon));bottom:var(--ed-bottom);width:var(--ed-side);box-sizing:border-box;z-index:320}
-body.editing #propsPanel{right:0;top:calc(var(--ed-top) + var(--ed-ribbon));bottom:var(--ed-bottom);width:var(--ed-props);box-sizing:border-box;z-index:320}
-body.editing #ribbon{left:calc(var(--ed-rail) + var(--ed-side));right:var(--ed-props);top:var(--ed-top);height:var(--ed-ribbon);z-index:450;box-sizing:border-box}
-body.editing #wrap{margin:16px auto}
-body.editing #pageTabs{left:calc(var(--ed-rail) + var(--ed-side));right:var(--ed-props);bottom:0;height:var(--ed-bottom);z-index:440;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;white-space:nowrap}
-body.editing #uxTabs{left:calc(var(--ed-rail) + var(--ed-side) + (100vw - var(--ed-rail) - var(--ed-side) - var(--ed-props))/2);bottom:calc(var(--ed-bottom) + 8px);z-index:430;max-width:calc(100vw - var(--ed-rail) - var(--ed-side) - var(--ed-props) - 16px);overflow-x:auto}
-body.editing #uxBtn{right:calc(var(--ed-props) + 12px);bottom:calc(var(--ed-bottom) + 52px);z-index:430}
-body.editing #uxPanel{top:calc(var(--ed-top) + var(--ed-ribbon));left:auto;right:0;width:var(--ed-props);max-width:var(--ed-props);height:auto;bottom:var(--ed-bottom);z-index:435;box-shadow:none}
+body.editing #parityRail{left:0;top:var(--ed-ribbon);bottom:0;width:var(--ed-rail);z-index:470}
+body.editing #ribbon{left:0;right:0;top:0;height:var(--ed-ribbon);z-index:460;box-sizing:border-box}
+body.editing #fieldsPanel{left:var(--ed-rail);top:var(--ed-ribbon);bottom:var(--ed-bottom);width:var(--ed-side);box-sizing:border-box;z-index:320}
+body.editing #propsPanel{right:0;top:var(--ed-ribbon);bottom:var(--ed-bottom);width:var(--ed-props);box-sizing:border-box;z-index:320}
+body.editing.ed-hide-left #fieldsPanel{display:none!important}
+body.editing.ed-hide-right #propsPanel{display:none!important}
+body.editing #wrap{margin:12px auto;box-shadow:0 2px 14px rgba(15,23,42,.18)}
+body.editing #pageTabs{left:var(--ed-l);right:var(--ed-r);bottom:0;height:var(--ed-bottom);z-index:440;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+body.editing #uxTabs{left:calc(var(--ed-l) + (100vw - var(--ed-l) - var(--ed-r))/2);bottom:calc(var(--ed-bottom) + 8px);z-index:430;max-width:calc(100vw - var(--ed-l) - var(--ed-r) - 16px);overflow-x:auto}
+body.editing #uxBtn{right:calc(var(--ed-r) + 12px);bottom:calc(var(--ed-bottom) + 52px);z-index:430}
+body.editing #uxPanel{top:var(--ed-ribbon);left:auto;right:0;width:var(--ed-props);max-width:var(--ed-props);height:auto;bottom:var(--ed-bottom);z-index:435;box-shadow:none}
 body.editing.ux-open #propsPanel{visibility:hidden}
-body.editing #parityPanel{top:calc(var(--ed-top) + var(--ed-ribbon));bottom:var(--ed-bottom);width:min(560px,calc(100vw - var(--ed-rail) - var(--ed-side)));z-index:455}
-body.editing #editBar{right:calc(var(--ed-props) + 12px);bottom:calc(var(--ed-bottom) + 8px);z-index:445}
-body.editing #uxToast{left:calc(var(--ed-rail) + var(--ed-side) + (100vw - var(--ed-rail) - var(--ed-side) - var(--ed-props))/2);bottom:calc(var(--ed-bottom) + 56px);z-index:460}
+body.editing #parityPanel{top:var(--ed-ribbon);bottom:var(--ed-bottom);width:min(560px,calc(100vw - var(--ed-rail)));z-index:455}
+body.editing #editBar{right:calc(var(--ed-r) + 12px);bottom:calc(var(--ed-bottom) + 8px);z-index:445}
+body.editing #uxToast{left:calc(var(--ed-l) + (100vw - var(--ed-l) - var(--ed-r))/2);bottom:calc(var(--ed-bottom) + 56px);z-index:460}
+#edCollapse{display:none}
+body.editing #edCollapse{display:flex;gap:4px;position:fixed;top:8px;right:12px;z-index:465}
+#edCollapse button{width:32px;height:32px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;color:#27272a;cursor:pointer;font-size:15px;line-height:1}
+#edCollapse button.on{background:#18181b;color:#fff}
+html[data-theme=dark] #edCollapse button{background:#101012;border-color:#27272a;color:#fafafa}
+html[data-theme=dark] body.editing{background:#17181c}
 #edPanelBtns{display:none}
 @media(max-width:1100px){
- body.editing{padding:calc(var(--ed-top) + var(--ed-ribbon)) 0 var(--ed-bottom) var(--ed-rail)!important}
- body.editing #ribbon{left:var(--ed-rail);right:0}
- body.editing #pageTabs{left:var(--ed-rail);right:0}
+ body.editing{--ed-l:var(--ed-rail);--ed-r:0px}
  body.editing #uxTabs{left:calc(var(--ed-rail) + (100vw - var(--ed-rail))/2);max-width:calc(100vw - var(--ed-rail) - 16px)}
  body.editing #uxBtn{right:12px}
- body.editing #editBar{right:12px;bottom:calc(var(--ed-bottom) + 52px)}
+ body.editing #editBar{left:calc(var(--ed-rail) + 8px);right:8px;bottom:calc(var(--ed-bottom) + 52px);justify-content:flex-end;overflow-x:auto}
  body.editing #uxToast{left:calc(var(--ed-rail) + (100vw - var(--ed-rail))/2)}
  body.editing #fieldsPanel,body.editing #propsPanel{display:block!important;transition:transform .18s;box-shadow:0 0 32px #0003}
- body.editing #fieldsPanel{left:var(--ed-rail);width:min(300px,calc(100vw - var(--ed-rail)));transform:translateX(calc(-100% - var(--ed-rail)));z-index:480}
- body.editing #propsPanel{width:min(320px,92vw);transform:translateX(105%);z-index:480}
+ body.editing #fieldsPanel{left:var(--ed-rail);width:min(280px,calc(100vw - var(--ed-rail)));transform:translateX(calc(-100% - var(--ed-rail)));z-index:480}
+ body.editing #propsPanel{width:min(300px,92vw);transform:translateX(105%);z-index:480}
  body.editing.show-fields #fieldsPanel{transform:none}
  body.editing.show-props #propsPanel{transform:none}
- body.editing #uxPanel{width:min(360px,92vw);max-width:92vw;z-index:485;box-shadow:-12px 0 32px #0003}
+ body.editing.ed-hide-left #fieldsPanel{display:block!important}
+ body.editing.ed-hide-right #propsPanel{display:block!important}
+ body.editing #uxPanel{width:min(340px,92vw);max-width:92vw;z-index:485;box-shadow:-12px 0 32px #0003}
  body.editing.ux-open #propsPanel{visibility:visible}
  body.editing #parityPanel{width:calc(100vw - var(--ed-rail))}
  #edPanelBtns{display:flex;gap:6px}
  #edPanelBtns button{border:0;border-radius:999px;padding:7px 11px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;font:inherit}
  #edPanelBtns button.on{background:#118dff}
-}
-@media(max-width:640px){
- body.editing .pba-search{display:none}
- body.editing #uxTabs button{padding:6px 10px}
-}
-@media(max-width:1100px){
- body.editing #editBar{left:calc(var(--ed-rail) + 8px);right:8px;justify-content:flex-end;overflow-x:auto}
- body.editing #uxTabs{bottom:calc(var(--ed-bottom) + 8px)}
  body.editing #pageTabs .zoom input[type=range]{width:64px}
 }
+/* Right panel text: wrap inside the box, nothing offside. */
+body.editing #propsPanel,body.editing #uxPanel{overflow-x:hidden;overflow-wrap:break-word}
+body.editing #propsPanel *,body.editing #uxPanel *{box-sizing:border-box;max-width:100%}
+body.editing #uxPanel .ux-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body.editing #uxPanel .ux-fields label{display:flex;align-items:flex-start;gap:6px;min-width:0;white-space:normal}
+body.editing #uxPanel .ux-fields label span,body.editing #uxPanel .ux-fields label b{min-width:0;overflow-wrap:anywhere}
+body.editing #uxPanel .ux-fields small{margin-left:auto;font-size:10px;color:#71717a;white-space:nowrap}
+body.editing #uxPanel .ux-fields em{margin-left:auto;font-style:normal;font-size:10px;color:#71717a;white-space:nowrap}
+body.editing #propsPanel .fmt-row{flex-wrap:wrap}
+body.editing #propsPanel .fmt-row input[type=text],body.editing #propsPanel .fmt-row select{width:min(150px,100%)}
+body.editing #propsPanel .well .chip{max-width:100%;white-space:normal}
+
+body.editing #uxPanel .ux-fields label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+body.editing #uxPanel .ux-fields label span{overflow-wrap:break-word;word-break:normal}
+body.editing #uxPanel .ux-fields small{grid-column:2;margin-left:0}
