@@ -23,5 +23,6 @@ GitHub Pages is static and cannot run the Rust engine. Host this server
 root context, then the same page opens .pbix at that URL.
 
 Verified 2026-12-20: FMCG .pbix upload, doc.open 4 tables, canvas.render
-9 visuals 72 hit regions 81ms, render.page PNG. Pivot sparkline field
-unsupported in DashCraft, KPI card values clipped in its renderer.
+9 visuals 72 hit regions 81ms, render.page PNG. Pivot sparkline (`SparklineData`) is read and rendered by the PowerBA
+fork in `dashcraft-src/` (measure grouped by month per matrix row).
+KPI card values clipped in its renderer.
