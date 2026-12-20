@@ -222,7 +222,20 @@
     }
 
     /* Returns {kind:'card'|'chart'|'table'|'slicer'|'text', ...} or null. */
-    function visualData(visual) {
+    const queryCache = new Map(); let cacheHits = 0, cacheMisses = 0;
+    function visualData(visual, stateFilters, opts) {
+      const cacheKey = JSON.stringify([visual.name||'', visual.type, visual.fields, visual.filters,
+        stateFilters||[], (opts&&opts.drillLevel)||0]);
+      if (queryCache.has(cacheKey)) { cacheHits++; return queryCache.get(cacheKey); }
+      cacheMisses++;
+      const result = computeVisualData(visual, stateFilters, opts);
+      if (queryCache.size > 300) queryCache.delete(queryCache.keys().next().value);
+      queryCache.set(cacheKey, result);
+      return result;
+    }
+    function computeVisualData(visual, stateFilters, opts) {
+      if (stateFilters && stateFilters.length)
+        visual = { ...visual, filters: [...(visual.filters||[]), ...stateFilters] };
       const fields = (visual.fields || []).filter(f => !/^SparklineData/i.test(String(f && f.name || f))).map(f => parseField(f, model)).filter(f => f.field);
       if (!fields.length || !rows.length) return null;
       const type = String(visual.type || '');
@@ -236,7 +249,8 @@
       const measures = fields.filter(isValue);
       const cats = fields.filter(f => !isValue(f));
       const dateCats = fields.filter(f => !f.isMeasure && /date|month|year/i.test(f.field));
-      const category = cats[0] || dateCats[0] || null;
+      const drillLevel = Math.min((opts&&opts.drillLevel)||0, Math.max(0, cats.length-1));
+      const category = cats[drillLevel] || dateCats[0] || null;
       const values = measures.filter(f => f !== category);
 
       if (/slicer/i.test(type)) {
@@ -257,7 +271,7 @@
       if (/shapeMap|filledMap|(^|[^a-zA-Z])map/i.test(type) && category && values.length) {
         const labels=distinct(category,80,ctx);
         const series=values.slice(0,2).map(pf=>({name:pf.label,data:labels.map(lab=>{const v=fieldValue(pf,{[category.field]:lab},ctx);return typeof v==='number'?v:null})}));
-        if(series.some(x=>x.data.some(v=>v!==null)))return{kind:'map',labels,series,category:category.label};
+        if(series.some(x=>x.data.some(v=>v!==null)))return{kind:'map',labels,series,category:category.label,categoryField:{table:category.table,column:category.field},hierarchy:cats.map(c=>c.label),drillLevel};
       }
       if (/card|kpi/i.test(type) || (!category && values.length)) {
         const cards = (values.length ? values : fields).map(pf => ({
@@ -303,7 +317,7 @@
           const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
           const shown = labels.every(l => /^\d{4}-\d{2}-\d{2}/.test(l))
             ? labels.map(l => MON[Number(l.slice(5, 7)) - 1] + '-' + l.slice(2, 4)) : labels;
-          return { kind: 'chart', labels: shown, series, category: category.label };
+          return { kind: 'chart', labels: shown, series, category: category.label, categoryField:{table:category.table,column:category.field}, hierarchy: cats.map(c=>c.label), drillLevel };
         }
         return null;
       }
@@ -318,7 +332,7 @@
     return { model, rows, fact, visualData, fieldValue, filterContext,
              visualTitle: v => { if (!v || !v.titleField) return ''; const pf = parseField(v.titleField, model); const val = fieldValue(pf, null, filterContext(v)); return typeof val === 'string' ? val : ''; },
              parseField: f => parseField(f, model),
-             measureValue, distinct,
+             measureValue, distinct, cacheStats: () => ({hits:cacheHits,misses:cacheMisses,size:queryCache.size}), clearCache: () => queryCache.clear(),
              summary: { tables: Object.fromEntries(Object.entries(model.tables || {})
                .map(([t, v]) => [t, v.rowCount != null ? v.rowCount : v.rows.length])),
                measures: (model.measures || []).length, fact } };

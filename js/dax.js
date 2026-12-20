@@ -264,7 +264,7 @@
   function applyFilter(ctx, node, keep) {
     if (node.type === 'call') {
       const name = node.name;
-      if (name === 'ALL' || name === 'REMOVEFILTERS') {
+      if (name === 'ALL' || name === 'REMOVEFILTERS' || name === 'ALLSELECTED') {
         if (!node.args.length) { ctx.filters = {}; ctx.extra = []; return; }
         node.args.forEach(a => {
           if (a.type === 'column') delete ctx.filters[resolveCol(ctx, a.name, a.table)];
@@ -279,7 +279,7 @@
         return;
       }
       if (name === 'KEEPFILTERS') { node.args.forEach(a => applyFilter(ctx, a, true)); return; }
-      if (name === 'SAMEPERIODLASTYEAR' || name === 'DATESYTD' || name === 'DATEADD') {
+      if (['SAMEPERIODLASTYEAR','DATESYTD','DATEADD','DATESMTD','DATESQTD','PREVIOUSMONTH','PREVIOUSQUARTER','PREVIOUSYEAR','PARALLELPERIOD','DATESBETWEEN','ENDOFMONTH','ENDOFQUARTER','ENDOFYEAR'].includes(name)) {
         const col = resolveCol(ctx, colArg(node.args[0]), colTable(node.args[0]));
         const dates = filteredRows(ctx).map(r => toDate(r[col])).filter(Boolean);
         if (!dates.length) { ctx.extra.push(() => false); return; }
@@ -287,6 +287,17 @@
         delete ctx.filters[col];
         let lo, hi;
         if (name === 'DATESYTD') { lo = new Date(max.getFullYear(), 0, 1); hi = max; }
+        else if (name === 'DATESMTD') { lo = new Date(max.getFullYear(), max.getMonth(), 1); hi = max; }
+        else if (name === 'DATESQTD') { lo = new Date(max.getFullYear(), Math.floor(max.getMonth()/3)*3, 1); hi = max; }
+        else if (name.startsWith('PREVIOUS')) { const m = name==='PREVIOUSMONTH'?1:name==='PREVIOUSQUARTER'?3:12;
+          lo = new Date(max.getFullYear(), max.getMonth()-m, 1); hi = new Date(max.getFullYear(), max.getMonth()-m+ (m===12?12:m), 0); }
+        else if (name === 'PARALLELPERIOD') { const n = toNum(evalNode(node.args[1], ctx, null)) || 0;
+          const unit = (node.args[2] && node.args[2].name || 'MONTH').toUpperCase();
+          const m = unit.startsWith('YEAR') ? n*12 : unit.startsWith('QUARTER') ? n*3 : n;
+          lo = new Date(min.getFullYear(), min.getMonth()+m, 1); hi = new Date(max.getFullYear(), max.getMonth()+m+1, 0); }
+        else if (name.startsWith('ENDOF')) { lo = min; hi = name==='ENDOFMONTH' ? new Date(max.getFullYear(), max.getMonth()+1, 0)
+          : name==='ENDOFQUARTER' ? new Date(max.getFullYear(), Math.floor(max.getMonth()/3)*3+3, 0)
+          : new Date(max.getFullYear(), 11, 31); }
         else {
           let years = -1, months = 0, days = 0;
           if (name === 'DATEADD') {
@@ -300,6 +311,21 @@
           lo = shift(min); hi = shift(max);
         }
         ctx.extra.push(r => { const d = toDate(r[col]); return d && d >= lo && d <= hi; });
+        return;
+      }
+      if (name === 'USERELATIONSHIP' || name === 'CROSSFILTER') return; // joined model already carries both paths
+      if (name === 'TREATAS') {
+        const vals = evalNode(node.args[0], ctx, null);
+        const col = resolveCol(ctx, colArg(node.args[1]), colTable(node.args[1]));
+        const list = Array.isArray(vals) ? vals : [vals];
+        ctx.filters[col] = r => list.some(v => compare('=', r[col], v));
+        return;
+      }
+      if (name === 'FILTER' || name === 'CALCULATETABLE' || name === 'TOPN' || name === 'SUMMARIZECOLUMNS') {
+        const rows = tableRowsOf(node, ctx);
+        const cols = new Set(); rows.forEach(r => Object.keys(r).forEach(c => cols.add(c)));
+        cols.forEach(c => { const vals = [...new Set(rows.map(r => r[c]))];
+          ctx.filters[c] = r => vals.some(v => compare('=', r[c], v)); });
         return;
       }
       throw new DaxError('Unsupported CALCULATE filter: ' + name);
@@ -323,6 +349,77 @@
     throw new DaxError('Unsupported CALCULATE filter expression');
   }
 
+  /* Table-valued DAX: FILTER / TOPN / SUMMARIZECOLUMNS / ADDCOLUMNS /
+     SELECTCOLUMNS / CALCULATETABLE return row arrays for iterators and
+     COUNTROWS. Flat joined model: table arg resolves to filtered rows. */
+  function tableRowsOf(node, ctx) {
+    if (!node) return filteredRows(ctx);
+    if (node.type === 'table' || node.type === 'column') return filteredRows(ctx);
+    if (node.type !== 'call') { const v = evalNode(node, ctx, null); return Array.isArray(v) ? v : filteredRows(ctx); }
+    const name = node.name, args = node.args;
+    if (name === 'FILTER') return tableRowsOf(args[0], ctx)
+      .filter(r => truthy(evalNode(args[1], ctx, r)));
+    if (name === 'CALCULATETABLE') {
+      const inner = cloneCtx(ctx); args.slice(1).forEach(f => applyFilter(inner, f, false));
+      return tableRowsOf(args[0], inner);
+    }
+    if (name === 'ALL' || name === 'REMOVEFILTERS' || name === 'ALLSELECTED') {
+      const inner = cloneCtx(ctx); applyFilter(inner, node, false); return filteredRows(inner);
+    }
+    if (name === 'TOPN') {
+      const n = toNum(evalNode(args[0], ctx, null)) || 0;
+      const rows = tableRowsOf(args[1], ctx).map(r => ({ r, v: toNum(evalNode(args[2], ctx, r)) }));
+      const asc = args[3] && String(args[3].name || '').toUpperCase() === 'ASC';
+      rows.sort((a, b) => asc ? (a.v ?? 0) - (b.v ?? 0) : (b.v ?? 0) - (a.v ?? 0));
+      return rows.slice(0, n).map(x => x.r);
+    }
+    if (name === 'SUMMARIZECOLUMNS' || name === 'SUMMARIZE') {
+      const cols = [], measures = [];
+      args.forEach(a => { if (a.type === 'column') cols.push(resolveCol(ctx, a.name, a.table));
+        else if (a.type === 'str') measures.push(a.v); });
+      const groups = new Map();
+      filteredRows(ctx).forEach(r => {
+        const k = cols.map(c => String(r[c])).join('|');
+        if (!groups.has(k)) { const o = {}; cols.forEach(c => o[c] = r[c]); groups.set(k, o); }
+      });
+      const out = [...groups.values()];
+      // named measure pairs: "Name", expr evaluated per group filter
+      for (let i = 0; i + 1 < args.length; i++) {
+        if (args[i].type !== 'str') continue;
+        const label = args[i].v, exprNode = args[i + 1];
+        out.forEach(o => {
+          const inner = cloneCtx(ctx);
+          cols.forEach(c => { inner.filters[c] = x => compare('=', x[c], o[c]); });
+          try { o[label] = evalNode(exprNode, inner, null); } catch (e) { o[label] = null; }
+        });
+      }
+      return out;
+    }
+    if (name === 'ADDCOLUMNS' || name === 'SELECTCOLUMNS') {
+      const base = name === 'ADDCOLUMNS' ? tableRowsOf(args[0], ctx) : tableRowsOf(args[0], ctx).map(() => ({}));
+      const src = tableRowsOf(args[0], ctx);
+      return base.map((o, i) => {
+        const out = { ...o };
+        for (let j = 1; j + 1 < args.length; j += 2) {
+          if (args[j].type !== 'str') continue;
+          try { out[args[j].v] = evalNode(args[j + 1], ctx, src[i]); } catch (e) { out[args[j].v] = null; }
+        }
+        return out;
+      });
+    }
+    if (name === 'DISTINCT' || name === 'VALUES') {
+      const col = resolveCol(ctx, colArg(args[0]), colTable(args[0]));
+      return [...new Set(filteredRows(ctx).map(r => r[col]))].map(v => ({ [col]: v }));
+    }
+    const v = evalNode(node, ctx, null);
+    return Array.isArray(v) ? v : filteredRows(ctx);
+  }
+  function iterRows(node, ctx) {
+    if (node && node.type === 'call' && ['FILTER','TOPN','SUMMARIZECOLUMNS','SUMMARIZE','ADDCOLUMNS','SELECTCOLUMNS','CALCULATETABLE','DISTINCT','VALUES','ALL','ALLSELECTED'].includes(node.name))
+      return tableRowsOf(node, ctx);
+    return filteredRows(ctx);
+  }
+
   function evalCall(node, ctx, row) {
     const name = node.name, args = node.args;
     const ev = a => evalNode(a, ctx, row);
@@ -343,7 +440,7 @@
         return nums.length; // COUNT
       }
       case 'COUNTROWS': {
-        const n = filteredRows(ctx).length;
+        const n = (args[0] && args[0].type === 'call') ? tableRowsOf(args[0], ctx).length : filteredRows(ctx).length;
         return n || null;
       }
       case 'DISTINCTCOUNT': {
@@ -351,7 +448,7 @@
         return vals.length ? new Set(vals.map(v => String(v).toLowerCase())).size : null;
       }
       case 'SUMX': case 'AVERAGEX': {
-        const vals = filteredRows(ctx)
+        const vals = iterRows(args[0], ctx)
           .map(r => toNum(evalNode(args[1], ctx, r)))
           .filter(v => v !== null);
         if (!vals.length) return null;
@@ -429,7 +526,7 @@
       }
       case 'COALESCE': { for(const a of args){const v=ev(a); if(!isBlank(v)) return v;} return null; }
       case 'MAXX': case 'MINX': case 'COUNTX': case 'PRODUCTX': {
-        const vals=filteredRows(ctx).map(r=>toNum(evalNode(args[1],ctx,r))).filter(v=>v!==null);
+        const vals=iterRows(args[0],ctx).map(r=>toNum(evalNode(args[1],ctx,r))).filter(v=>v!==null);
         if(!vals.length) return null;
         if(name==='MAXX') return Math.max(...vals);
         if(name==='MINX') return Math.min(...vals);
@@ -470,6 +567,63 @@
       case 'DATEDIFF': { const a=toDate(ev(args[0])),b=toDate(ev(args[1])); if(!a||!b)return null; return Math.round((b-a)/86400000); }
       case 'UNICHAR': return String.fromCodePoint(toNum(ev(args[0]))||0);
       case 'REPT': return String(ev(args[0])||'').repeat(Math.max(0,toNum(ev(args[1]))||0));
+      case 'FILTER': case 'TOPN': case 'SUMMARIZECOLUMNS': case 'SUMMARIZE':
+      case 'ADDCOLUMNS': case 'SELECTCOLUMNS': case 'CALCULATETABLE':
+        return tableRowsOf(node, ctx).length;
+      case 'TOTALMTD': case 'TOTALQTD': {
+        const inner = cloneCtx(ctx);
+        applyFilter(inner, { type: 'call', name: name === 'TOTALMTD' ? 'DATESMTD' : 'DATESQTD', args: [args[1]] }, false);
+        return evalNode(args[0], inner, null);
+      }
+      case 'MEDIAN': case 'PERCENTILE.INC': case 'PERCENTILEX.INC': {
+        const vals = (name === 'PERCENTILEX.INC'
+          ? iterRows(args[0], ctx).map(r => toNum(evalNode(args[1], ctx, r)))
+          : aggCol().map(toNum)).filter(v => v !== null).sort((a, b) => a - b);
+        if (!vals.length) return null;
+        const p = name === 'MEDIAN' ? 0.5 : (toNum(ev(args[name === 'PERCENTILEX.INC' ? 2 : 1])) ?? 0.5);
+        const idx = p * (vals.length - 1), lo = Math.floor(idx);
+        return vals[lo] + (vals[Math.min(vals.length - 1, lo + 1)] - vals[lo]) * (idx - lo);
+      }
+      case 'STDEVX.P': case 'STDEVX.S': case 'VARX.P': case 'VARX.S': {
+        const vals = iterRows(args[0], ctx).map(r => toNum(evalNode(args[1], ctx, r))).filter(v => v !== null);
+        if (vals.length < 2) return null;
+        const m = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const v = vals.reduce((a, b) => a + (b - m) * (b - m), 0) / (name.endsWith('.S') ? vals.length - 1 : vals.length);
+        return name.startsWith('STDEV') ? Math.sqrt(v) : v;
+      }
+      case 'LEFT': return String(ev(args[0]) || '').slice(0, toNum(ev(args[1])) || 0);
+      case 'RIGHT': { const s2 = String(ev(args[0]) || ''); const n = toNum(ev(args[1])) || 0; return n ? s2.slice(-n) : ''; }
+      case 'MID': return String(ev(args[0]) || '').substr(Math.max(0, (toNum(ev(args[1])) || 1) - 1), toNum(ev(args[2])) || 0);
+      case 'SEARCH': case 'FIND': {
+        const hay = String(ev(args[1]) || ''), needle = String(ev(args[0]) || '');
+        const i = name === 'SEARCH' ? hay.toLowerCase().indexOf(needle.toLowerCase()) : hay.indexOf(needle);
+        return i < 0 ? (args[3] ? ev(args[3]) : null) : i + 1;
+      }
+      case 'SUBSTITUTE': return String(ev(args[0]) || '').split(String(ev(args[1]) || '')).join(String(ev(args[2]) || ''));
+      case 'CONCAT': return args.map(a => { const v = ev(a); return isBlank(v) ? '' : String(v); }).join('');
+      case 'QUARTER': { const d = toDate(ev(args[0])); return d ? Math.floor(d.getMonth() / 3) + 1 : null; }
+      case 'WEEKNUM': { const d = toDate(ev(args[0])); if (!d) return null;
+        const jan1 = new Date(d.getFullYear(), 0, 1);
+        return Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7); }
+      case 'EDATE': { const d = toDate(ev(args[0])); if (!d) return null;
+        return new Date(d.getFullYear(), d.getMonth() + (toNum(ev(args[1])) || 0), d.getDate()).toISOString().slice(0, 10); }
+      case 'LOOKUPVALUE': {
+        const col = resolveCol(ctx, colArg(args[0]), colTable(args[0]));
+        const searchCol = resolveCol(ctx, colArg(args[1]), colTable(args[1]));
+        const hit = ctx.allRows.find(r => compare('=', r[searchCol], ev(args[2])));
+        return hit ? hit[col] : (args[3] ? ev(args[3]) : null);
+      }
+      case 'RELATED': {
+        if (!row) return null;
+        const col = resolveCol(ctx, colArg(args[0]), colTable(args[0]));
+        return row[col] !== undefined ? row[col] : null;
+      }
+      case 'EARLIER': return row ? ev(args[0]) : null;
+      case 'ISCROSSFILTERED': case 'ISFILTERED': {
+        const col = resolveCol(ctx, colArg(args[0]), colTable(args[0]));
+        return col in ctx.filters;
+      }
+      case 'ALLSELECTED': case 'ALL': case 'REMOVEFILTERS': return filteredRows(ctx).length;
       default:
         throw new DaxError('Unsupported DAX function: ' + name);
     }
