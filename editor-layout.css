@@ -99,3 +99,15 @@ body.editing #uxPanel .ux-fields small{grid-column:2;margin-left:0}
  body:not(.editing) .scroll td,body:not(.editing) .scroll th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  body:not(.editing) .delta{white-space:nowrap}
 }
+
+/* Slicer dropdown: open slicer rises above sibling slicers and visuals.
+   Both slicers share z-index:60, so the later DOM slicer (Country)
+   painted over the Year panel. */
+.slicer.open{z-index:150}
+.slicer.open .dd-panel{background:#fff;opacity:1}
+html[data-theme=dark] .slicer.open .dd-panel{background:#101012}
+@media(max-width:820px){
+ body:not(.editing) .slicer.open{z-index:150}
+ body:not(.editing) .slicer .dd-panel{left:0!important;right:0!important;width:auto!important;max-width:none;top:calc(100% + 4px)}
+ body:not(.editing) .dd-list{max-height:min(240px,45dvh)}
+}
