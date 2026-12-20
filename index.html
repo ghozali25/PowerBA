@@ -64,6 +64,7 @@ html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#f
     <a href="visuals.html">Visuals</a>
     <a href="designs.html">Designs</a>
     <a href="fmcg.html">FMCG Export</a>
+    <a href="sales-returns.html">Sales &amp; Returns</a>
   </nav>
 </aside>
 <main>
@@ -126,10 +127,13 @@ const KEY='powerba-dashboards-v1';
 const seed=[
  {id:'fmcg-export',name:'FMCG Export',source:'FMCG_Export_2.pbix',pages:1,visuals:9,url:'fmcg.html',updated:'2026-12-20',lastSync:'-'},
  {id:'visuals',name:'Visuals',source:'-',pages:1,visuals:28,url:'visuals.html',updated:'2026-12-20',lastSync:'-'},
- {id:'designs',name:'Designs',source:'-',pages:1,visuals:5,url:'designs.html',updated:'2026-12-20',lastSync:'-'}
+ {id:'designs',name:'Designs',source:'-',pages:1,visuals:5,url:'designs.html',updated:'2026-12-20',lastSync:'-'},
+ {id:'sales-returns',name:'Sales & Returns',source:'Sales & Returns Sample v201912.pbix',pages:18,visuals:166,url:'sales-returns.html',updated:'2026-12-20',lastSync:'-'}
 ];
 let rows;
 try{rows=JSON.parse(localStorage.getItem(KEY))||seed}catch{rows=seed}
+try{const del=JSON.parse(localStorage.getItem('powerba-deleted-builtins')||'[]');
+ seed.forEach(sd=>{if(!del.includes(sd.id)&&!rows.some(r=>r.id===sd.id||r.url===sd.url))rows.push(sd)})}catch(e){}
 rows.forEach(r=>{if(!r.file)r.file=r.url});
 try{const t=localStorage.getItem('powerba-report-title-fmcg-export');const fr=rows.find(r=>r.file==='fmcg.html');if(t&&fr)fr.name=t}catch(e){}
 const $=id=>document.getElementById(id);
@@ -185,7 +189,7 @@ function render(){
    r.updated=new Date().toISOString().slice(0,10);
    if(r.file==='fmcg.html')try{localStorage.setItem('powerba-report-title-fmcg-export',r.name)}catch(e){}
    save();render();Swal.fire({toast:true,position:'bottom-end',icon:'success',title:'Report renamed',showConfirmButton:false,timer:2200,timerProgressBar:true})}});
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const r=rows.find(x=>x.id===b.dataset.del);const res=await Swal.fire({title:'Delete dashboard?',text:r.name,icon:'warning',showCancelButton:true,confirmButtonText:'Delete',confirmButtonColor:'#dc2626'});if(res.isConfirmed){rows=rows.filter(x=>x.id!==r.id);function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'success',title:m,showConfirmButton:false,timer:2200,timerProgressBar:true})}
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const r=rows.find(x=>x.id===b.dataset.del);const res=await Swal.fire({title:'Delete dashboard?',text:r.name,icon:'warning',showCancelButton:true,confirmButtonText:'Delete',confirmButtonColor:'#dc2626'});if(res.isConfirmed){if(seed.some(sd=>sd.id===r.id)){try{const del=JSON.parse(localStorage.getItem('powerba-deleted-builtins')||'[]');del.push(r.id);localStorage.setItem('powerba-deleted-builtins',JSON.stringify(del))}catch(e){}}rows=rows.filter(x=>x.id!==r.id);function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'success',title:m,showConfirmButton:false,timer:2200,timerProgressBar:true})}
 $('openUpload').onclick=()=>$('uploadDialog').showModal();
 $('closeUpload').onclick=()=>$('uploadDialog').close();
 save();render();toast('Dashboard deleted')}});
@@ -387,7 +391,7 @@ $('saveSource').onclick=()=>{if(!sourceRow)return;
  $('sourceDialog').close();toast('Source saved')};
 
 $('search').addEventListener('input',()=>{page=1;render()});
-$('resetBtn').onclick=()=>{rows=seed;function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'success',title:m,showConfirmButton:false,timer:2200,timerProgressBar:true})}
+$('resetBtn').onclick=()=>{try{localStorage.removeItem('powerba-deleted-builtins')}catch(e){}rows=seed;function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'success',title:m,showConfirmButton:false,timer:2200,timerProgressBar:true})}
 $('openUpload').onclick=()=>$('uploadDialog').showModal();
 $('closeUpload').onclick=()=>$('uploadDialog').close();
 save();render();toast('Dashboard deleted')};

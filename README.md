@@ -23,6 +23,7 @@ Local CSS/JS links carry a cache-bust `?v=YYYYMMDD-HHMM`. Bump it on every relea
 
 - `index.html` — dashboard list, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
 - `fmcg.html` — FMCG Export report, `?edit=1` for the editor, `?public=1` for clean embed
+- `sales-returns.html` — Sales & Returns, Microsoft sample: 18 pages, 166 visuals, 58 DAX measures, parsed to `assets/sales-returns-spec.json`
 - `visuals.html` — visual gallery
 - `designs.html` — design variants per chart
 
@@ -65,6 +66,10 @@ bun build bklit-entry.tsx --minify --format=iife --define 'process.env.NODE_ENV=
 
 Without `--format=iife` the bundle leaks top-level names and breaks `fmcg.html`.
 
+### Example dashboards
+
+- Sales & Returns: `Sample Reports/Sales & Returns Sample v201912.pbix` from [microsoft/powerbi-desktop-samples](https://github.com/microsoft/powerbi-desktop-samples), MIT license, copyright Microsoft Corporation. Net Sales $1,248,013, Returns $464,007, Return Rate 27.1%.
+
 ### Limits
 
 - No permanent backend yet. Uploads, bookmarks, measures, comments live in browser localStorage
@@ -90,6 +95,7 @@ Link CSS/JS lokal memakai cache-bust `?v=YYYYMMDD-HHMM`. Naikkan tiap rilis supa
 
 - `index.html` — daftar dashboard, upload .pbix, URL, Last Sync, Open/Edit/Source/Delete, command palette (Ctrl/Cmd+K)
 - `fmcg.html` — report FMCG Export, `?edit=1` untuk editor, `?public=1` untuk embed bersih
+- `sales-returns.html` — Sales & Returns, sample Microsoft: 18 halaman, 166 visual, 58 measure DAX, hasil parse di `assets/sales-returns-spec.json`
 - `visuals.html` — galeri visual
 - `designs.html` — varian design tiap chart
 
@@ -131,6 +137,10 @@ bun build bklit-entry.tsx --minify --format=iife --define 'process.env.NODE_ENV=
 ```
 
 Tanpa `--format=iife` bundle membocorkan nama top-level dan merusak `fmcg.html`.
+
+### Contoh dashboard
+
+- Sales & Returns: `Sample Reports/Sales & Returns Sample v201912.pbix` dari [microsoft/powerbi-desktop-samples](https://github.com/microsoft/powerbi-desktop-samples), lisensi MIT, copyright Microsoft Corporation. Net Sales $1,248,013, Returns $464,007, Return Rate 27.1%.
 
 ### Batasan
 
