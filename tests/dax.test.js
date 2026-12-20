@@ -2,7 +2,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const DAX = require('../dax.js');
+const DAX = require('../js/dax.js');
 
 const root = path.join(__dirname, '..');
 const csv = fs.readFileSync(path.join(root, 'samples/sales.csv'), 'utf8').trim().split(/\r?\n/);

@@ -2,8 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>PowerBA</title>
-<script src="js/sweetalert2.min.js?v=20261220-1630"></script>
-<script src="js/jszip.min.js?v=20261220-1630"></script>
+<script src="js/sweetalert2.min.js?v=20261220-1700"></script>
+<script src="js/jszip.min.js?v=20261220-1700"></script>
+<script src="js/dax.js?v=20261220-1700"></script>
+<script src="js/pbix-data.js?v=20261220-1700"></script>
+<script src="js/pbix-model.js?v=20261220-1700"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff;color:#09090b;font-size:14px}
@@ -55,7 +58,7 @@ dialog::backdrop{background:#0006}
 .src-item{display:block;width:100%;text-align:left;border:1px solid #e4e4e7;background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
 html[data-theme=dark] .src-item{background:#101012;border-color:#27272a;color:#fafafa}
 @media(max-width:900px){#sourceDialog .dlg{grid-template-columns:1fr}#srcLeft,#srcRight{border:0;padding:0}}
-</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1630"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
+</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1700"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <div class="layout">
 <aside>
   <div class="brand">PowerBA</div>
@@ -416,13 +419,25 @@ $('uploadPbix').addEventListener('change',async e=>{
   const visuals=pages.reduce((n,p)=>n+p.visuals.length,0);
   const slug=slugify(file.name);
   const name=file.name.replace(/\.pbix$/i,'').replace(/[_-]+/g,' ');
-  localStorage.setItem('powerba-upload-'+slug,JSON.stringify({name,source:file.name,pages}));
+  let model=null,modelError='';
+  try{
+    if(window.PbixModel&&PbixModel.decode){
+      model=await PbixModel.decode(await file.arrayBuffer());
+    }
+  }catch(err){modelError=err.message}
+  const spec={name,source:file.name,pages};if(model)spec.model=model;
+  try{localStorage.setItem('powerba-upload-'+slug,JSON.stringify(spec))}
+  catch(err){ // model too large for localStorage: keep layout, data stays in this session only
+    try{sessionStorage.setItem('powerba-upload-'+slug,JSON.stringify(spec))}catch(e){}
+    localStorage.setItem('powerba-upload-'+slug,JSON.stringify({name,source:file.name,pages,modelTooLarge:true}));
+  }
+  window.__powerbaLastModel=model;window.__powerbaLastModelError=modelError;
   const row={id:slug,name,source:file.name,pages:pages.length||1,visuals,url:slug+'.html',file:'viewer.html?d='+slug,updated:new Date().toISOString().slice(0,10),lastSync:'-'};
   rows=[row,...rows.filter(r=>r.id!==slug)];function toast(m,icon){Swal.fire({toast:true,position:'bottom-end',icon:icon||'success',title:m,showConfirmButton:false,timer:2200,timerProgressBar:true})}
 $('openUpload').onclick=()=>$('uploadDialog').showModal();
 $('closeUpload').onclick=()=>$('uploadDialog').close();
 save();render();
-  Swal.fire({icon:'success',title:'Dashboard added',text:file.name,confirmButtonText:'OK'});$('uploadDialog').close();
+  Swal.fire({icon:'success',title:'Dashboard added',text:file.name+(window.__powerbaLastModel?' · data model read: '+Object.keys(window.__powerbaLastModel.tables||{}).length+' tables, '+((window.__powerbaLastModel.measures||[]).length)+' measures':' · layout only'+(window.__powerbaLastModelError?' ('+window.__powerbaLastModelError+')':'')),confirmButtonText:'OK'});$('uploadDialog').close();
  }catch(err){Swal.fire({icon:'error',title:'Upload failed',text:err.message})}
  e.target.value='';
 });
@@ -452,7 +467,7 @@ save();render();if(location.hash==='#source')openSource(rows[0]);
  const foot=dlg.querySelector('.dlgfoot');
  dlg.insertBefore(left,foot);dlg.insertBefore(center,foot);dlg.insertBefore(right,foot);
 })();
-</script><script src="js/powerba-ui.js?v=20261220-1630"></script>
+</script><script src="js/powerba-ui.js?v=20261220-1700"></script>
 <script>
 (function(){
  const dlg=document.getElementById('paletteDialog'),input=document.getElementById('paletteInput'),list=document.getElementById('paletteList');

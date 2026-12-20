@@ -1,8 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230e7490'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
 <title>PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1630"></script>
-<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1630"><link rel="stylesheet" href="css/example.css?v=20261220-1630">
+<script src="js/echarts.min.js?v=20261220-1700"></script>
+<script src="js/dax.js?v=20261220-1700"></script>
+<script src="js/pbix-data.js?v=20261220-1700"></script>
+<link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1700"><link rel="stylesheet" href="css/example.css?v=20261220-1700">
 <style>
 #pageTabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 28px 0}
 #pageTabs button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:600 12px "Segoe UI",system-ui,sans-serif;color:#173f5f}
@@ -17,7 +19,18 @@ html[data-theme=dark] .visual{background:#18181b;border-color:#27272a;color:#faf
 .visual .vtype{font-size:11px;color:#6b8a99;margin:2px 0 6px}
 .visual .fields{font-size:11px;color:#4a6b7c;line-height:1.5;word-break:break-word}
 html[data-theme=dark] .visual .fields{color:#a1a1aa}
-.visual .vchart{position:absolute;left:8px;right:8px;bottom:6px;top:44px}
+.visual .vchart{position:absolute;left:4px;right:4px;bottom:2px;top:40px}
+.visual .cards{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;height:calc(100% - 40px);overflow:auto}
+.visual .kpi{min-width:84px;flex:1 1 84px}
+.visual .kpi b{display:block;font-size:18px;line-height:1.15;word-break:break-word}
+.visual .kpi span{font-size:11px;color:#6b8a99}
+.visual table{border-collapse:collapse;font-size:11px;width:100%}
+.visual th,.visual td{border-bottom:1px solid #e5edf2;padding:3px 6px;text-align:left;white-space:nowrap}
+.visual .tscroll{overflow:auto;height:calc(100% - 40px)}
+.visual .chips{display:flex;flex-wrap:wrap;gap:5px;overflow:auto;height:calc(100% - 40px);align-content:flex-start}
+.visual .chip{border:1px solid #cbd5e1;border-radius:999px;padding:3px 9px;font-size:11px}
+html[data-theme=dark] .visual .chip{border-color:#3f3f46}
+.visual .vtext{font-size:12px;overflow:auto;height:calc(100% - 40px);word-break:break-word}
 .empty{padding:40px 28px;color:#4a6b7c}
 @media(max-width:640px){#canvasWrap,#pageTabs{padding-left:14px;padding-right:14px}}
 </style></head>
@@ -27,28 +40,83 @@ html[data-theme=dark] .visual .fields{color:#a1a1aa}
 <script>
 const q=new URLSearchParams(location.search),slug=q.get('d')||'';
 document.body.dataset.slug=slug;
-let spec=null;try{spec=JSON.parse(localStorage.getItem('powerba-upload-'+slug))}catch(e){}
+let spec=null;try{spec=JSON.parse(sessionStorage.getItem('powerba-upload-'+slug))||JSON.parse(localStorage.getItem('powerba-upload-'+slug))}catch(e){}
 const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function fmt(v){
+ if(v===null||v===undefined||v==='')return '—';
+ if(typeof v==='number'){
+  const a=Math.abs(v);
+  if(a>=1e12)return (v/1e12).toFixed(2)+'T';
+  if(a>=1e9)return (v/1e9).toFixed(2)+'B';
+  if(a>=1e6)return (v/1e6).toFixed(2)+'M';
+  if(a>=1e3)return v.toLocaleString('en-US',{maximumFractionDigits:1});
+  return Number.isInteger(v)?String(v):v.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');
+ }
+ const s=String(v);
+ return s.length>400?s.slice(0,400)+'…':s;
+}
 async function boot(){
- if(!spec&&/^[a-z0-9-]+$/.test(slug)){try{const r=await fetch('assets/'+slug+'.json');if(r.ok)spec=await r.json()}catch(e){}}
+ // Prefer shipped spec with embedded model when local upload has no model data.
+ if((!spec||!spec.model)&&/^[a-z0-9-]+$/.test(slug)){
+   try{const r=await fetch('assets/'+slug+'.json');if(r.ok){const shipped=await r.json();
+     if(shipped.model||!spec)spec=shipped;}}catch(e){}
+ }
  if(!spec){$('canvasWrap').innerHTML='<div class="empty">Dashboard not found in this browser. Upload the .pbix from Dashboards first.</div>';return}
  document.title=spec.name+' | PowerBA';$('titleText').textContent=spec.name;
- $('sub').textContent=spec.source+' · '+spec.pages.length+' pages · '+spec.pages.reduce((n,p)=>n+p.visuals.length,0)+' visuals · uploaded .pbix, parsed in browser';
- let cur=Math.min(spec.pages.length-1,Math.max(0,+(q.get('page')||0)));const charts=[];
+ const eng=(spec.model&&window.PbixData)?PbixData.create(spec):null;
+ const modelNote=eng?(' · data: '+Object.entries(eng.summary.tables).map(([t,n])=>t+' '+n).join(', ')+' · '+eng.summary.measures+' measures'):' · layout only, no data model';
+ $('sub').textContent=spec.source+' · '+spec.pages.length+' pages · '+spec.pages.reduce((n,p)=>n+p.visuals.length,0)+' visuals'+modelNote;
+ let cur=Math.min(spec.pages.length-1,Math.max(0,+(q.get('page')||0)));
+ const dark=()=>document.documentElement.dataset.theme==='dark';
+ function bodyHtml(v,d){
+  if(!d)return (v.fields&&v.fields.length?'<div class="fields">'+v.fields.map(f=>esc(typeof f==='object'?f.name:f)).join('<br>')+'</div>':'');
+  if(d.kind==='card')return '<div class="cards">'+d.cards.map(c=>'<div class="kpi"><b>'+esc(fmt(c.value))+'</b><span>'+esc(c.label)+'</span></div>').join('')+'</div>';
+  if(d.kind==='slicer')return '<div class="chips">'+d.values.map(x=>'<span class="chip">'+esc(fmt(x))+'</span>').join('')+'</div>';
+  if(d.kind==='table')return '<div class="tscroll"><table><thead><tr>'+d.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+
+    d.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(fmt(x))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  if(d.kind==='text'){
+    const txt=String(d.value).replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+    return '<div class="vtext">'+esc(fmt(txt||d.value))+'</div>';
+  }
+  if(d.kind==='chart')return '<div class="vchart"></div>';
+  return '';
+ }
  function render(){
-  $('pageTabs').innerHTML=spec.pages.map((p,i)=>'<button type="button" data-p="'+i+'" class="'+(i===cur?'on':'')+'">'+(p.name||('Page '+(i+1)))+'</button>').join('');
+  $('pageTabs').innerHTML=spec.pages.map((p,i)=>'<button type="button" data-p="'+i+'" class="'+(i===cur?'on':'')+'">'+esc(p.name||('Page '+(i+1)))+'</button>').join('');
   document.querySelectorAll('#pageTabs button').forEach(b=>b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('page',b.dataset.p);location.href=u.href});
   const page=spec.pages[cur],W=page.width||1280,H=page.height||720;
   const wrap=$('canvasWrap'),avail=Math.min(wrap.clientWidth-56,W),scale=Math.min(1,avail/W);
   const cv=$('canvas');cv.style.width=W+'px';cv.style.height=H+'px';
   cv.style.transform='scale('+scale+')';wrap.style.height=(H*scale+44)+'px';
+  const datas=page.visuals.map(v=>{try{return eng?eng.visualData(v):null}catch(e){return null}});
   cv.innerHTML=page.visuals.map((v,i)=>{
    const title=v.title||v.type;
    return '<section class="visual editable" data-eid="p'+cur+'v'+i+'" style="left:'+v.x+'px;top:'+v.y+'px;width:'+v.width+'px;height:'+v.height+'px">'
-    +'<h3>'+title.replace(/</g,'&lt;')+'</h3><div class="vtype">'+v.type+'</div>'
-    +(v.fields&&v.fields.length?'<div class="fields">'+v.fields.map(f=>String(f).replace(/</g,'&lt;')).join('<br>')+'</div>':'')
+    +'<h3>'+esc(title)+'</h3><div class="vtype">'+esc(v.type)+'</div>'
+    +bodyHtml(v,datas[i])
     +'</section>'}).join('');
-  // Re-apply saved layout edits for this page
+  // charts
+  if(window.echarts)page.visuals.forEach((v,i)=>{
+   const d=datas[i];if(!d||d.kind!=='chart')return;
+   const el=cv.querySelector('[data-eid="p'+cur+'v'+i+'"] .vchart');if(!el)return;
+   const chart=echarts.init(el,null,{renderer:'canvas'});
+   const pie=/pie|donut/i.test(v.type),line=/line|area|combo/i.test(v.type);
+   const colors=['#0e7490','#f59e0b','#2563eb','#16a34a','#db2777','#7c3aed'];
+   if(pie){
+     chart.setOption({color:colors,tooltip:{trigger:'item',formatter:p=>p.name+': '+fmt(p.value)+' ('+p.percent+'%)'},
+       series:[{type:'pie',radius:/donut/i.test(v.type)?['45%','72%']:'72%',data:d.labels.map((l,j)=>({name:l,value:d.series[0].data[j]})),
+       label:{fontSize:10,color:dark()?'#fafafa':'#334155'}}]});
+   }else{
+     chart.setOption({color:colors,tooltip:{trigger:'axis',valueFormatter:fmt},
+       legend:d.series.length>1?{top:0,textStyle:{fontSize:10,color:dark()?'#fafafa':'#334155'}}:undefined,
+       grid:{left:8,right:10,top:d.series.length>1?24:10,bottom:4,containLabel:true},
+       xAxis:{type:'category',data:d.labels,axisLabel:{fontSize:10,rotate:d.labels.length>8?35:0,color:dark()?'#a1a1aa':'#64748b'}},
+       yAxis:{type:'value',axisLabel:{fontSize:10,formatter:fmt,color:dark()?'#a1a1aa':'#64748b'},splitLine:{lineStyle:{color:dark()?'#27272a':'#e5edf2'}}},
+       series:d.series.map((s,j)=>({name:s.name,type:line&&j===d.series.length-1&&d.series.length>1?'line':(line?'line':'bar'),
+         data:s.data,smooth:true,barMaxWidth:36,itemStyle:{borderRadius:[4,4,0,0]}}))});
+   }
+  });
   let st={};try{st=JSON.parse(localStorage.getItem('powerba-example-'+slug))||{}}catch(e){}
   cv.querySelectorAll('.editable').forEach(c=>{const s=st[c.dataset.eid];if(!s)return;
    if(s.transform)c.style.transform=s.transform;if(s.width)c.style.width=s.width;
@@ -56,9 +124,9 @@ async function boot(){
    if(s.title)c.querySelector('h3').textContent=s.title});
  }
  render();let lastW=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-lastW)>40){lastW=innerWidth;render()}});
- const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1630';document.body.appendChild(s);
+ const s=document.createElement('script');s.src='js/example-editor.js?v=20261220-1700';document.body.appendChild(s);
 }
 boot();
 </script>
-<script src="js/powerba-ui.js?v=20261220-1630"></script>
+<script src="js/powerba-ui.js?v=20261220-1700"></script>
 </body></html>

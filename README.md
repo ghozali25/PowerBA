@@ -67,7 +67,7 @@ Without `--format=iife` the bundle leaks top-level names and breaks `fmcg.html`.
 
 ### Example dashboards
 
-Uploaded through the Upload .pbix button, parsed in the browser. Layout, pages, visuals, and fields render and edit. Model data values are not read in the browser yet.
+Uploaded through the Upload .pbix button, parsed in the browser. Layout, pages, visuals, and fields render and edit. The embedded data model is decoded in the browser (tables, measures, relationships), so cards, charts, tables, and slicers show values computed from the file data.
 
 - FMCG Export — king's own .pbix
 - [City Sustainability Scorecard](https://github.com/gusbavia/city-sustainability-scorecard) — Gus Bavia, MIT. 6 pages, 396 visuals
@@ -144,7 +144,7 @@ Tanpa `--format=iife` bundle membocorkan nama top-level dan merusak `fmcg.html`.
 
 ### Contoh dashboard
 
-Diupload lewat tombol Upload .pbix, diparse di browser. Layout, page, visual, dan field tampil dan bisa diedit. Nilai data model belum terbaca di browser.
+Diupload lewat tombol Upload .pbix, diparse di browser. Layout, page, visual, dan field tampil dan bisa diedit. Data model di dalam file didecode di browser (tabel, measure, relasi), jadi card, chart, tabel, dan slicer menampilkan nilai dari data file.
 
 - FMCG Export — .pbix king sendiri
 - [City Sustainability Scorecard](https://github.com/gusbavia/city-sustainability-scorecard) — Gus Bavia, MIT. 6 page, 396 visual

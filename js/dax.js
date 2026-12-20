@@ -391,6 +391,78 @@
         const d = toDate(ev(args[0])); if (!d) return null;
         return name === 'YEAR' ? d.getFullYear() : name === 'MONTH' ? d.getMonth() + 1 : d.getDate();
       }
+      case 'ISBLANK': return isBlank(ev(args[0]));
+      case 'FORMAT': {
+        const v = ev(args[0]); if (isBlank(v)) return '';
+        const f = String(ev(args[1]) || '');
+        const n = toNum(v);
+        if (n !== null && /%/.test(f)) return (n*100).toFixed((f.split('.')[1]||'').replace(/[^0]/g,'').length) + '%';
+        if (n !== null && /[#0]/.test(f)) {
+          const dec = (f.split('.')[1]||'').replace(/[^0#]/g,'').length;
+          return n.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+        }
+        const d = toDate(v);
+        if (d && /yyyy|mmm|dd/i.test(f)) return d.toISOString().slice(0,10);
+        return String(v);
+      }
+      case 'VALUE': return toNum(ev(args[0]));
+      case 'INT': { const v=toNum(ev(args[0])); return v===null?null:Math.floor(v); }
+      case 'MOD': { const a=toNum(ev(args[0])),b=toNum(ev(args[1])); return (a===null||!b)?null:a%b; }
+      case 'POWER': { const a=toNum(ev(args[0])),b=toNum(ev(args[1])); return (a===null||b===null)?null:Math.pow(a,b); }
+      case 'SQRT': { const v=toNum(ev(args[0])); return v===null||v<0?null:Math.sqrt(v); }
+      case 'LEN': return String(ev(args[0])||'').length;
+      case 'UPPER': return String(ev(args[0])||'').toUpperCase();
+      case 'LOWER': return String(ev(args[0])||'').toLowerCase();
+      case 'TRIM': return String(ev(args[0])||'').trim();
+      case 'CONCATENATE': return args.map(a=>{const v=ev(a);return isBlank(v)?'':String(v)}).join('');
+      case 'SWITCH': {
+        const v=ev(args[0]);
+        for(let i=1;i+1<args.length;i+=2) if(compare('=',v,ev(args[i]))) return ev(args[i+1]);
+        return args.length%2===0?ev(args[args.length-1]):null;
+      }
+      case 'COALESCE': { for(const a of args){const v=ev(a); if(!isBlank(v)) return v;} return null; }
+      case 'MAXX': case 'MINX': case 'COUNTX': case 'PRODUCTX': {
+        const vals=filteredRows(ctx).map(r=>toNum(evalNode(args[1],ctx,r))).filter(v=>v!==null);
+        if(!vals.length) return null;
+        if(name==='MAXX') return Math.max(...vals);
+        if(name==='MINX') return Math.min(...vals);
+        if(name==='COUNTX') return vals.length;
+        return vals.reduce((a,b)=>a*b,1);
+      }
+      case 'RANKX': {
+        // RANKX(table, expr, value, order, ties): rank of value among expr per distinct category is
+        // approximated by evaluating expr under each distinct value of first filtered column set.
+        const value=toNum(ev(args[2])); if(value===null) return null;
+        const desc=!args[3]||String(args[3].name||'DESC').toUpperCase()!=='ASC';
+        // distinct combinations of columns present in filters, else single value
+        const cols=Object.keys(ctx.filters);
+        let vals;
+        if(cols.length){
+          const seen=new Map();
+          ctx.allRows.forEach(r=>{const k=cols.map(c=>String(r[c])).join('|'); if(!seen.has(k)) seen.set(k,r);});
+          vals=[...seen.values()].map(r=>{
+            const inner=cloneCtx(ctx); inner.filters={}; inner.extra=[];
+            cols.forEach(c=>{inner.filters[c]=x=>compare('=',x[c],r[c]);});
+            try{return toNum(evalNode(args[1],inner,null));}catch(e){return null;}
+          }).filter(v=>v!==null);
+        } else { const v=toNum(ev(args[1])); vals=v===null?[]:[v]; }
+        const better=vals.filter(v=>desc?v>value:v<value).length;
+        return better+1;
+      }
+      case 'VALUES': case 'DISTINCT': {
+        const vals=[...new Set(aggCol().filter(v=>!isBlank(v)).map(String))];
+        return vals.length===1?vals[0]:vals.join(', ');
+      }
+      case 'FIRSTNONBLANK': case 'LASTNONBLANK': {
+        const vals=aggCol().filter(v=>!isBlank(v));
+        return vals.length?(name==='FIRSTNONBLANK'?vals[0]:vals[vals.length-1]):null;
+      }
+      case 'TODAY': case 'NOW': return new Date().toISOString().slice(0,10);
+      case 'DATE': return new Date(toNum(ev(args[0]))||2000,(toNum(ev(args[1]))||1)-1,toNum(ev(args[2]))||1).toISOString().slice(0,10);
+      case 'EOMONTH': { const d=toDate(ev(args[0])); if(!d)return null; const n=toNum(ev(args[1]))||0; return new Date(d.getFullYear(),d.getMonth()+n+1,0).toISOString().slice(0,10); }
+      case 'DATEDIFF': { const a=toDate(ev(args[0])),b=toDate(ev(args[1])); if(!a||!b)return null; return Math.round((b-a)/86400000); }
+      case 'UNICHAR': return String.fromCodePoint(toNum(ev(args[0]))||0);
+      case 'REPT': return String(ev(args[0])||'').repeat(Math.max(0,toNum(ev(args[1]))||0));
       default:
         throw new DaxError('Unsupported DAX function: ' + name);
     }
@@ -413,6 +485,7 @@
         if (!key) throw new DaxError('Unknown measure [' + node.name + ']');
         if (ctx.stack.includes(key)) throw new DaxError('Circular measure reference: ' + key);
         const inner = { ...ctx, stack: ctx.stack.concat(key) };
+        if(!ctx.measures[key].ast) throw new DaxError(ctx.measures[key].parseError||'Parse error');
         return evalNode(ctx.measures[key].ast, inner, null);
       }
       case 'var': {
@@ -457,7 +530,10 @@
       ? measures
       : Object.entries(measures || {}).map(([name, expression]) => ({ name, expression }));
     list.forEach(m => {
-      if (m && m.name && m.expression) map[m.name] = { expression: m.expression, ast: parse(m.expression) };
+      if (m && m.name && m.expression) {
+        try { map[m.name] = { expression: m.expression, ast: parse(m.expression) }; }
+        catch (e) { map[m.name] = { expression: m.expression, ast: null, parseError: e.message }; }
+      }
     });
     const ctx = { allRows: rows, columns, measures: map, filters: {}, extra: [], stack: [], vars: null };
     Object.entries(filters || {}).forEach(([col, val]) => {
@@ -470,6 +546,7 @@
       evaluate(name) {
         const key = Object.keys(map).find(k => k.toLowerCase() === String(name).toLowerCase());
         if (!key) throw new DaxError('Unknown measure [' + name + ']');
+        if(!map[key].ast) throw new DaxError(map[key].parseError||'Parse error');
         return evalNode(map[key].ast, { ...ctx, stack: [key] }, null);
       },
       evaluateAll() {
