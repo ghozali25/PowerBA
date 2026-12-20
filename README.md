@@ -38,3 +38,50 @@ Buka dashboard dengan `?edit=1`. Drag dan resize visual. Layout tersimpan di bro
 - Upload .pbix di admin membaca layout dan menambah baris daftar di browser.
 - DAX yang didukung terbatas. Lihat `dax.js`.
 - RLS tidak diterapkan. Jangan pakai data rahasia di link publik.
+
+## Checklist paritas Power BI
+
+Duplikat Power BI di web. Status per fitur:
+
+### Ada
+- [x] Report view: canvas, drag/resize, ribbon, visual gallery, field wells, format/filters pane, page tabs
+- [x] Page setup: 16:9, 4:3, A4 portrait/landscape, Letter, Mobile, custom W/H, fit to page/width/actual
+- [x] Data view: grid tabel, Power Query steps, rename/type/hide kolom, calculated column
+- [x] Model view: diagram tabel Sales/Demographic/Measures, drag tabel, garis relasi + cardinality
+- [x] Relationship manager: from/to, cardinality, cross filter single/both, active/inactive, tambah/hapus
+- [x] DAX: measure editor, autocomplete fungsi/kolom/measure, test hasil, evaluate all
+- [x] RLS: role + filter country diterapkan ke report
+- [x] Bookmarks: capture slicer/page/visual visibility, apply, hapus
+- [x] Selection pane: show/hide, lock, layer order
+- [x] Sync slicers antar page
+- [x] Drillthrough: field + target page + nilai, ringkasan hasil
+- [x] Tooltip page: visual + judul, hover menampilkan ringkasan
+- [x] Conditional formatting + data bars di tabel
+- [x] KPI target + progress
+- [x] Decomposition tree: Category > Destenation > Year, expand per node
+- [x] Q&A: total/average measure by dimension, top N
+- [x] Themes: 6 tema dashboard, export/import theme JSON
+- [x] Export PNG, PDF (print), report JSON
+- [x] Publish state + embed code iframe
+- [x] Workspace, dataset, sensitivity label
+- [x] Lineage: source > dataset > report > embed
+- [x] Scheduled refresh: frequency, time, gateway, refresh now
+- [x] Comments, subscriptions, data alerts
+- [x] Source unlimited: Excel, SharePoint, JSON, CSV/TSV, XML, Parquet, Sheets, SQL, SQLite, REST, PBIX
+- [x] Blend/join antar source, edit header Power Query
+- [x] Visual: card, bar, line, combo, donut, table, matrix, slicer dropdown, filled/bubble map + focus
+- [x] Visual berbayar versi original: sankey, sunburst, treemap, gauge, funnel, waterfall, heatmap, dll
+- [x] Design variants: KPI templates, date picker, activity gauge, slicer panel, linear gauge
+- [x] Admin shadcn: tabel, upload .pbix, URL, Last Sync, command palette, pagination, light/dark, mobile
+
+### Belum / terbatas
+- [ ] Backend permanen: upload, bookmark, measure, komentar masih localStorage browser
+- [ ] Refresh terjadwal sungguhan: butuh backend/gateway yang jalan saat browser tertutup
+- [ ] SQL langsung Postgres/MySQL: butuh endpoint/proxy, browser tidak bisa koneksi mentah
+- [ ] DAX penuh: relationship traversal, calendar table, iterator kompleks, USERELATIONSHIP
+- [ ] Power Query M penuh: hanya steps dasar rename/type/hide/calculated column
+- [ ] Custom visual AppSource tertutup, R/Python visual
+- [ ] AI visual: key influencers, smart narrative, anomaly detection
+- [ ] Paginated report, mobile layout terpisah, incremental refresh
+- [ ] Multi-user workspace, permission per user, audit log
+- [ ] DirectQuery/live connection ke sumber tanpa data di file
