@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2746%27 fill=%27%230e7490%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2752%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3EP%3C/text%3E%3C/svg%3E"><title>Visuals | PowerBA</title>
-<script src="js/echarts.min.js?v=20261220-1348"></script><script src="js/powerba-anim.js?v=20261220-1348"></script><script src="js/bklit-catalog.js?v=20261220-1348"></script>
+<script src="js/echarts.min.js?v=20261220-1400"></script><script src="js/powerba-anim.js?v=20261220-1400"></script><script src="js/bklit-catalog.js?v=20261220-1400"></script>
 <style>
 body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(135deg,#dbe7f3,#eef6f5);color:#173f5f}
 header{padding:28px 32px 6px}h1{margin:0;font-size:30px;letter-spacing:-.02em}header p{color:#4a6b7c;max-width:900px}
@@ -9,7 +9,7 @@ header{padding:28px 32px 6px}h1{margin:0;font-size:30px;letter-spacing:-.02em}he
 .card h3{margin:0 0 2px;font-size:16px}.card small{color:#6b8a99}.chart{height:320px;margin-top:8px}
 .wc span{display:inline-block;margin:4px 8px;font-weight:700}
 .picto{display:flex;gap:6px}.picto i{width:24px;height:24px;border-radius:4px;background:#e2e8f0}.picto i.on{background:#118dff}
-</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1348"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
+</style><link rel="stylesheet" href="css/powerba-ui.css?v=20261220-1400"><script>document.documentElement.dataset.theme=localStorage.getItem("powerba-theme")||"light"</script></head><body>
 <header><h1>Visuals</h1></header>
 <div class="grid" id="grid"></div>
 <script>
@@ -73,7 +73,7 @@ C('chord').setOption({tooltip:tip,series:[{type:'graph',layout:'circular',circul
 C('sunburst').setOption({tooltip:tip,series:[{type:'sunburst',radius:[30,140],data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{fontSize:11,formatter:p=>p.value/D.cat.reduce((a,x)=>a+x[1],0)>0.025?p.name:''}}]});
 C('treemap').setOption({tooltip:tip,series:[{type:'treemap',roam:false,breadcrumb:{show:false},data:D.cat.map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}})),label:{formatter:p=>p.name+'\n'+fmt(p.value)}}]});
 (()=>{const share=D.cat[0][1]/D.cat.reduce((a,x)=>a+x[1],0)*100;
-C('gauge').setOption({series:[{type:'gauge',progress:{show:true,width:20,itemStyle:{color:PAL[0]}},axisLine:{lineStyle:{width:20}},detail:{formatter:'{value}%',fontSize:30,offsetCenter:[0,'65%']},title:{offsetCenter:[0,'90%']},data:[{value:+share.toFixed(1),name:D.cat[0][0]+' share'}]}]});})();
+C('gauge').setOption({series:[{type:'gauge',startAngle:180,endAngle:0,center:['50%','72%'],radius:'92%',pointer:{show:false},anchor:{show:false},progress:{show:true,width:20,itemStyle:{color:PAL[0]}},axisLine:{lineStyle:{width:20}},axisTick:{show:false},splitLine:{show:false},axisLabel:{show:false},detail:{formatter:'{value}%',fontSize:30,offsetCenter:[0,'32%']},title:{offsetCenter:[0,'68%']},data:[{value:+share.toFixed(1),name:D.cat[0][0]+' share'}]}]});})();
 C('funnel').setOption({tooltip:tip,series:[{type:'funnel',sort:'descending',gap:3,label:{formatter:p=>p.name+' '+fmt(p.value)},data:D.destq.slice(0,7).map((x,i)=>({name:x[0],value:x[1],itemStyle:{color:PAL[i%10]}}))}]});
 // waterfall last 12 months cumulative steps
 (()=>{const m=D.ym.slice(-12);let acc=0;const base=[],val=[];
@@ -167,4 +167,4 @@ addEventListener('powerba:replay',()=>['globe','globebklit','choropleth','live',
  .forEach(t=>{const el=document.getElementById(t);if(el)PowerBACatalog.render(el,t,catData)}));
 
 addEventListener('resize',()=>document.querySelectorAll('.chart').forEach(el=>{const i=echarts.getInstanceByDom(el);i&&i.resize();}));
-</script><script src="js/powerba-ui.js?v=20261220-1348"></script></body></html>
+</script><script src="js/powerba-ui.js?v=20261220-1400"></script></body></html>

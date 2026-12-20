@@ -414,9 +414,15 @@ function ganttChart(el,d){
 }
 function gaugeChart(el,d){
  const {ctx,size}=setup(el),cats=catsOf(d),des=d.design||'Notches';
- const total=cats.reduce((s,c)=>s+c[1],0)||1,share=cats[0]?cats[0][1]/total:0;
+ const total=cats.reduce((s,c)=>s+c[1],0)||1;
+ const share=Math.min(1,Math.max(0,cats[0]?cats[0][1]/total:0));
+ /* Needle only on Needle/Triangle; every other design is needle-free. */
+ const hasNeedle=des==='Needle'||des==='Triangle';
  animate(el,p=>{const[w,h]=size();ctx.clearRect(0,0,w,h);
-  const cx=w/2,cy=des==='Semicircle'?h*.78:h*.72,R=Math.min(w,h)*.42;
+  /* Pivot exactly at arc centre (cx,cy); needle designs reserve room
+     below the pivot for the value so text never sits under the needle. */
+  const cx=w/2,cy=hasNeedle?h-74:h*.72;
+  const R=Math.max(40,Math.min(w/2-22,cy-22));
   const a0=Math.PI,a1=Math.PI*2,ang=a0+(a1-a0)*share*p;
   const col=(d.pal||PAL)[0];
   if(des==='Notches'||des==='Pattern'||des==='Gradient'){
@@ -439,19 +445,23 @@ function gaugeChart(el,d){
    const g=ctx.createLinearGradient(cx-R,0,cx+R,0);
    g.addColorStop(0,(d.pal||PAL)[1]);g.addColorStop(1,col);
    ctx.beginPath();ctx.arc(cx,cy,R,a0,ang);ctx.strokeStyle=g;ctx.stroke()}
-  if(des==='Needle'||des==='Triangle'){
+  if(hasNeedle){
+   /* Tip stays inside the arc inner edge (0.91R): never offside. */
    ctx.fillStyle=ink(d);ctx.strokeStyle=ink(d);
    if(des==='Needle'){ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
     ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang)*R*.78,cy+Math.sin(ang)*R*.78);ctx.stroke()}
-   else{const tx=cx+Math.cos(ang)*R*.82,ty=cy+Math.sin(ang)*R*.82;
-    const px=Math.cos(ang+Math.PI/2)*10,py=Math.sin(ang+Math.PI/2)*10;
+   else{const tx=cx+Math.cos(ang)*R*.80,ty=cy+Math.sin(ang)*R*.80;
+    const px=Math.cos(ang+Math.PI/2)*9,py=Math.sin(ang+Math.PI/2)*9;
     ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(cx+px,cy+py);ctx.lineTo(cx-px,cy-py);
     ctx.closePath();ctx.fill()}
-   ctx.beginPath();ctx.arc(cx,cy,8,0,7);ctx.fill()}
+   /* Pivot dead centre: background ring, then hub. */
+   ctx.beginPath();ctx.arc(cx,cy,9,0,7);
+   ctx.fillStyle=dark()?'#141419':'#ffffff';ctx.fill();
+   ctx.beginPath();ctx.arc(cx,cy,5.5,0,7);ctx.fillStyle=ink(d);ctx.fill()}
   ctx.fillStyle=ink(d);ctx.textAlign='center';ctx.font='800 30px "Segoe UI"';
-  ctx.fillText((share*100*p).toFixed(1)+'%',cx,cy-6);
+  ctx.fillText((share*100*p).toFixed(1)+'%',cx,hasNeedle?cy+40:cy-6);
   ctx.fillStyle=mut(d);ctx.font='12px "Segoe UI"';
-  ctx.fillText((cats[0]?cats[0][0]:'')+' share',cx,cy+16)});
+  ctx.fillText((cats[0]?cats[0][0]:'')+' share',cx,hasNeedle?cy+60:cy+16)});
 }
 function sankeyChart(el,d){
  const {ctx,size}=setup(el),cats=catsOf(d).slice(0,4),dests=destsOf(d).slice(0,5);

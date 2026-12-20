@@ -230,8 +230,13 @@ function renderVisual(id){const el=document.querySelector(`[data-vid="${id}"]`),
   opt={...base,xAxis:{...axisVal,name:mName(mx)},yAxis:axisVal,
    series:[{type:'scatter',symbolSize:12,data:q.entries.map(([k,rows])=>({name:label(q.x,k),value:[agg(rows,mx),agg(rows,my)]}))}]}}
  else if(sp.type==='gauge'){const m=q.measures[0]||{f:'QTY',agg:'sum'},v=agg(q.rows,m);
-  opt={series:[{type:'gauge',progress:{show:true,width:16},axisLine:{lineStyle:{width:16}},
-   detail:{formatter:P.compact,fontSize:24},data:[{value:v,name:mName(m)}],max:Math.max(v*1.4,1)}]}}
+  opt={series:[{type:'gauge',startAngle:180,endAngle:0,center:['50%','72%'],radius:'92%',
+   pointer:{show:false},anchor:{show:false},
+   progress:{show:true,width:16},axisLine:{lineStyle:{width:16}},
+   axisTick:{show:false},splitLine:{show:false},axisLabel:{show:false},
+   detail:{formatter:P.compact,fontSize:24,offsetCenter:[0,'32%']},
+   title:{offsetCenter:[0,'68%'],fontSize:12},
+   data:[{value:v,name:mName(m)}],max:Math.max(v*1.4,1)}]}}
  else if(sp.type==='funnel'){const m=q.measures[0]||{f:'QTY',agg:'sum'};
   opt={...base,tooltip:{...P.TT},series:[{type:'funnel',left:'12%',width:'76%',sort:'descending',
    label:{show:true,position:'inside',formatter:'{b}',...ts(fontsOf(f).label,'#fff')},
